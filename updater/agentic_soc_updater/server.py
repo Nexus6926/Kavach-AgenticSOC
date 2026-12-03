@@ -96,13 +96,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def _json(self, status: int, value: Any) -> None:
         payload = json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(payload)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.end_headers()
-        self.wfile.write(payload)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(payload)
+        except (BrokenPipeError, ConnectionResetError):
+            # The caller (the backend's bounded-timeout client) hung up before the
+            # answer was written. Nothing is lost: every job transition is already
+            # durable in the store, and the caller re-reads state on its next poll.
+            # Close quietly instead of printing a traceback for a routine disconnect.
+            self.close_connection = True
 
     def _body(self) -> dict[str, Any]:
         try:

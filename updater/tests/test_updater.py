@@ -2272,6 +2272,33 @@ class TerminalReplayTests(unittest.TestCase):
                 _terminal_limit(path)
 
 
+class HandlerDisconnectTests(unittest.TestCase):
+    """A caller that hangs up before the answer is written is a routine disconnect."""
+
+    def _handler(self, error: type[BaseException]) -> Handler:
+        class HangUp(io.RawIOBase):
+            def writable(self) -> bool:
+                return True
+
+            def write(self, data: bytes) -> int:  # type: ignore[override]
+                raise error(32, "Broken pipe")
+
+        handler = Handler.__new__(Handler)
+        handler.wfile = HangUp()  # type: ignore[assignment]
+        handler.request_version = "HTTP/1.1"
+        handler.requestline = "GET /v1/status HTTP/1.1"
+        handler.command = "GET"
+        handler.close_connection = False
+        return handler
+
+    def test_broken_pipe_and_reset_close_quietly(self) -> None:
+        for error in (BrokenPipeError, ConnectionResetError):
+            with self.subTest(error=error.__name__):
+                handler = self._handler(error)
+                handler._json(200, {"available": True})  # must not raise
+                self.assertTrue(handler.close_connection)
+
+
 class UnixSocketWireTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
