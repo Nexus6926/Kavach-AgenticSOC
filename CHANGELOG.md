@@ -12,7 +12,7 @@ History is reconstructed from `git log`.
 
 ## [Unreleased]
 
-No changes yet.
+- CI: the Bash 3.2 bootstrap lane runs on `macos-15-intel`. Hosted arm64 `macos-15` jobs were cancelled after about 15 minutes with no runner and no steps, so the lane never started. Intel macOS still ships Bash 3.2 as `/bin/bash`.
 
 ## [0.2.0] - 2026-12-02
 

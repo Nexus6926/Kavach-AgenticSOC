@@ -13958,6 +13958,13 @@
 - Status: in progress: PR into `main`; macOS lane re-run pending runner availability.
 - Next: if the macOS lane keeps queuing without a runner, the account needs macOS runner minutes; the lane is required and must not be skipped.
 
+### 2026-12-03 15:20Z - Grok - macOS bootstrap lane moved to the Intel runner
+- Context: PR #3 on Nexus6926/Kavach-AgenticSOC (Testing into main) was mergeable and unstable. Every lane passed except Bootstrap portability (macOS Bash 3.2), which was cancelled with no runner and no steps after about 15 minutes, and CI passed, which fails closed on that result. The same cancellation happened on the untouched v0.2.0 push. The Bash 3.2 assertions are unchanged.
+- Did: `.github/workflows/ci.yml` `bootstrap-bash32` now uses `macos-15-intel`. `scripts/check_ci_contract.py`, its unit test, `CONTRIBUTING.md` and the Unreleased changelog say so. The job still requires `/bin/bash` 3.2, `bash -n` on the bootstrap script, and `scripts/test_bootstrap_bash32.py`, and it stays in the CI passed aggregate.
+- Tests: `python -m unittest scripts.test_check_ci_contract` 75 passed, including the real workflow.
+- Status: in progress: push to PR #3, then merge into main and delete Testing once the Intel lane is acquired.
+- Next: if `macos-15-intel` is also cancelled unstarted, the block is hosted-runner capacity and the lane must stay required.
+
 ### 2026-12-03 14:25Z - Grok - Read the current tree
 - Context: a new session asked to read and understand the codebase before further work.
 - Did: read `AGENTS.md`, `docs/project-notes/HANDOFF.md`, the Journal tail, `VERSION`, and `git log`/`git status`. No product code changed. HEAD is `Testing` at `2f2550dd` (Nexus6926 `origin`), tracking the fork. Upstream `ARYDESTROYER` `main` is the tagged Stable `v0.2.0` at `57eab676`. The fork's `origin/main` is `bc89abaf` (PR #1: hold future-dated Elasticsearch hits, IGNORE mute on every read, quiet updater disconnects); `Testing` adds the carve-out test rename. The index holds an uncommitted docs move (`docs/*.md` engineering notes into `docs/project-notes/`), deletion of `archive/kibana-plugin/`, and path updates in docs, tests, `mkdocs.yml`, `scripts/check_docs.py`, and two health strings in `webui/src/soc/AppShell.tsx`. Nothing is unstaged.
