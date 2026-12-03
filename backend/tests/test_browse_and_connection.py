@@ -120,21 +120,15 @@ async def test_test_connection_auth_failure_is_not_ok():
 # --------------------------------------------------------------------------- #
 # 4) per-source TLS override (the bug fix) — _source_es_overrides.
 # --------------------------------------------------------------------------- #
-def test_source_es_overrides_reflects_per_source_tls():
-    # es_verify_certs=False must propagate (the TLS bug: a source's own setting).
-    out = _source_es_overrides({"es_url": "https://es:9200", "es_verify_certs": False})
-    assert out["es_verify_certs"] is False
-    assert out["es_url"] == "https://es:9200"
-    # An empty config yields {} → caller uses the shared global client unchanged.
+def test_source_es_overrides_uses_url_and_api_key():
+    out = _source_es_overrides({
+        "es_url": "https://es:9200",
+        "es_api_key": "ro-key",
+        "es_verify_certs": False,
+        "es_ca_cert": "/certs/ca/ca.crt",
+    })
+    assert out == {"es_url": "https://es:9200", "es_api_key": "ro-key"}
     assert _source_es_overrides({}) == {}
-    # ca cert + api key are reflected.
-    out2 = _source_es_overrides(
-        {"es_ca_cert": "/certs/ca/ca.crt", "es_api_key": "ro-key"}
-    )
-    assert out2["es_ca_cert"] == "/certs/ca/ca.crt"
-    assert out2["es_api_key"] == "ro-key"
-    # A string "false" is coerced to a bool False (wizard/env may send strings).
-    assert _source_es_overrides({"es_verify_certs": "false"})["es_verify_certs"] is False
 
 
 # --------------------------------------------------------------------------- #
@@ -161,8 +155,8 @@ def test_log_row_projection_shape_and_raw():
     hit = {"_id": "abc", "_index": INDEX, "_source": src}
     ev = RawEvent.from_hit(hit, prefs)
     row = _log_row(ev)
-    assert set(row.keys()) == {"id", "ts", "source_ip", "user", "host", "rule",
-                               "severity", "message", "_raw"}
+    assert set(row.keys()) == {"id", "ts", "clock_ahead", "source_ip", "user", "host",
+                               "rule", "severity", "message", "_raw"}
     # _raw is the full source doc (log data), source_ip reflects the mapped field.
     assert row["_raw"] == src
     assert row["source_ip"] == "198.51.100.7"

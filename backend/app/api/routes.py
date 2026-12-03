@@ -970,10 +970,25 @@ async def list_sources(
     # sources are browsable. Never trust a client-side re-derivation.
     reg = get_registry()
     rows = [
-        {**s.model_dump(mode="json"), "can_browse": _source_can_browse(reg, s)}
+        {**_source_public_row(state, s), "can_browse": _source_can_browse(reg, s)}
         for s in state.prefs.sources
     ]
     return {"sources": rows}
+
+
+def _source_public_row(state: AppState, source: Any) -> dict[str, Any]:
+    """One source for the console, with secret names limited to values still held.
+
+    ``configured_secrets`` is persisted as field names. The values live only in
+    memory, so a restart leaves the names behind and the form shows a key as
+    configured when the connection test cannot use it. The response lists a name
+    only while ``source_secrets`` still holds that value.
+    """
+    row = source.model_dump(mode="json")
+    source_id = row.get("id")
+    if isinstance(source_id, str):
+        row["configured_secrets"] = sorted(state.secrets.source_secrets(source_id))
+    return row
 
 
 def _source_secret_paths(sources: Any) -> list[str]:
@@ -1131,7 +1146,7 @@ async def upsert_source(
     )
     state.rebuild_log_source()
     await state.reconcile_receivers()
-    return {"ok": True, "sources": [s.model_dump(mode="json") for s in prefs.sources]}
+    return {"ok": True, "sources": [_source_public_row(state, s) for s in prefs.sources]}
 
 
 @router.delete("/sources/{source_id}")
@@ -1182,7 +1197,7 @@ async def delete_source(
         await state.baseline_store.clear()
     except Exception:  # noqa: BLE001 — advisory counters; never fail the source delete
         logger.warning("noise/baseline clear after source delete failed; continuing", exc_info=True)
-    return {"ok": True, "sources": [s.model_dump(mode="json") for s in remaining]}
+    return {"ok": True, "sources": [_source_public_row(state, s) for s in remaining]}
 
 
 @router.post("/sources/{source_id}/secrets")

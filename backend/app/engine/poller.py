@@ -44,6 +44,7 @@ from ..es.base import BaseESClient
 from ..es.querybuilder import (
     PULL_LATE_ARRIVAL_OVERLAP_MILLIS,
     PULL_RECENT_EVENT_LIMIT,
+    recover_future_cursor,
 )
 from ..models import Cursor, RawEvent
 from ..stores.cursor_store import CursorStore
@@ -54,6 +55,18 @@ if TYPE_CHECKING:
     from ..stores.base import CaseRepository
 
 logger = logging.getLogger("tlsoc.engine.poller")
+
+
+def _rewind_if_future(cursor: Cursor, now_ms: int, key: str) -> Cursor:
+    """A cursor past the skew window only sees events after itself. Rewind it."""
+    recovered = recover_future_cursor(cursor, now_ms)
+    if recovered is not cursor:
+        logger.warning(
+            "poll cursor %s is %d ms ahead of now; rewinding to the cold-start window",
+            key,
+            cursor.timestamp_millis - now_ms,
+        )
+    return recovered
 
 
 def _advance_cursor_state(
@@ -449,7 +462,8 @@ class Poller:
         investigation_budget: InvestigationBudget | None = None,
     ) -> dict[str, Any]:
         prefs = prefs or self._get_prefs()
-        cold_from = to_millis(now_utc()) - prefs.cold_start_lookback_minutes * 60 * 1000
+        now_ms = to_millis(now_utc())
+        cold_from = now_ms - prefs.cold_start_lookback_minutes * 60 * 1000
 
         # Wave 6: read each FEED on its OWN durable cursor (so a fast alerts feed and a
         # slow events feed never share/skip a cursor, #4). A legacy/un-fed source has
@@ -503,7 +517,9 @@ class Poller:
                 # whole-loop shield around poll_once in the run loop below.
                 try:
                     key = self._cursor_key(prefs, feed.id)
-                    fcursor = await self._cursor_store.load_keyed(key)
+                    fcursor = _rewind_if_future(
+                        await self._cursor_store.load_keyed(key), now_ms, key
+                    )
                     scan = await self._poll_feed_scan(prefs, feed, fcursor, cold_from)
                 except Exception as exc:  # noqa: BLE001 — isolate one feed's failure
                     logger.exception(
@@ -561,10 +577,14 @@ class Poller:
             # un-fed source under fan-out uses its OWN ``f"{source.id}:primary"`` key
             # (set by the PollerManager) so two un-fed sources never collide (#4).
             lkey = self._legacy_cursor_key
-            cursor = (
-                await self._cursor_store.load()
-                if lkey == "primary"
-                else await self._cursor_store.load_keyed(lkey)
+            cursor = _rewind_if_future(
+                (
+                    await self._cursor_store.load()
+                    if lkey == "primary"
+                    else await self._cursor_store.load_keyed(lkey)
+                ),
+                now_ms,
+                lkey,
             )
             scan = await self._poll_source_scan(prefs, cursor, cold_from)
             fetched = scan.events

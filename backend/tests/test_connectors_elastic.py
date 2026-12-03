@@ -217,7 +217,7 @@ async def test_manifest_exposes_expected_fields():
     assert set(m.capabilities) >= {"poll", "search", "fetch_by_ids", "test"}
 
     auth_keys = {f.key for f in m.auth_fields}
-    assert auth_keys == {"es_url", "es_api_key", "es_ca_cert", "es_verify_certs"}
+    assert auth_keys == {"es_url", "es_api_key"}
     # The API key is a flagged secret (never echoed).
     api_key = next(f for f in m.auth_fields if f.key == "es_api_key")
     assert api_key.secret is True and api_key.type == "password"
@@ -254,7 +254,7 @@ async def test_opensearch_is_distinct_source_type_and_polls():
     assert m.source_type == SourceType.OPENSEARCH
     assert m.display_name == "OpenSearch"
     assert m.query_language == "lucene"
-    assert {f.key for f in m.auth_fields} >= {"es_verify_certs"}
+    assert {f.key for f in m.auth_fields} == {"es_url", "es_api_key"}
 
     # Behaviour is inherited: polling works identically.
     events = await conn.poll(_prefs(), Cursor(), ts + 3_000)

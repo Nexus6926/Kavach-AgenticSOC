@@ -52,9 +52,7 @@ class WazuhConnector(ElasticConnector):
                 "READ on `wazuh-alerts-*` (never an admin/superuser); enter it as the "
                 "API key / token. Wazuh's pipeline is never modified.\n"
                 "3. **Alert index pattern** — defaults to `wazuh-alerts-*`.\n"
-                "4. **CA cert** — Wazuh ships a self-signed CA: paste its PEM (or a "
-                "mounted path) so TLS verification passes.\n"
-                "5. The field mapping below is pre-filled for Wazuh's alert schema "
+                "4. The field mapping below is pre-filled for Wazuh's alert schema "
                 "(`data.srcip`, `agent.name`, `rule.id`, `rule.level`, …)."
             ),
             auth_fields=[
@@ -72,15 +70,6 @@ class WazuhConnector(ElasticConnector):
                           "the secret store; shown only as configured."),
                     help_link="https://documentation.wazuh.com/current/user-manual/user-administration/index.html",
                     group="Connection",
-                ),
-                AuthField(
-                    key="es_ca_cert", label="CA certificate (PEM)", type="textarea",
-                    help="CA cert for the indexer's TLS (Wazuh ships a self-signed CA).",
-                    group="Connection",
-                ),
-                AuthField(
-                    key="es_verify_certs", label="Verify TLS certificates", type="bool",
-                    default=True, group="Connection",
                 ),
             ],
             config_fields=[

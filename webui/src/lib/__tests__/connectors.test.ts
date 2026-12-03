@@ -46,7 +46,7 @@ describe('splitFormValue secret routing', () => {
     const { globalSecrets, sourceSecrets, config } = splitFormValue(
       esManifest,
       {
-        config: { es_url: 'https://es:9200', es_ca_cert: 'CERT' },
+        config: { es_url: 'https://es:9200' },
         secrets: { es_api_key: 'KEY' },
       },
       { isPrimary: true },
@@ -54,25 +54,23 @@ describe('splitFormValue secret routing', () => {
     expect(globalSecrets).toMatchObject({
       es_api_key: 'KEY',
       es_url: 'https://es:9200',
-      es_ca_cert: 'CERT',
     });
     expect(sourceSecrets).toEqual({});
-    expect(config).toMatchObject({ es_url: 'https://es:9200', es_ca_cert: 'CERT' });
+    expect(config).toMatchObject({ es_url: 'https://es:9200' });
   });
 
   it('keeps a NON-primary ES source es_api_key per-source (never global) — finding 1', () => {
     const { globalSecrets, sourceSecrets, config } = splitFormValue(
       esManifest,
       {
-        config: { es_url: 'https://staging:9200', es_ca_cert: 'CERT2' },
+        config: { es_url: 'https://staging:9200' },
         secrets: { es_api_key: 'KEY2' },
       },
       { isPrimary: false },
     );
     expect(globalSecrets).toBeNull(); // no global write → the primary's key is safe
     expect(sourceSecrets).toEqual({ es_api_key: 'KEY2' });
-    // es_url/es_ca_cert still land in the source's OWN config (the per-source ES client reads them).
-    expect(config).toMatchObject({ es_url: 'https://staging:9200', es_ca_cert: 'CERT2' });
+    expect(config).toMatchObject({ es_url: 'https://staging:9200' });
   });
 
   it('routes a push-receiver secret (sasl_password) per-source — finding 0', () => {

@@ -56,7 +56,7 @@ import { CodeBlock } from '@/soc/components/CodeBlock';
 import { RefreshButton } from '@/soc/components/RefreshButton';
 import { EmptyState } from '@/soc/components/EmptyState';
 import { LoadError } from '@/soc/components/LoadError';
-import { SeverityBadge } from '@/soc/components/badges';
+import { ClockAheadBadge, SeverityBadge } from '@/soc/components/badges';
 
 /** Auto-refresh cadence for the "Live tail" switch (ms). */
 const LIVE_TAIL_INTERVAL_MS = 10_000;
@@ -390,6 +390,7 @@ const SourceLogsBody: React.FC<{ source: SourceInstance }> = ({ source }) => {
                           <TableRow>
                             <TableCell density="compact" numeric className="text-sm" title={when ? `${when.iso} (${formatTimestamp(r.ts)} local)` : undefined}>
                               {when ? when.time : r.ts || DASH}
+                              {r.clock_ahead ? <ClockAheadBadge /> : null}
                             </TableCell>
                             <TableCell density="compact" className="truncate font-mono text-xs" title={r.source_ip || undefined}>
                               {r.source_ip ? r.source_ip : <span className="text-muted-foreground">{DASH}</span>}

@@ -134,9 +134,20 @@ describe('SourceLogsSheet rows on the Round 14 grammar (SPEC §4.9.4, [uib] SL1 
     const cell = within(table).getByText('23:59:01');
     expect(cell).toHaveAttribute('title', expect.stringContaining('2026-07-01 23:59:01 UTC'));
     expect(cell.className).toMatch(/whitespace-nowrap/);
+    expect(within(table).queryByText('Clock ahead')).toBeNull();
     // The rule stays on one line, the full name in its tooltip.
     const rule = within(table).getAllByText('auth.failed_login.very_long_rule_name_that_would_wrap')[0];
     expect(rule.closest('td')).toHaveClass('truncate');
+  });
+
+  it('badges a row whose source timestamp is ahead of the console clock', async () => {
+    sourceLogs.mockResolvedValue({
+      source_id: 'es-1', mode: 'search', count: 1, limit: 100, truncated: false,
+      logs: [row('ahead', '2026-07-02T00:10:05Z', { clock_ahead: true })],
+    });
+    render(<SourceLogsSheet source={source} onClose={() => {}} />);
+    const table = await screen.findByRole('table', { name: 'Log events' });
+    expect(within(table).getByText('Clock ahead')).toBeInTheDocument();
   });
 
   it('names the severity level on the source\'s own scale, with the raw score when it is not 0 to 100 (D23, 7 of 10 reads High)', async () => {

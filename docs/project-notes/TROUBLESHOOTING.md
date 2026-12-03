@@ -243,14 +243,10 @@ the editor and completes the requested navigation.
 - **Bad key / auth** — the read-only API key is wrong, revoked, or under-scoped (a
   `401`/`403` on the index when the scoped read runs). Re-mint it scoped to the log
   pattern (read-only: `read`, `view_index_metadata`).
-- **TLS / cert** — a private CA isn't trusted: supply the CA PEM (`es_ca_cert`) or,
-  for a self-signed lab only, turn **"Verify TLS certificates" off** on the source
-  (`es_verify_certs:false`). This per-source setting now **actually applies** — the
-  backend builds a **per-source ES client** from the source's own
-  `es_verify_certs` / `es_ca_cert` / `es_url` / `es_api_key` (it used to fall back
-  to the global client, so a source-level `es_verify_certs:false` was ignored and
-  you'd see `CERTIFICATE_VERIFY_FAILED` despite it). The same per-source client
-  backs the **Browse logs** endpoint (§D2), so a TLS fix there fixes both.
+- **TLS / cert** — the source form has no certificate field. The per-source client
+  uses the source URL and read-only API key, and HTTPS uses the machine's trusted
+  CAs. A cluster signed by a private CA is trusted through the deployment
+  `ES_CA_CERT` / `TLSOC_ES_CA_CERT` on the backend process, not through the source.
 - **Field-mapping mismatch → connection OK but NO events.** "Test connection"
   proves the scoped read is reachable + authorised; it does **not** prove your
   `source_ip_field` / `user_field` / `host_field` / `rule_field` / `time_field`
@@ -272,9 +268,9 @@ rows, or returns `501` / `502`.
   capability; the "Logs" button only appears for connectors that do (all pull
   connectors + every push receiver).
 - **`502` (read failure)** — a **pull** source's scoped read failed: same root
-  causes as §D (bad URL, under-scoped key, or **TLS** — set `es_verify_certs:false`
-  / supply `es_ca_cert` on the source; the browse endpoint uses the per-source ES
-  client, so the source-level TLS setting applies).
+  causes as §D (bad URL, under-scoped key, or TLS against a private CA — set the
+  backend `ES_CA_CERT`; the browse endpoint uses the per-source client built from
+  the source URL and API key).
 - **Empty but `200`** — for a **pull** source, nothing matched the (bounded ≤200)
   scoped search in the chosen time range / `query`; widen the time-range picker
   window or clear the search box. For a **push** source, the in-memory live-tail

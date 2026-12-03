@@ -32,7 +32,6 @@ export const KNOWN_SECRET_KEYS = new Set<keyof SecretsUpdate>([
   'es_api_key',
   'es_mgmt_api_key',
   'es_url',
-  'es_ca_cert',
   'openai_api_key',
   'anthropic_api_key',
   'abuseipdb_api_key',
@@ -43,7 +42,6 @@ export const KNOWN_SECRET_KEYS = new Set<keyof SecretsUpdate>([
 /** Field keys that are config in a connector but also map to known top-level secrets/wiring. */
 const CONFIG_TO_SECRET_KEY: Record<string, keyof SecretsUpdate> = {
   es_url: 'es_url',
-  es_ca_cert: 'es_ca_cert',
 };
 
 /**
@@ -82,9 +80,9 @@ export function splitFormValue(
     }
   }
 
-  // non-secret config; on the PRIMARY only, es_url/es_ca_cert ALSO wire the shared
-  // global client. A non-primary ES source keeps them in its own config, where the
-  // per-source ES client reads them (never clobbering the global connection).
+  // non-secret config; on the PRIMARY only, es_url ALSO wires the shared global
+  // client. A non-primary ES source keeps it in its own config, where the
+  // per-source ES client reads it (never clobbering the global connection).
   const config: Record<string, unknown> = {};
   for (const [key, v] of Object.entries(value.config)) {
     config[key] = v;

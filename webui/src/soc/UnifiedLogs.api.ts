@@ -30,6 +30,8 @@ import { api } from '@/lib/api';
 export interface UnifiedLogRow {
   id: string;
   ts: string;
+  /** True when the source timestamp is ahead of the console clock by more than the skew window. */
+  clock_ahead?: boolean;
   /** MANDATORY provenance — which source this row came from (id + human name). */
   source_id: string;
   source_name: string;

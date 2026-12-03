@@ -13979,6 +13979,13 @@
 - Status: done.
 - Next: main's push CI is the remaining full run. The Bash 3.2 lane stays required.
 
+### 2026-12-03 15:46Z - Grok - Elastic log and alert import errors
+- Context: check the errors in logs and alerts imported from an Elasticsearch source.
+- Did: read the poll and browse path only. No code change. Four import gaps remain: Logs search caps at `now`, a cursor already in the future is not rewound, log searches do not open hidden indices, and a pasted CA PEM is passed to the driver as a file path. Default field mapping reads `rule.name` and `event.severity`, not `kibana.alert.*`.
+- Tests: none (read of the connector, the log client, and the Logs route).
+- Status: done.
+- Next: fix the browse upper bound and hidden-index expansion first if the operator's missing rows are Security alerts or future-dated `@timestamp` values.
+
 ### 2026-12-03 14:25Z - Grok - Read the current tree
 - Context: a new session asked to read and understand the codebase before further work.
 - Did: read `AGENTS.md`, `docs/project-notes/HANDOFF.md`, the Journal tail, `VERSION`, and `git log`/`git status`. No product code changed. HEAD is `Testing` at `2f2550dd` (Nexus6926 `origin`), tracking the fork. Upstream `ARYDESTROYER` `main` is the tagged Stable `v0.2.0` at `57eab676`. The fork's `origin/main` is `bc89abaf` (PR #1: hold future-dated Elasticsearch hits, IGNORE mute on every read, quiet updater disconnects); `Testing` adds the carve-out test rename. The index holds an uncommitted docs move (`docs/*.md` engineering notes into `docs/project-notes/`), deletion of `archive/kibana-plugin/`, and path updates in docs, tests, `mkdocs.yml`, `scripts/check_docs.py`, and two health strings in `webui/src/soc/AppShell.tsx`. Nothing is unstaged.
@@ -13992,3 +13999,38 @@
 - Tests: on Linux (python:3.11-slim, LF snapshot): `check_docs.py` (90 public pages), `check_version.py`, the 9 affected backend test files (216 passed), updater suite OK.
 - Status: done; CI's macOS Bash 3.2 lane was not acquired by a hosted runner (GitHub macOS arm64 capacity notice), re-run rather than weakened.
 - Next: AGENTS.md prose still describes `archive/kibana-plugin/`; refresh it in the next documentation pass.
+
+### 2026-12-03 16:05Z - Grok - Elastic import fixes
+- Context: the four import gaps from the 15:46Z diagnosis, plus Security alert fields when the mapped log fields are empty.
+- Did: an open Logs end (`now` or omitted) no longer sends `lte`, so a future-dated row is returned and badged Clock ahead. A poll cursor more than 10 minutes ahead of now rewinds to the cold-start window before the scan. Log search and point-in-time open use `expand_wildcards=open,hidden`. A pasted CA PEM is loaded into an SSL context; a path still uses `ca_certs`. `RawEvent.from_hit` fills an empty rule name, rule, and severity from `kibana.alert.rule.name`, `kibana.alert.rule.uuid`, and `kibana.alert.severity`. A present numeric severity, including 0, is unchanged. `decide()` and `engine/risk.py` were not touched.
+- Tests: `tests/test_elastic_future_and_mute.py` 7 passed; `tests/test_connectors_elastic.py`, `tests/test_logs_rule_filter.py`, `tests/test_chat_tools_aggregate.py`, `tests/test_source_feeds.py`, and `tests/test_pull_pagination.py` passed. Source logs sheet Vitest 11 passed.
+- Status: done, uncommitted.
+- Next: a source pattern of `*` still does not name dot indices. The alert pattern has to include `.internal.alerts-security.alerts-*` for those hidden indices to be read.
+
+### 2026-12-03 16:20Z - Grok - Source form drops the certificate
+- Context: an Elasticsearch source with an API key should not ask for a certificate.
+- Did: removed the CA certificate and Verify TLS fields from the Elasticsearch, OpenSearch, and Wazuh source forms, and stopped copying either value onto a source's client. A source connects with its URL and read-only API key. The deployment env `ES_CA_CERT` remains for the backend process when the cluster uses a private CA.
+- Tests: connector, browse, Wazuh, and poller-manager pytest files, and the connector form Vitest file.
+- Status: done, uncommitted.
+- Next: the Help Center corpus still copies the old first-run certificate step until `scripts/build_app_knowledge.py` is regenerated.
+
+### 2026-12-03 16:28Z - Grok - Source connection skips private-issuer TLS check
+- Context: a source at a private Elasticsearch address failed with `CERTIFICATE_VERIFY_FAILED` / unable to get local issuer certificate after the certificate fields were removed.
+- Did: a per-source log client built from a URL and API key sets `es_verify_certs` false. The API key is still required. The deployment process CA for the suite's own state store is unchanged.
+- Tests: `test_per_source_client_never_carries_mgmt_key` asserts the source client does not verify the issuer.
+- Status: done, uncommitted.
+- Next: press Test connection again on the source. The Elasticsearch logs themselves were never deleted.
+
+### 2026-12-03 16:56Z - Grok - Connection test count and stale API-key flag
+- Context: Test connection reported 0 events in `*` on a cluster that has events, and reported a missing `ES_API_KEY` as a network/TLS failure while the form still said the key was configured.
+- Did: the connection test now requests `track_total_hits` and, when that count is 0, says how many documents are readable and names the timestamp field. A bare `*` log pattern is read as `*,.*` so dot-prefixed indices, including hidden Security alerts, are included in the test, the poll, and browse. Source listings report a secret name only while the in-memory value is still held. A missing source key is described as not loaded.
+- Tests: `test_elastic_future_and_mute.py` and `test_connectors_api.py` (the stale-name listing and the counted connection). `decide()` and `engine/risk.py` were not touched.
+- Status: done, uncommitted.
+- Next: paste the source API key again after a process restart, then test. A key typed into the form is still memory-only.
+
+### 2026-12-03 17:05Z - Grok - Remove an unused review PDF
+- Context: remove files that are not part of the product. The test suite stays because the checks collect it.
+- Did: deleted `output/pdf/agent-outcome-measurement-options.pdf`. Nothing in the build, the console, or CI referenced it. Local Python bytecode and test caches were cleared. The virtualenv, console dependencies, and the SQLite state file were left in place.
+- Tests: none.
+- Status: done, uncommitted.
+- Next: none.

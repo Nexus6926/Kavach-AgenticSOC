@@ -177,6 +177,15 @@ def test_upsert_preserves_configured_secrets_and_created_at(client):
     assert src["created_at"] == created0  # creation date unchanged (F2)
     assert src["enabled"] is False
 
+    # The stored name remains, but a listing tells the form the truth once the
+    # in-memory value is gone (a restart). Otherwise the field shows configured
+    # and Test connection reports that the key is missing.
+    client.app.state.tlsoc.secrets.connector_secrets.pop("elk-x", None)
+    listed = next(s for s in client.get("/api/sources").json()["sources"] if s["id"] == "elk-x")
+    assert listed["configured_secrets"] == []
+    stored = next(s for s in client.app.state.tlsoc.prefs.sources if s.id == "elk-x")
+    assert stored.configured_secrets == ["es_api_key"]
+
 
 def test_upsert_carries_forward_declared_severity_scale_max(client):
     """Regression: a bare re-upsert must NOT wipe the DECLARED severity-ladder ceiling.
