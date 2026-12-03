@@ -14034,3 +14034,10 @@
 - Tests: none.
 - Status: done, uncommitted.
 - Next: none.
+
+### 2026-12-03 18:10Z - Claude (Opus 5.5) - CI: regenerate the chat app-knowledge corpus after #4
+- Context: after #4 (Elasticsearch logs read with the source URL and API key) changed documentation, CI's "Help Center & docs" lane failed at "Verify the chat app-knowledge corpus is current" on the PR and on main.
+- Did: regenerated `backend/app/knowledge/app_docs.json` and `manifest.json` with `scripts/build_app_knowledge.py` (1,134 chunks); the committed files are byte-identical to the Linux regeneration from main.
+- Tests: `build_app_knowledge.py --check` passes on Linux (python:3.11-slim, pinned docs toolchain).
+- Status: done once CI is green on the PR.
+- Next: whenever a docs page changes, run `python scripts/build_app_knowledge.py` and commit its output in the same change.
