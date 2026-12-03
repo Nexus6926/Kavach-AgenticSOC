@@ -21,6 +21,7 @@ from __future__ import annotations
 import copy
 import logging
 import re
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -51,6 +52,9 @@ from .base import (
 # Parity constants with ``app/tools/es_query.py`` (keep these in lock-step).
 _MAX_SIZE = 200
 _DEFAULT_SIZE = 50
+# Tolerated source-clock skew before a poll hit counts as future-dated (see
+# ``ElasticConnector._hold_future_hits``).
+_FUTURE_SKEW_MS = 10 * 60 * 1000
 _POLL_PIT_KEEP_ALIVE = "1m"
 _MAX_FRONTIER_PAGES = 64
 _MAX_LATE_PAGES = 32
@@ -705,14 +709,16 @@ class ElasticConnector(PullConnector):
     def _log_filter_extra(
         self, prefs: Preferences, query: StructuredQuery,
     ) -> tuple[list[dict[str, Any]], list[str]]:
-        """A :class:`LogFilterQuery`'s native clauses: its rule and level filters and the
-        carve-out mute. An ordinary ``StructuredQuery`` yields none, so every existing
-        body is unchanged."""
+        """The native clauses of a read: a :class:`LogFilterQuery`'s rule and level
+        filters (none for an ordinary ``StructuredQuery``) plus the IGNORE carve-out
+        mute, applied to every read."""
         clauses, kql = _log_filter_clauses(prefs, query)
-        if isinstance(query, LogFilterQuery):
-            mute, mute_kql, _native = self.carve_out_clauses()
-            clauses.extend(mute)
-            kql.extend(mute_kql)
+        # Every browse/search read leaves out events an IGNORE feed owns: they are dropped
+        # after the size cut otherwise, so a muted sub-index holding the newest N hits
+        # would leave the page empty while the total is large.
+        mute, mute_kql, _native = self.carve_out_clauses()
+        clauses.extend(mute)
+        kql.extend(mute_kql)
         return clauses, kql
 
     # --------------------------------------------------------------------- #
@@ -1157,6 +1163,11 @@ class ElasticConnector(PullConnector):
             fp, cursor, from_millis, feed=feed
         )
         hits = self._stable_hits(frontier + late, fp.time_field)
+        # A hit stamped beyond now + skew (a source clock or timezone error) must never
+        # move the durable cursor into the future: every later correctly dated event
+        # would then sit below it and be skipped (#4). Hold such hits back; they are
+        # re-read each poll (they sort last) and processed once their time arrives.
+        hits, frontier, late = self._hold_future_hits(hits, frontier, late, fp)
         # Watermark over ALL scanned hits (kept + dropped) using the feed's own time
         # field (same projection ``from_hit`` uses), so a dropped narrower-feed hit at
         # the trailing edge still moves THIS feed's cursor and is never skipped.
@@ -1171,6 +1182,34 @@ class ElasticConnector(PullConnector):
             scan_boundary_ids=scan_boundary,
             scan_recent_event_millis=self._scan_recent_event_millis(hits, fp),
             overlap_backfill_complete=late_complete,
+        )
+
+    @staticmethod
+    def _hold_future_hits(
+        hits: list[dict[str, Any]],
+        frontier: list[dict[str, Any]],
+        late: list[dict[str, Any]],
+        fp: Preferences,
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+        """Drop hits dated later than ``now + _FUTURE_SKEW_MS`` from this scan."""
+        horizon = int(time.time() * 1000) + _FUTURE_SKEW_MS
+
+        def is_future(hit: dict[str, Any]) -> bool:
+            ts = parse_es_timestamp(dotted_get(hit.get("_source", {}) or {}, fp.time_field))
+            return bool(ts) and to_millis(ts) > horizon
+
+        held = [h for h in hits if is_future(h)]
+        if not held:
+            return hits, frontier, late
+        logger.warning(
+            "elastic poll: holding %d future-dated event(s) (> now+%d min) in %s; "
+            "check the source clock/timezone",
+            len(held), _FUTURE_SKEW_MS // 60000, fp.time_field,
+        )
+        return (
+            [h for h in hits if not is_future(h)],
+            [h for h in frontier if not is_future(h)],
+            [h for h in late if not is_future(h)],
         )
 
     @staticmethod
