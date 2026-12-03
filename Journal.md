@@ -13950,3 +13950,10 @@
 - Tests: new `backend/tests/test_elastic_future_and_mute.py` (2) and `HandlerDisconnectTests` in `updater/tests/test_updater.py`; `tests/test_source_feeds.py` passes; updater suite 105 of 105 on Linux (python:3.11-slim, LF export); ruff fatal gate (E9,F63,F7,F82) clean. Full backend suite running on Linux at the time of this entry.
 - Status: in progress: pushed to `Testing` on the Nexus6926 fork with a pull request into `main`.
 - Next: known follow-ups not in this change: the Logs view still hides future-dated rows (open the upper bound and badge them); a pasted PEM in the source's CA field is treated as a file path (`es/client.py` `ca_certs`); `kibana.alert.*` fields are not read on the poll path; a `*` pattern does not read hidden Security alert indices.
+
+### 2026-12-03 14:50Z - Claude (Opus 5.5) - CI follow-up: carve-out test pinned the old behaviour
+- Context: after PR #1 merged on the Nexus6926 fork, CI's "Backend tests (offline)" failed on one test; "Bootstrap portability (macOS Bash 3.2)" was cancelled with no runner assigned (also on the pre-change #154 run, so not caused by the change).
+- Did: `backend/tests/test_logs_rule_filter.py` `test_only_a_filtered_read_carries_the_carve_out_clause` asserted that an ordinary `StructuredQuery` read does not carry the IGNORE carve-out, which PR #1 changed on purpose; renamed to `test_every_read_carries_the_carve_out_clause` and it now asserts the mute on every read. No gate removed or softened.
+- Tests: `test_logs_rule_filter.py`, `test_elastic_future_and_mute.py`, `test_source_feeds.py` pass; CI's serial run had this as its only failure.
+- Status: in progress: PR into `main`; macOS lane re-run pending runner availability.
+- Next: if the macOS lane keeps queuing without a runner, the account needs macOS runner minutes; the lane is required and must not be skipped.
