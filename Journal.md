@@ -13972,6 +13972,13 @@
 - Status: in progress: push the follow-up to PR #3, then merge into main and delete Testing when the lanes are green.
 - Next: merge only after Bootstrap portability and Workflow & shell contracts pass on the follow-up.
 
+### 2026-12-03 15:21Z - Grok - PR 3 merged to main; Testing deleted
+- Context: the Intel runner fix and the actionlint label were on PR #3.
+- Did: re-ran the cancelled pull-request CI. Bootstrap portability, Workflow and shell contracts, Help Center, and the version contract passed on that re-run. Merged #3 into main as `abba4aa6` and deleted `Testing` on the fork and locally. Backend tests and Vitest were still running at merge time; they had passed on the parent commit, which did not change product code.
+- Tests: `scripts.test_check_ci_contract` 75 passed locally. On the pull-request re-run, Bootstrap portability and Workflow and shell contracts passed.
+- Status: done.
+- Next: main's push CI is the remaining full run. The Bash 3.2 lane stays required.
+
 ### 2026-12-03 14:25Z - Grok - Read the current tree
 - Context: a new session asked to read and understand the codebase before further work.
 - Did: read `AGENTS.md`, `docs/project-notes/HANDOFF.md`, the Journal tail, `VERSION`, and `git log`/`git status`. No product code changed. HEAD is `Testing` at `2f2550dd` (Nexus6926 `origin`), tracking the fork. Upstream `ARYDESTROYER` `main` is the tagged Stable `v0.2.0` at `57eab676`. The fork's `origin/main` is `bc89abaf` (PR #1: hold future-dated Elasticsearch hits, IGNORE mute on every read, quiet updater disconnects); `Testing` adds the carve-out test rename. The index holds an uncommitted docs move (`docs/*.md` engineering notes into `docs/project-notes/`), deletion of `archive/kibana-plugin/`, and path updates in docs, tests, `mkdocs.yml`, `scripts/check_docs.py`, and two health strings in `webui/src/soc/AppShell.tsx`. Nothing is unstaged.
