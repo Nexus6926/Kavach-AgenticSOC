@@ -1,7 +1,7 @@
 # Developer & Agent Handoff — START HERE
 
 > **If you are a new chat session or a developer picking this up cold, read this file first,
-> then [`AGENTS.md`](../AGENTS.md) (the canonical rulebook).** `CLAUDE.md` is only a
+> then [`AGENTS.md`](../../AGENTS.md) (the canonical rulebook).** `CLAUDE.md` is only a
 > forwarding entry point so Claude and Codex load the same instructions. This is the single
 > source of truth for *where we are*, *how to run it*, *what's done*, and *what's next*.
 > Everything in here is verified against the repo as of the date below — not from memory.
@@ -88,17 +88,17 @@
   `runbooks:run` and `runbooks:publish`, 12 built-ins, and a one-shot audited migration of
   stored playbooks and runbooks; only Published text reaches the investigator. `decide()` is
   untouched. What shipped, every contract resolution and the known limitations are in §11
-  "As built" of [`docs/research/2026-10-round14/SPEC.md`](research/2026-10-round14/SPEC.md);
+  "As built" of [`docs/research/2026-10-round14/SPEC.md`](../research/2026-10-round14/SPEC.md);
   the upgrade notes are in `docs/operations/upgrades.md` and `DEPLOY.md`.
 - **Round 13, chat (2026-10):** dynamic $0 suggested questions, anchored follow-ups,
   conversation titles from the first answer and a neater chat, merged into `Testing` through
   PR #132. What was built, the accepted deviations and the known limitations are in §10 "As
-  built" of [`docs/research/2026-10-round13/SPEC-chat.md`](research/2026-10-round13/SPEC-chat.md).
+  built" of [`docs/research/2026-10-round13/SPEC-chat.md`](../research/2026-10-round13/SPEC-chat.md).
 - **Round 12 (2026-10):** chat without limits, the chat working indicator, Remember me,
   report downloads, and the Overview and Case Manager redesigns, merged into `Testing` as
   `db8d935` (PR #131). What shipped, the decisions taken during implementation, and the
   known limitations are in the **"As built"** section (§7) of
-  [`docs/research/2026-10-round12/SPEC.md`](research/2026-10-round12/SPEC.md).
+  [`docs/research/2026-10-round12/SPEC.md`](../research/2026-10-round12/SPEC.md).
 - **Status:** Round 10 and the additive Cyber Defence Center (the landing dashboard,
   renamed from Security Command Center) / Case Manager work are
   integrated on `Testing`. A **backend deep-audit hardening pass
@@ -1023,8 +1023,8 @@ hunting/query builder, case linking/merge, and an integrations marketplace.
 | You want to… | Read |
 |---|---|
 | Get the rules + current status | `AGENTS.md` (`CLAUDE.md` forwards to it) |
-| Onboard / hand off (this) | `docs/HANDOFF.md` |
-| Use a feature (how-to + curl) | `docs/USAGE.md` |
+| Onboard / hand off (this) | `docs/project-notes/HANDOFF.md` |
+| Use a feature (how-to + curl) | `docs/project-notes/USAGE.md` |
 | Deploy (Docker, auth, SMTP/SSO env) | `DEPLOY.md` · `docs/ENVIRONMENT.md` · `.env.example` |
 | Run a live demo / give a tour | `DEMO.md` · `scripts/run-demo.sh` |
 | Security posture + hardening TODOs | `SECURITY.md` |

@@ -1,6 +1,6 @@
 # ROADMAP.md — live work tracking
 
-> **New here? Start with [`docs/HANDOFF.md`](docs/HANDOFF.md)** — the START-HERE
+> **New here? Start with [`docs/project-notes/HANDOFF.md`](docs/project-notes/HANDOFF.md)** — the START-HERE
 > onboarding doc (run commands, current status, what's done, what's next).
 
 Status legend: ☐ todo · ◐ in-progress · ☑ done. Update this + `Journal.md` as you
@@ -190,7 +190,7 @@ order:
   over sources (Stellar Query-Library parity); builds on the `es_query` tool +
   per-source browse.
 
-**C. Newer backlog** (surfaced in `docs/ROADMAP_RESEARCH.md`; re-verify before citing
+**C. Newer backlog** (surfaced in `docs/project-notes/ROADMAP_RESEARCH.md`; re-verify before citing
 competitively — it is a dated research snapshot):
 
 - ☐ **Observability / tracing** — OTEL spans across the pipeline + a Grafana
@@ -560,7 +560,7 @@ known limitations):**
   mint one when the middleware is missing, as `audited_write` does; `tests/test_sessions.py`
   fails after `tests/test_mfa_mandate_and_user_fields.py` resets the event loop (test order
   only, it passes alone and in the default order); em dashes remain
-  in `docs/development/ui-standard.md` outside the Case Manager part, `docs/USAGE.md` and
+  in `docs/development/ui-standard.md` outside the Case Manager part, `docs/project-notes/USAGE.md` and
   `webui/src/soc/router.tsx` outside the case block.
 - **Never** (product decisions, not backlog): a ranking, leaderboard, "top performer" or
   composite productivity score on Team activity; a review that changes a case by itself; a
@@ -1249,7 +1249,7 @@ explicit authorization.
   plain-text runbooks (`runbooks/*.md` + `engine/runbooks.py`, `GET /runbooks`),
   hybrid BM25+vector RAG (`tools/rag.py`), tool safety tiers (`ToolTier`), hardened
   fencing + `pricing_source` provenance. Legacy Kibana plugin archived →
-  `archive/kibana-plugin/`. Full study + multi-wave plan in `docs/VIGIL_STUDY.md`.
+  `archive/kibana-plugin/`. Full study + multi-wave plan in `docs/project-notes/VIGIL_STUDY.md`.
   - ☑ **Wave 2:** ☑ CI route-coverage test; CSRF/headers/rate-limit; ☑ auth-on
     profile available (DEFAULT OFF, `TLSOC_AUTH_ENABLED=true` → RBAC/MFA/SSO +
     Admin/Admin@123 seed — SOC overhaul W1/W2); ☑ approval workflow (HITL proposals);
@@ -1307,7 +1307,7 @@ explicit authorization.
 
 ## EPIC — Vendor-agnostic, self-hosted agentic SOC (approved direction 2026-06-20)
 
-Full design: [`docs/AGNOSTIC_ARCHITECTURE.md`](docs/AGNOSTIC_ARCHITECTURE.md).
+Full design: [`docs/project-notes/AGNOSTIC_ARCHITECTURE.md`](docs/project-notes/AGNOSTIC_ARCHITECTURE.md).
 Locked decisions: canonical schema **OCSF**; internal state **decoupled from ES
 (Postgres + pgvector)**; first new connector after ELK+OpenSearch = **Wazuh**;
 UI = **standalone web app** (retire the Kibana plugin). The reasoning/agent layer
@@ -1332,7 +1332,7 @@ storage, and the Kibana-bound UI.
   Kafka/SQS/Kinesis/EventHub/PubSub/RabbitMQ/NATS/MQTT/Redis/S3/GCS/Blob/file,
   lazy-dep) + format parsers; **push RUNTIME** (POST `/api/ingest/{id}` + asyncio
   receiver lifecycle + shared `IngestService`); per-source secrets; multi-source
-  config (`SourceInstance`) + wizard backend; `docs/INGESTION.md`. 192 tests green.
+  config (`SourceInstance`) + wizard backend; `docs/project-notes/INGESTION.md`. 192 tests green.
   REMAINING: standup-aggregation + routes entity-path onto the connector; TLS
   syslog; S3 Parquet.
 - ☑ **Epoch C — Wazuh connector.** DONE: `WazuhConnector` (`connectors/wazuh.py`)

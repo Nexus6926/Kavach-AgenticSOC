@@ -6,7 +6,7 @@ It brings the suite up locally with **auth enabled** (so the redesigned login,
 through every headline feature in order. Budget ~25-30 minutes for the full tour
 (trim §3k–§3p for a shorter walkthrough).
 
-> **New here / setting this up cold?** Read **[`docs/HANDOFF.md`](docs/HANDOFF.md)**
+> **New here / setting this up cold?** Read **[`docs/project-notes/HANDOFF.md`](docs/project-notes/HANDOFF.md)**
 > first (the onboarding map: repo layout, the green baseline, how to run it), then
 > come back to present from this script. For deploy specifics see
 > **[`DEPLOY.md`](DEPLOY.md)**.
@@ -127,7 +127,7 @@ Things to point out on the **redesigned login** before you sign in:
 
 Sign in. The seeded demo `Admin` is deliberately not asked to change its password.
 For a real deployment, change it immediately, or set `AUTH_SEED_ADMIN=false` on the backend
-and create the first administrator in the setup flow (`docs/USAGE.md` §24). The forced
+and create the first administrator in the setup flow (`docs/project-notes/USAGE.md` §24). The forced
 password change applies to accounts an administrator creates or resets.
 
 > If you ran `run-demo.sh`, these creds are also echoed in the startup banner.

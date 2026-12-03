@@ -551,7 +551,7 @@ below may describe a newer channel.
 | Integrate the API | [API reference](docs/reference/api.md), [Permissions](docs/reference/permissions.md) |
 | Understand the design | [Architecture](docs/concepts/architecture.md), [Security model](SECURITY.md), [Compatibility](COMPATIBILITY.md) |
 | Know the limits | [Known limitations](docs/releases/known-limitations.md) |
-| Develop the project | [Developer handoff](docs/HANDOFF.md), [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) |
+| Develop the project | [Developer handoff](docs/project-notes/HANDOFF.md), [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) |
 
 ## Repository layout
 

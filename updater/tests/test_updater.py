@@ -1172,7 +1172,7 @@ class RuntimeTests(unittest.TestCase):
     def test_operator_docs_describe_restartable_idempotent_self_replacement(self) -> None:
         paths = (
             ROOT / "DEPLOY.md",
-            ROOT / "docs" / "HANDOFF.md",
+            ROOT / "docs" / "project-notes" / "HANDOFF.md",
             ROOT / "docs" / "operations" / "deployment.md",
             ROOT / "docs" / "operations" / "upgrades.md",
             ROOT / "docs" / "releases" / "0.1.2.md",

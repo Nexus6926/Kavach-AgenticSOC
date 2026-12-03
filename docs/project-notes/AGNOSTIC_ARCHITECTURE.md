@@ -10,7 +10,7 @@
 > Radix UI** in the Round-5 design-system overhaul (see §8 and `AGENTS.md`).
 > Only **Epoch E (scale-out)** remains open; see `ROADMAP.md` for live status.
 > Read this document for the *why* behind the pivot, not for current state — for
-> current state see `AGENTS.md` §§1–4 and `docs/HANDOFF.md`.
+> current state see `AGENTS.md` §§1–4 and `docs/project-notes/HANDOFF.md`.
 > **Owner decisions locked (2026-06-20):** canonical schema = **OCSF**; internal
 > state = **decoupled from Elasticsearch** (Postgres + pgvector shipped as
 > planned; SQLite was later added as a third, lighter-weight option); first new
@@ -83,7 +83,7 @@ the product requires the customer to run Kibana, it isn't agnostic.**
 > active only in Demo Mode). **Splunk, Sentinel, QRadar, Chronicle, CrowdStrike,
 > SentinelOne, and Defender** are `SourceType` enum slots reserved for future
 > connectors — they're drawn here to show the shape the SPI was designed for, not
-> to claim they exist. See `docs/INGESTION.md` for what's actually built.
+> to claim they exist. See `docs/project-notes/INGESTION.md` for what's actually built.
 
 Two choices make the whole thing cohere: **OCSF as the internal lingua franca**
 and a **pluggable connector SPI**.

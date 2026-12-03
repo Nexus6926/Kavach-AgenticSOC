@@ -100,15 +100,8 @@ extra:
 # The repository contains extensive engineering handoff and research material.
 # It remains versioned in Git, but is intentionally not part of the public site.
 exclude_docs: |
-  AGNOSTIC_ARCHITECTURE.md
   ENVIRONMENT.md
-  HANDOFF.md
-  INGESTION.md
-  ROADMAP_RESEARCH.md
-  RUNBOOK.md
-  TROUBLESHOOTING.md
-  USAGE.md
-  VIGIL_STUDY.md
+  project-notes/
   requirements.txt
   research/
   # The curated What's new notes are generator input (scripts/build_release_notes.py

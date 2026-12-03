@@ -30,7 +30,7 @@ WEBUI = REPO_ROOT / "webui" / "src"
 
 AGENTS = REPO_ROOT / "AGENTS.md"
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
-HANDOFF = DOCS / "HANDOFF.md"
+HANDOFF = DOCS / "project-notes" / "HANDOFF.md"
 SPEC = DOCS / "research" / "2026-11-round16" / "SPEC.md"
 ACCEPTANCE = DOCS / "research" / "2026-11-round16" / "acceptance"
 KNOWN_LIMITS = DOCS / "releases" / "known-limitations.md"

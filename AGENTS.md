@@ -1,6 +1,6 @@
 # AGENTS.md — Agentic SOC (master context for all agents)
 
-> **New here? Read [`docs/HANDOFF.md`](docs/HANDOFF.md) first** (where we are, how to
+> **New here? Read [`docs/project-notes/HANDOFF.md`](docs/project-notes/HANDOFF.md) first** (where we are, how to
 > run it, what's done/next), then this file.
 >
 > **READ THIS FIRST, EVERY SESSION.** This is the single source of truth for the
@@ -95,11 +95,11 @@ Components, loosely coupled:
   truly needs the embedded-in-Kibana experience, revive it from the archive.
 
 Authoritative companion docs (keep them in sync when you change behavior):
-`docs/HANDOFF.md` (onboarding — START HERE), `README.md` (overview), `DEPLOY.md`
-(deploy), `docs/USAGE.md` (use + examples),
+`docs/project-notes/HANDOFF.md` (onboarding — START HERE), `README.md` (overview), `DEPLOY.md`
+(deploy), `docs/project-notes/USAGE.md` (use + examples),
 `docs/operations/background-jobs.md` (durable work, cancellation, recovery, artifacts),
-`docs/TROUBLESHOOTING.md` (failures), `COMPATIBILITY.md` (upstream compatibility),
-`docs/ENVIRONMENT.md` (environments), `docs/VIGIL_STUDY.md` (Vigil study + overhaul
+`docs/project-notes/TROUBLESHOOTING.md` (failures), `COMPATIBILITY.md` (upstream compatibility),
+`docs/ENVIRONMENT.md` (environments), `docs/project-notes/VIGIL_STUDY.md` (Vigil study + overhaul
 plan), `docs/development/ui-standard.md` (current Console visual/interaction
 contract), `ROADMAP.md` (work tracking).
 
@@ -1575,7 +1575,7 @@ immediately for any real deployment).
 the opt-in row-level data-scope hook (`can_object()`, shipped OFF), the OCSF
 classification/observables surfacing + a 1.4→1.8 version bump, ARQ workers + KEDA
 scale-out + a Helm chart + OTEL/Grafana (Epoch E — see
-`docs/AGNOSTIC_ARCHITECTURE.md`), and native Splunk / Sentinel / QRadar / Chronicle /
+`docs/project-notes/AGNOSTIC_ARCHITECTURE.md`), and native Splunk / Sentinel / QRadar / Chronicle /
 CrowdStrike / SentinelOne / Defender pull connectors (reserved in the `SourceType`
 enum, not yet built). The ranked Round 16 backlog (a free local-model path, one-command
 install, source presets for the free stacks, restart-safe source secrets, no-loss push and

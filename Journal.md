@@ -13957,3 +13957,17 @@
 - Tests: `test_logs_rule_filter.py`, `test_elastic_future_and_mute.py`, `test_source_feeds.py` pass; CI's serial run had this as its only failure.
 - Status: in progress: PR into `main`; macOS lane re-run pending runner availability.
 - Next: if the macOS lane keeps queuing without a runner, the account needs macOS runner minutes; the lane is required and must not be skipped.
+
+### 2026-12-03 14:25Z - Grok - Read the current tree
+- Context: a new session asked to read and understand the codebase before further work.
+- Did: read `AGENTS.md`, `docs/project-notes/HANDOFF.md`, the Journal tail, `VERSION`, and `git log`/`git status`. No product code changed. HEAD is `Testing` at `2f2550dd` (Nexus6926 `origin`), tracking the fork. Upstream `ARYDESTROYER` `main` is the tagged Stable `v0.2.0` at `57eab676`. The fork's `origin/main` is `bc89abaf` (PR #1: hold future-dated Elasticsearch hits, IGNORE mute on every read, quiet updater disconnects); `Testing` adds the carve-out test rename. The index holds an uncommitted docs move (`docs/*.md` engineering notes into `docs/project-notes/`), deletion of `archive/kibana-plugin/`, and path updates in docs, tests, `mkdocs.yml`, `scripts/check_docs.py`, and two health strings in `webui/src/soc/AppShell.tsx`. Nothing is unstaged.
+- Tests: none (read-only orientation).
+- Status: done.
+- Next: leave the staged docs move uncommitted until the user asks to finish or commit it. Open ingest follow-ups from the 14:00Z entry remain: Logs still hides future-dated rows, a pasted PEM is treated as a CA file path, the poll path does not read `kibana.alert.*`, and a `*` pattern does not read hidden Security alert indices.
+
+### 2026-12-03 15:30Z - Claude (Opus 5.5) - Repository tidy: archive removed, docs notes grouped
+- Context: operator asked to remove unnecessary files and structure the repository a little, keeping tests and every build/runtime input.
+- Did: deleted `archive/` (the retired Kibana plugin; nothing built, tested or shipped reads it). Moved the eight loose engineering notes (`HANDOFF`, `USAGE`, `TROUBLESHOOTING`, `RUNBOOK`, `INGESTION`, `AGNOSTIC_ARCHITECTURE`, `VIGIL_STUDY`, `ROADMAP_RESEARCH`) from `docs/` into `docs/project-notes/` with `git mv`, and rewrote every live reference: Markdown links in 15 guides (both directions), `mkdocs.yml` `exclude_docs` (one `project-notes/` entry), `scripts/check_docs.py` (folder skipped like `research/`, internal-only reference updated), 8 test files, the `AppShell.tsx` troubleshooting hint and `.env.example`. Kept `docs/ENVIRONMENT.md` in place because the integrity-pinned compose files (`deploy/update-base-v1.sha256`) reference it. Journal, CHANGELOG and `docs/research/` keep their historical paths.
+- Tests: on Linux (python:3.11-slim, LF snapshot): `check_docs.py` (90 public pages), `check_version.py`, the 9 affected backend test files (216 passed), updater suite OK.
+- Status: done; CI's macOS Bash 3.2 lane was not acquired by a hosted runner (GitHub macOS arm64 capacity notice), re-run rather than weakened.
+- Next: AGENTS.md prose still describes `archive/kibana-plugin/`; refresh it in the next documentation pass.

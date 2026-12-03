@@ -1,6 +1,6 @@
 # ENVIRONMENT.md — every environment, in detail
 
-> **New here? Start with [`HANDOFF.md`](HANDOFF.md)** — the START-HERE onboarding
+> **New here? Start with [`HANDOFF.md`](project-notes/HANDOFF.md)** — the START-HERE onboarding
 > doc (run commands, current status, what's done, what's next).
 
 There are **two distinct environments**. Confusing them causes most build/deploy
@@ -421,18 +421,18 @@ source is now correlated + risk-scored by default, and the $0/#3-safe advisory e
 (threshold tuning, campaigns, cross-source correlation, SLA/priority, baseline,
 realtime SSE) ship **ON**. None of this is an env var — it all lives on
 **`Preferences`** (`GET`/`PUT /api/settings`), so it is operator-tunable at runtime,
-no restart required. See `docs/USAGE.md` §33 for the full behavioral explanation and
+no restart required. See `docs/project-notes/USAGE.md` §33 for the full behavioral explanation and
 the industry-standard citations behind the numbers; this is just the knob reference.
 
 | Preference | Default | Notes |
 |---|---|---|
 | `background_scan_enabled` | **`true`** (was `false`) | comprehensive ingestion — every source is correlated + risk-scored, not just what's on the auto-forward allowlist |
 | `auto_investigate_risk_floor` | **`70`** | the deterministic risk-gate floor: an `events`-role cluster auto-forwards to the strong-LLM investigation once `risk_score >= floor`; below-floor clusters stay `$0` OPEN candidates — risk-scored, visible, never dropped (#4) |
-| `autopilot_profile` | `"balanced"` (`conservative` \| `balanced` \| `aggressive`) | one dial that moves the three rows above/below together — see the profile table in `docs/USAGE.md` §33 |
+| `autopilot_profile` | `"balanced"` (`conservative` \| `balanced` \| `aggressive`) | one dial that moves the three rows above/below together — see the profile table in `docs/project-notes/USAGE.md` §33 |
 | `caps.max_auto_investigations_per_tick` | **`25`**, **GLOBAL PER POLL TICK** | one concurrency-safe ceiling shared across every concurrently polled source in the manager fan-out; each direct push batch enforces the same configured cap locally. Cap-deferred candidates drain later once headroom frees. The **daily USD budget below remains the spend bound for the pipeline** (investigations, standup, scans, report summaries) — this cap smooths *when* spend happens. Workspace and Case Manager chat are outside that budget; see the next row |
 | `budget.{enabled,daily_usd,soft_warn_pct,on_exceed}` | `true` / `10.0` / `0.8` / `"block"` | the default spend backstop for the pipeline (pairs with §2.6's per-model pricing); the provider call is stopped before spend and the case fails safe to `NEEDS_HUMAN`, never a silent drop or close (#3/#4). Warning-only mode is an explicit operator choice. **Workspace and Case Manager chat are outside its daily and monthly ceilings** (Round 12): their only bound is the optional daily `chat_agent.chat_daily_cap_usd`, which is **off by default**, so set it to cap chat spend. Every chat call is still ledgered (#6). |
 | `baseline.{enabled,warmup_days,max_series}` | `true` / `14` / `50000` | the entity-baseline producer now runs from day one (silent-source + volume-flood detection); `warmup_days` is the advisory wall-clock warm-up target shown in the UI gauge, `max_series` LRU-bounds cardinality (`0` = unbounded) |
-| `threshold_tuning.enabled` (+ `shadow_eval` forced `true`) · `campaign.enabled` · `cross_source_correlation.enabled` · `sla.enabled` · `priority_matrix.enabled` · `realtime.enabled` · `threshold_automation.enabled` (ships with `rules: []`) | all **`true`** | the default-ON $0/#3-safe smart engines — full behavior + what's still opt-in in `docs/USAGE.md` §33 |
+| `threshold_tuning.enabled` (+ `shadow_eval` forced `true`) · `campaign.enabled` · `cross_source_correlation.enabled` · `sla.enabled` · `priority_matrix.enabled` · `realtime.enabled` · `threshold_automation.enabled` (ships with `rules: []`) | all **`true`** | the default-ON $0/#3-safe smart engines — full behavior + what's still opt-in in `docs/project-notes/USAGE.md` §33 |
 
 **Migration, not a fork.** A `Preferences` document **persisted before this round**
 auto-adopts the new ON defaults exactly once (an internal `autopilot_config_version`

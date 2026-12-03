@@ -3,7 +3,7 @@
 > Synthesis of a multi-agent landscape study (open-source + commercial agentic
 > SOC platforms, agentic-AI frameworks, detection-engineering AI, eval research)
 > plus a codebase gap analysis. Companion to `ROADMAP.md` and
-> `docs/AGNOSTIC_ARCHITECTURE.md`. **Captured as a point-in-time snapshot in
+> `docs/project-notes/AGNOSTIC_ARCHITECTURE.md`. **Captured as a point-in-time snapshot in
 > 2026-06** (before Round 2) — re-verify any of its facts before citing them
 > competitively; the landscape moves fast and this repo has shipped a lot since.
 > The prioritized roadmap in §2 is tagged **✅ shipped / ◔ partially shipped /
@@ -165,7 +165,7 @@ status, not the grouping.
     every enabled pull source — this was in fact a confirmed Round-4 bug fix, not
     just a nice-to-have); **the additional connectors did not** — still 3 built
     (Elastic/OpenSearch/Wazuh), with Splunk/Sentinel/QRadar/Chronicle/CrowdStrike/
-    SentinelOne/Defender still enum'd-but-unbuilt slots (see `docs/INGESTION.md`).
+    SentinelOne/Defender still enum'd-but-unbuilt slots (see `docs/project-notes/INGESTION.md`).
 
 ### LATER — scale + ecosystem
 14. **◔ Multi-agent specialization** — split the investigator into
