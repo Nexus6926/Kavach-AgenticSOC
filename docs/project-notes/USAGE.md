@@ -11,7 +11,7 @@ shipped UI (`webui/src/soc/`) and the backend API contract (`backend/app/api/`).
 > **archived** (frozen, not built/tested/shipped); this document describes the
 > standalone UI only.
 >
-> **New here?** Start with **[`docs/HANDOFF.md`](HANDOFF.md)** for the
+> **New here?** Start with **[`docs/project-notes/HANDOFF.md`](HANDOFF.md)** for the
 > orientation map (what's where, the green baseline, how to run it), then come
 > back here for the feature-by-feature how-to.
 
@@ -337,7 +337,7 @@ form the wizard uses, §1); **Browse** opens the **`SourceLogsSheet`** (§2a).
     MQTT / Redis Streams / S3 / GCS / Azure Blob / file** run as **background
     receivers** that start on app startup (and on save) and `emit` batches into
     the shared ingest path. Their optional client libraries are imported lazily
-    (see `docs/TROUBLESHOOTING.md`) and, for socket receivers (syslog), the
+    (see `docs/project-notes/TROUBLESHOOTING.md`) and, for socket receivers (syslog), the
     configured port must be **published** in your compose file.
 
 Per-source secrets (a webhook token, a Splunk HEC token, a cloud credential) live
@@ -367,7 +367,7 @@ privileges):
 
 > A read-only key cannot do `HEAD /` (a cluster-level op), so the test no longer
 > gates on `ping()` — `ping()` is now only the extra `cluster_monitor` signal that
-> upgrades `mode` to `full`. (See `docs/TROUBLESHOOTING.md` §D.)
+> upgrades `mode` to `full`. (See `docs/project-notes/TROUBLESHOOTING.md` §D.)
 
 ---
 
@@ -520,7 +520,7 @@ bounds, or double-click to reset. The chosen width is stored in the browser.
 The complete operator contract—including loaded/visible selection scope, every
 bulk action and permission, confirmations, per-case eligibility, progress, and
 partial-failure behavior—is maintained in
-[`docs/analyst/case-manager.md`](analyst/case-manager.md). Do not assume Case
+[`docs/analyst/case-manager.md`](../analyst/case-manager.md). Do not assume Case
 Manager selection behaves exactly like the older table bulk bar.
 
 In short, its current menu is **Acknowledge · Assign · Add tag · Set status · Set
@@ -1356,7 +1356,7 @@ The default of 1,200 leaves comfortable headroom.
 Not sure whether your alerts carry these fields? **Sources → your source → Advanced
 — field mapping** → paste one record → *Suggest mappings*: the response's
 `suggested_evidence_fields` lists exactly which default evidence paths that record
-has. See `docs/TROUBLESHOOTING.md` §M2 for the symptom this diagnoses.
+has. See `docs/project-notes/TROUBLESHOOTING.md` §M2 for the symptom this diagnoses.
 
 Everything in this projection is log-derived and stays **UNTRUSTED-fenced** (#9),
 including — in whole-record mode — the record's own field *names*.
@@ -1993,7 +1993,7 @@ retained only for the newest 50 attachments, so move important exports into an
 independent retention system. Job state uses strict-CAS transitions and renewable
 five-minute leases, but execution/concurrency is process-local and the application
 still supports one backend replica. See
-[`docs/operations/background-jobs.md`](operations/background-jobs.md).
+[`docs/operations/background-jobs.md`](../operations/background-jobs.md).
 
 ### Budget gate — a pre-flight spend ceiling
 
@@ -2948,7 +2948,7 @@ Manager submits `case_lifecycle`, `case_assign`, `case_tag`, or
 `case_reinvestigate` through `POST /api/jobs` with an immutable selected-ID snapshot;
 it does not run a browser-owned per-case loop. Its dialog closes after admission and
 the durable Jobs/Inbox surfaces own progress and partial failure reporting. See the
-[Case Manager guide](analyst/case-manager.md) for its exact current selection and
+[Case Manager guide](../analyst/case-manager.md) for its exact current selection and
 background-job contract.
 
 ### Audit viewer
@@ -2994,7 +2994,7 @@ curl -s localhost:8088/api/health
 # NOTE: "store_type" is the log-surface ES CLIENT CLASS ("RealESClient" /
 # "InMemoryESClient") — it never reports your STATE_BACKEND (elasticsearch /
 # postgres / sqlite). "InMemoryESClient" with no pull source wired is expected,
-# not a database outage (see docs/TROUBLESHOOTING.md).
+# not a database outage (see docs/project-notes/TROUBLESHOOTING.md).
 
 # Setup status (configured booleans, entity mapping, es_connected)
 curl -s localhost:8088/api/setup/status

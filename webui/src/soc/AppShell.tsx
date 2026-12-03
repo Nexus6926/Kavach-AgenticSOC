@@ -428,7 +428,7 @@ export function healthView(health: HealthResponse | null, err: boolean): HealthV
         'The console cannot reach the backend API. The agentic pipeline, cases and ' +
         'settings are unavailable until it returns.\n\n' +
         'How to fix: confirm the Agentic SOC backend is running and reachable; ' +
-        'see docs/TROUBLESHOOTING.md.',
+        'see docs/project-notes/TROUBLESHOOTING.md.',
     };
   }
   // Before the first /api/health resolves (health === null and not yet failed twice)
@@ -509,7 +509,7 @@ export function healthView(health: HealthResponse | null, err: boolean): HealthV
       `The platform's own state store (${storeType}) is not reachable. New cases, ` +
       'cursors and audit may fail to persist.\n\n' +
       'How to fix: check the store connection and credentials; ' +
-      'see docs/TROUBLESHOOTING.md.',
+      'see docs/project-notes/TROUBLESHOOTING.md.',
   };
 }
 

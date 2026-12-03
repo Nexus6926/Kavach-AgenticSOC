@@ -9,8 +9,8 @@ guarantees **deterministic code**, not model behaviour.
 
 Every claim below is enforced somewhere in the tree; the enforcement point is cited
 inline. See also the 12 non-negotiables in [`AGENTS.md`](AGENTS.md) §5,
-[`README.md`](README.md), and [`docs/RUNBOOK.md`](docs/RUNBOOK.md) (rotation).
-New here? Start with [`docs/HANDOFF.md`](docs/HANDOFF.md).
+[`README.md`](README.md), and [`docs/project-notes/RUNBOOK.md`](docs/project-notes/RUNBOOK.md) (rotation).
+New here? Start with [`docs/project-notes/HANDOFF.md`](docs/project-notes/HANDOFF.md).
 
 > **Security-relevant additions since Round 2 (running summary — see
 > [`CHANGELOG.md`](CHANGELOG.md) / [`Journal.md`](Journal.md) for full detail).**
@@ -319,7 +319,7 @@ The suite's own state (cases/audit/usage/config/cursor/RAG) lives in the
   least-privilege role** (it needs DML + `CREATE EXTENSION vector` only the first
   time). Keep the credential in `.env`/the container env, never in the SPA. Place
   Postgres on an **internal network** (the agnostic compose does not publish 5432);
-  use TLS for any cross-host connection. Back it up (`docs/RUNBOOK.md` §2.1).
+  use TLS for any cross-host connection. Back it up (`docs/project-notes/RUNBOOK.md` §2.1).
 - **SQLite** — a local file; protect it with filesystem permissions on a persistent
   volume. Fine for single-node; no network exposure.
 - **Elasticsearch** — the management key is scoped to `tlsoc-agent-*` and can never
@@ -383,7 +383,7 @@ disclosure.
       egress, investigations fail safe to NEEDS_HUMAN — never dropped.
 - [ ] **Key rotation.** Rotate source/LLM/enrichment keys via `.env` + backend
       restart (durable) — wizard / per-source pushes are in-memory only
-      (`docs/RUNBOOK.md` §4.1).
+      (`docs/project-notes/RUNBOOK.md` §4.1).
 - [ ] **`read_only_settings_mode=true`** to freeze Settings after configuration.
 - [ ] **No secrets in git / state store.** Confirm `.env` is git-ignored and that
       nothing secret lands in preferences or the state store.

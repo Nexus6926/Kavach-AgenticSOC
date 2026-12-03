@@ -219,7 +219,7 @@ def test_the_records_name_where_the_whats_new_switch_really_is() -> None:
     """**Show What's new after updates** sits in Settings, Account, Appearance (the
     generator's intro and the Console say so); no record places it in a bare
     "Settings, Appearance"."""
-    usage = _flat((_REPO / "docs" / "USAGE.md").read_text(encoding="utf-8"))
+    usage = _flat((_REPO / "docs" / "project-notes" / "USAGE.md").read_text(encoding="utf-8"))
     changelog = _flat(_round16_changelog())
     for text in (usage, changelog):
         assert "Settings, Appearance" not in text

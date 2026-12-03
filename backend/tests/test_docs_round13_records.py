@@ -118,7 +118,7 @@ def test_the_ui_standard_records_the_bottom_anchored_start_stack():
 # --------------------------------------------------------------------------- #
 # Wave 3 docs round fixer: each record below is read against the code it describes.
 # --------------------------------------------------------------------------- #
-HANDOFF = DOCS / "HANDOFF.md"
+HANDOFF = DOCS / "project-notes" / "HANDOFF.md"
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
 ROADMAP = REPO_ROOT / "ROADMAP.md"
 WEB_CHAT = REPO_ROOT / "webui" / "src" / "soc" / "chat"

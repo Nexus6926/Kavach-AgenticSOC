@@ -1,10 +1,10 @@
 # RUNBOOK.md — Day-2 operations
 
 Operating **Agentic SOC** after it is deployed. This is the
-day-2 companion to [`DEPLOY.md`](../DEPLOY.md) (cold deploy),
-[`docs/USAGE.md`](USAGE.md) (how to use the surfaces),
-[`docs/TROUBLESHOOTING.md`](TROUBLESHOOTING.md) (symptom → fix guide), and
-[`SECURITY.md`](../SECURITY.md) (posture).
+day-2 companion to [`DEPLOY.md`](../../DEPLOY.md) (cold deploy),
+[`docs/project-notes/USAGE.md`](USAGE.md) (how to use the surfaces),
+[`docs/project-notes/TROUBLESHOOTING.md`](TROUBLESHOOTING.md) (symptom → fix guide), and
+[`SECURITY.md`](../../SECURITY.md) (posture).
 
 The suite is **vendor-agnostic**. It owns its **own state** in one of three
 backends (`STATE_BACKEND`): `elasticsearch` (default), `postgres`, or `sqlite`. It
@@ -339,5 +339,5 @@ none — plan a migration on an estate with a long archived-precedent tail accor
 | **State store unreachable** | Backend can't reach Postgres/ES/SQLite. | Check `STATE_DB_URL`/creds/cert; see TROUBLESHOOTING §A/§C. Data is not durable while degraded to in-memory. |
 | **A receiver won't start** | `docker logs tlsoc-backend` for `Could not start receiver`. | Install the optional dep (TROUBLESHOOTING §F), publish the port (§G), fix config, restart. |
 
-Cross-reference: [`docs/TROUBLESHOOTING.md`](TROUBLESHOOTING.md) for the full
+Cross-reference: [`docs/project-notes/TROUBLESHOOTING.md`](TROUBLESHOOTING.md) for the full
 symptom → cause → fix → confirm matrix.

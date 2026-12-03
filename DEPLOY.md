@@ -63,7 +63,7 @@ because it already carries the final SemVer.
 > compose file. One deployment can read from Elasticsearch, OpenSearch, Wazuh, a
 > webhook, syslog, Kafka, and more.
 
-> **New here?** Start with **[`docs/HANDOFF.md`](docs/HANDOFF.md)** — the
+> **New here?** Start with **[`docs/project-notes/HANDOFF.md`](docs/project-notes/HANDOFF.md)** — the
 > onboarding map (repo layout, the green baseline, how to run it) — then return
 > here to deploy.
 
@@ -1349,4 +1349,4 @@ intentional.
 
 For runtime / usage / deploy failures (health checks, `es_connected:false`,
 no cases after polling, connector errors, plugin install issues), see
-**`docs/TROUBLESHOOTING.md`**.
+**`docs/project-notes/TROUBLESHOOTING.md`**.

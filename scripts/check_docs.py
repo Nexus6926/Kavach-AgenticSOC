@@ -15,15 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 
 EXCLUDED_FILES = {
-    "AGNOSTIC_ARCHITECTURE.md",
     "ENVIRONMENT.md",
-    "HANDOFF.md",
-    "INGESTION.md",
-    "ROADMAP_RESEARCH.md",
-    "RUNBOOK.md",
-    "TROUBLESHOOTING.md",
-    "USAGE.md",
-    "VIGIL_STUDY.md",
 }
 
 OBSOLETE_PUBLIC_TERMS = {
@@ -42,7 +34,7 @@ OBSOLETE_TERM_ALLOWLIST = {
 
 INTERNAL_ONLY_REFERENCES = {
     "Journal.md": "the development journal is not part of the public manual",
-    "docs/HANDOFF.md": "the engineering handoff is not part of the public manual",
+    "docs/project-notes/HANDOFF.md": "the engineering handoff is not part of the public manual",
     "docs/research/": "research notes are not part of the public manual",
 }
 
@@ -85,7 +77,7 @@ def public_pages() -> set[Path]:
     return {
         path.relative_to(DOCS)
         for path in DOCS.rglob("*.md")
-        if path.relative_to(DOCS).parts[0] != "research"
+        if path.relative_to(DOCS).parts[0] not in {"research", "project-notes"}
         and path.relative_to(DOCS).as_posix() not in EXCLUDED_FILES
     }
 

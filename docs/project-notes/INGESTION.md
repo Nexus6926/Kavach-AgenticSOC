@@ -2,7 +2,7 @@
 
 > How the suite ingests security logs/alerts/events from **anything**. This is the
 > reference for the connector framework (`backend/app/connectors/`) and the
-> supported transports. Companion to `docs/AGNOSTIC_ARCHITECTURE.md` (the why) and
+> supported transports. Companion to `docs/project-notes/AGNOSTIC_ARCHITECTURE.md` (the why) and
 > `AGENTS.md` (the rules). Every record, whatever its origin, is normalised to
 > **OCSF** (`backend/app/ocsf/`) before the engine sees it.
 
@@ -143,7 +143,7 @@ deployments running on five pipes) has almost entirely shipped. Current state:
 - **Not yet built — 7 pull-connector roadmap slots** (`SourceType` enum members
   with no connector class): `splunk`, `sentinel`, `qradar`, `chronicle`,
   `crowdstrike`, `sentinelone`, `defender`. See
-  `docs/AGNOSTIC_ARCHITECTURE.md` §5 for the rollout rationale (Splunk/Sentinel
+  `docs/project-notes/AGNOSTIC_ARCHITECTURE.md` §5 for the rollout rationale (Splunk/Sentinel
   next, as demand dictates).
 
 Optional client libraries are imported lazily inside each receiver's `start()`, so

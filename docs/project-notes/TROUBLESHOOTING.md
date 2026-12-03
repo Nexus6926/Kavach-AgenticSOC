@@ -4,8 +4,8 @@ A consolidated symptom → likely cause → fix → confirm guide spanning deplo
 runtime, and usage of the **vendor-agnostic** suite. Each entry tells you how to
 **confirm** the fix.
 
-- How everything is supposed to behave: `docs/USAGE.md`.
-- Day-2 operations: `docs/RUNBOOK.md`.
+- How everything is supposed to behave: `docs/project-notes/USAGE.md`.
+- Day-2 operations: `docs/project-notes/RUNBOOK.md`.
 - Security posture: `SECURITY.md`.
 - Archived Kibana-plugin build deep dive: [`archive/kibana-plugin/BUILD.md`](../archive/kibana-plugin/BUILD.md).
 
@@ -233,7 +233,7 @@ the editor and completes the requested navigation.
 > N events readable in `<pattern>`. Cluster-monitor privilege not granted (expected
 > for a read-only key)."* If the key *also* has `cluster_monitor`, you get
 > **`ok:true, mode:"full", cluster_monitor:true`** ("Connection verified"). A failed
-> `ping()` alone is **no longer** a failure. (See `docs/USAGE.md` §2 "Test
+> `ping()` alone is **no longer** a failure. (See `docs/project-notes/USAGE.md` §2 "Test
 > connection".)
 
 **Likely cause / fix (by source type) — when it genuinely returns `ok:false`:**
@@ -581,7 +581,7 @@ without them), and a `spend_bound_usd` high enough that the run does not cancel.
 **Also note.** The harness cannot answer a retrospective question about a change that
 already shipped: the originating log events age out and the stored fallback strips
 record content, so no fixture for a past build can be rebuilt. Capture runs forward.
-See [`docs/development/replay-harness.md`](development/replay-harness.md).
+See [`docs/development/replay-harness.md`](../development/replay-harness.md).
 
 **How to confirm.** `report.json` carries `noise_floor.measured: true`, a non-zero
 `arm_comparison.n_pairs`, and `spend.tripped: false`.
@@ -646,7 +646,7 @@ answer" by chat, never as no rows.
 changes don't persist; a PUT returns `422 Invalid settings`.
 
 **Fix.** Make it valid JSON — a map of rule value → `{ mode, n, window_seconds,
-group_by }` (see `docs/USAGE.md` §9). A `422` means schema validation failed (e.g.
+group_by }` (see `docs/project-notes/USAGE.md` §9). A `422` means schema validation failed (e.g.
 `n < 1`, unknown `mode`/`group_by`).
 
 **How to confirm.** Save succeeds; `GET /api/settings` reflects your map.

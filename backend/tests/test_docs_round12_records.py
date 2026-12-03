@@ -111,9 +111,9 @@ _LIVE_DOCS = (
     "ROADMAP.md",
     "DEPLOY.md",
     "README.md",
-    "docs/HANDOFF.md",
+    "docs/project-notes/HANDOFF.md",
     "docs/ENVIRONMENT.md",
-    "docs/USAGE.md",
+    "docs/project-notes/USAGE.md",
 )
 
 _GLOBAL_BOUND_CLAIM = re.compile(
@@ -149,7 +149,7 @@ def test_every_global_budget_claim_carries_the_chat_exception():
     "relative",
     [
         "docs/ENVIRONMENT.md",
-        "docs/USAGE.md",
+        "docs/project-notes/USAGE.md",
         "docs/concepts/state-audit-cost.md",
         "docs/administration/models-spend.md",
         "docs/reference/configuration.md",
@@ -169,8 +169,8 @@ def test_budget_reference_pages_name_the_chat_cap_and_its_default(relative):
 @pytest.mark.parametrize(
     ("relative", "heading"),
     [
-        ("docs/USAGE.md", "### Budget gate — a pre-flight spend ceiling"),
-        ("docs/USAGE.md", "### The default budget backstop"),
+        ("docs/project-notes/USAGE.md", "### Budget gate — a pre-flight spend ceiling"),
+        ("docs/project-notes/USAGE.md", "### The default budget backstop"),
     ],
 )
 def test_usage_budget_sections_carry_the_exception(relative, heading):

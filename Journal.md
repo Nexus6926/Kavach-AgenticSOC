@@ -13957,3 +13957,31 @@
 - Tests: `test_logs_rule_filter.py`, `test_elastic_future_and_mute.py`, `test_source_feeds.py` pass; CI's serial run had this as its only failure.
 - Status: in progress: PR into `main`; macOS lane re-run pending runner availability.
 - Next: if the macOS lane keeps queuing without a runner, the account needs macOS runner minutes; the lane is required and must not be skipped.
+
+### 2026-12-03 15:20Z - Grok - macOS bootstrap lane moved to the Intel runner
+- Context: PR #3 on Nexus6926/Kavach-AgenticSOC (Testing into main) was mergeable and unstable. Every lane passed except Bootstrap portability (macOS Bash 3.2), which was cancelled with no runner and no steps after about 15 minutes, and CI passed, which fails closed on that result. The same cancellation happened on the untouched v0.2.0 push. The Bash 3.2 assertions are unchanged.
+- Did: `.github/workflows/ci.yml` `bootstrap-bash32` now uses `macos-15-intel`. `scripts/check_ci_contract.py`, its unit test, `CONTRIBUTING.md` and the Unreleased changelog say so. The job still requires `/bin/bash` 3.2, `bash -n` on the bootstrap script, and `scripts/test_bootstrap_bash32.py`, and it stays in the CI passed aggregate.
+- Tests: `python -m unittest scripts.test_check_ci_contract` 75 passed, including the real workflow.
+- Status: in progress: push to PR #3, then merge into main and delete Testing once the Intel lane is acquired.
+- Next: if `macos-15-intel` is also cancelled unstarted, the block is hosted-runner capacity and the lane must stay required.
+
+### 2026-12-03 15:25Z - Grok - Intel lane starts; linter and release-ref follow-up
+- Context: push `41581f42` acquired a `macos-15-intel` runner and Bootstrap portability passed in 19 seconds. Two new failures came from that commit.
+- Did: reverted the Unreleased changelog note. A pull request into `main` is a release ref, and `check_version.py` requires `[Unreleased]` to read exactly `No changes yet.` Added `.github/actionlint.yaml` so pinned actionlint v1.7.7 accepts the `macos-15-intel` label. The runner is still GitHub-hosted.
+- Tests: `python scripts/check_version.py` with `GITHUB_BASE_REF=main` after the revert; the contract unit tests already passed on the workflow.
+- Status: in progress: push the follow-up to PR #3, then merge into main and delete Testing when the lanes are green.
+- Next: merge only after Bootstrap portability and Workflow & shell contracts pass on the follow-up.
+
+### 2026-12-03 14:25Z - Grok - Read the current tree
+- Context: a new session asked to read and understand the codebase before further work.
+- Did: read `AGENTS.md`, `docs/project-notes/HANDOFF.md`, the Journal tail, `VERSION`, and `git log`/`git status`. No product code changed. HEAD is `Testing` at `2f2550dd` (Nexus6926 `origin`), tracking the fork. Upstream `ARYDESTROYER` `main` is the tagged Stable `v0.2.0` at `57eab676`. The fork's `origin/main` is `bc89abaf` (PR #1: hold future-dated Elasticsearch hits, IGNORE mute on every read, quiet updater disconnects); `Testing` adds the carve-out test rename. The index holds an uncommitted docs move (`docs/*.md` engineering notes into `docs/project-notes/`), deletion of `archive/kibana-plugin/`, and path updates in docs, tests, `mkdocs.yml`, `scripts/check_docs.py`, and two health strings in `webui/src/soc/AppShell.tsx`. Nothing is unstaged.
+- Tests: none (read-only orientation).
+- Status: done.
+- Next: leave the staged docs move uncommitted until the user asks to finish or commit it. Open ingest follow-ups from the 14:00Z entry remain: Logs still hides future-dated rows, a pasted PEM is treated as a CA file path, the poll path does not read `kibana.alert.*`, and a `*` pattern does not read hidden Security alert indices.
+
+### 2026-12-03 15:30Z - Claude (Opus 5.5) - Repository tidy: archive removed, docs notes grouped
+- Context: operator asked to remove unnecessary files and structure the repository a little, keeping tests and every build/runtime input.
+- Did: deleted `archive/` (the retired Kibana plugin; nothing built, tested or shipped reads it). Moved the eight loose engineering notes (`HANDOFF`, `USAGE`, `TROUBLESHOOTING`, `RUNBOOK`, `INGESTION`, `AGNOSTIC_ARCHITECTURE`, `VIGIL_STUDY`, `ROADMAP_RESEARCH`) from `docs/` into `docs/project-notes/` with `git mv`, and rewrote every live reference: Markdown links in 15 guides (both directions), `mkdocs.yml` `exclude_docs` (one `project-notes/` entry), `scripts/check_docs.py` (folder skipped like `research/`, internal-only reference updated), 8 test files, the `AppShell.tsx` troubleshooting hint and `.env.example`. Kept `docs/ENVIRONMENT.md` in place because the integrity-pinned compose files (`deploy/update-base-v1.sha256`) reference it. Journal, CHANGELOG and `docs/research/` keep their historical paths.
+- Tests: on Linux (python:3.11-slim, LF snapshot): `check_docs.py` (90 public pages), `check_version.py`, the 9 affected backend test files (216 passed), updater suite OK.
+- Status: done; CI's macOS Bash 3.2 lane was not acquired by a hosted runner (GitHub macOS arm64 capacity notice), re-run rather than weakened.
+- Next: AGENTS.md prose still describes `archive/kibana-plugin/`; refresh it in the next documentation pass.

@@ -1295,7 +1295,7 @@ the stack with ([section 9](#9-stop-restart-and-uninstall)).
 | `Can't verify setup state` with **Retry** | `/api/setup/status` cannot be read through the proxy | Check `curl -fsS http://localhost:8080/api/setup/status`, fix the backend, then **Retry** |
 | **Add source** fails: `Please complete required fields: Log index pattern` | Known 0.2.0 issue: the displayed default is not counted | Clear the field and type the pattern |
 | **Test connection** fails | Wrong URL (for example `localhost`, which is the backend container itself), wrong or under-scoped key, or an untrusted private CA | Use a URL the backend container can reach, a read-only key scoped to the pattern and, for a private CA, the container path of a mounted CA file ([5.3](#53-configure-the-environment-file)) |
-| Connection passes but no cases appear | Field mapping does not match the data, or the correlation threshold is not met | Check mapping against a real document; see [No cases appear](docs/TROUBLESHOOTING.md#h-no-cases-appear) |
+| Connection passes but no cases appear | Field mapping does not match the data, or the correlation threshold is not met | Check mapping against a real document; see [No cases appear](docs/project-notes/TROUBLESHOOTING.md#h-no-cases-appear) |
 | A source stops after a backend restart | Its key was typed into the Console and lived in memory | Enter it again after each restart. For one Elasticsearch, OpenSearch or Wazuh pull source, `TLSOC_ES_URL` and `TLSOC_ES_API_KEY` in `.env` are the restart-safe alternative ([5.3](#53-configure-the-environment-file)). The shipped Compose files have no `.env` variable for other sources' secrets |
 | Setup will not leave **AI runtime** | A typed key could not be saved | Restore the backend connection and retry the same button |
 | New cases are **Needs human**, and their recommended action names a missing key (for example `OpenAI API key not configured`) | No provider key is configured. No investigation can call a model, so each cluster sent to investigation goes to a person and nothing is closed automatically. The `$0` mock model is used only by Demo Mode | Add `TLSOC_OPENAI_API_KEY` (or another provider) to `.env` and run `up --detach` |
@@ -1310,7 +1310,7 @@ the stack with ([section 9](#9-stop-restart-and-uninstall)).
 | `source builds are blocked while a signed release override is active` | The updater installed a signed release | Returning to a source build is a recovery operation. Make an application export (**Settings → Organization → Data export**) and a verified PostgreSQL backup, stop the stack through the wrapper, move `.agentic-soc-runtime/active-release.compose.yml` to a retained `.disabled` file, then build from source. Do not delete the updater state or backup volume, and run the updater bootstrap again before you use one-click updates. See [`updater/README.md`](updater/README.md) |
 
 The full guides are [Troubleshooting](docs/operations/troubleshooting.md) in the Help Center and
-the longer [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
+the longer [`docs/project-notes/TROUBLESHOOTING.md`](docs/project-notes/TROUBLESHOOTING.md).
 
 ## 13. Get help
 
@@ -1322,7 +1322,7 @@ the longer [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 *Figure 16. The bundled Help Center, served by the Console at `/docs/0.2/`.*
 
 - **Reference documents:** [`DEPLOY.md`](DEPLOY.md) (deployment reference),
-  [`docs/USAGE.md`](docs/USAGE.md) (day-to-day use), [`SECURITY.md`](SECURITY.md) (threat model),
+  [`docs/project-notes/USAGE.md`](docs/project-notes/USAGE.md) (day-to-day use), [`SECURITY.md`](SECURITY.md) (threat model),
   [`COMPATIBILITY.md`](COMPATIBILITY.md) and [Known limitations](docs/releases/known-limitations.md).
 - **Questions and bugs:** open an issue in the
   [GitHub repository](https://github.com/ARYDESTROYER/Kavach-AgenticSOC/issues). Include the
