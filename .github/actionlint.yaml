@@ -1,0 +1,6 @@
+# actionlint v1.7.7 does not know the hosted Intel label. Listing it here
+# only teaches the linter the name. The job still runs on GitHub-hosted
+# macos-15-intel, which ships Bash 3.2 as /bin/bash.
+self-hosted-runner:
+  labels:
+    - macos-15-intel

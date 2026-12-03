@@ -13965,6 +13965,13 @@
 - Status: in progress: push to PR #3, then merge into main and delete Testing once the Intel lane is acquired.
 - Next: if `macos-15-intel` is also cancelled unstarted, the block is hosted-runner capacity and the lane must stay required.
 
+### 2026-12-03 15:25Z - Grok - Intel lane starts; linter and release-ref follow-up
+- Context: push `41581f42` acquired a `macos-15-intel` runner and Bootstrap portability passed in 19 seconds. Two new failures came from that commit.
+- Did: reverted the Unreleased changelog note. A pull request into `main` is a release ref, and `check_version.py` requires `[Unreleased]` to read exactly `No changes yet.` Added `.github/actionlint.yaml` so pinned actionlint v1.7.7 accepts the `macos-15-intel` label. The runner is still GitHub-hosted.
+- Tests: `python scripts/check_version.py` with `GITHUB_BASE_REF=main` after the revert; the contract unit tests already passed on the workflow.
+- Status: in progress: push the follow-up to PR #3, then merge into main and delete Testing when the lanes are green.
+- Next: merge only after Bootstrap portability and Workflow & shell contracts pass on the follow-up.
+
 ### 2026-12-03 14:25Z - Grok - Read the current tree
 - Context: a new session asked to read and understand the codebase before further work.
 - Did: read `AGENTS.md`, `docs/project-notes/HANDOFF.md`, the Journal tail, `VERSION`, and `git log`/`git status`. No product code changed. HEAD is `Testing` at `2f2550dd` (Nexus6926 `origin`), tracking the fork. Upstream `ARYDESTROYER` `main` is the tagged Stable `v0.2.0` at `57eab676`. The fork's `origin/main` is `bc89abaf` (PR #1: hold future-dated Elasticsearch hits, IGNORE mute on every read, quiet updater disconnects); `Testing` adds the carve-out test rename. The index holds an uncommitted docs move (`docs/*.md` engineering notes into `docs/project-notes/`), deletion of `archive/kibana-plugin/`, and path updates in docs, tests, `mkdocs.yml`, `scripts/check_docs.py`, and two health strings in `webui/src/soc/AppShell.tsx`. Nothing is unstaged.
