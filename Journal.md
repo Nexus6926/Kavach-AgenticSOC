@@ -14041,3 +14041,4 @@
 - Tests: `build_app_knowledge.py --check` passes on Linux (python:3.11-slim, pinned docs toolchain).
 - Status: done once CI is green on the PR.
 - Next: whenever a docs page changes, run `python scripts/build_app_knowledge.py` and commit its output in the same change.
+- Follow-up (same PR): #4 added the additive `clock_ahead` field to every browse log row (`engine/log_rows.py`), but `tests/test_engine_extractions.py::test_log_row_projection_is_unchanged` still pinned the old row shape and failed CI's backend lane. Updated the pinned row and added `test_log_row_flags_only_a_timestamp_beyond_the_skew_as_clock_ahead`; `test_engine_extractions.py` 45 passed locally.

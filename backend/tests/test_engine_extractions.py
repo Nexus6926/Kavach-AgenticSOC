@@ -785,7 +785,19 @@ def test_log_row_projection_is_unchanged():
                   ip="1.2.3.4", rule=None, rule_name="Named rule")
     row = log_rows.log_row(ev)
     assert row == {
-        "id": "e9", "ts": "", "source_ip": "1.2.3.4", "user": None, "host": None,
-        "rule": "Named rule", "severity": ev.severity, "message": "first",
+        "id": "e9", "ts": "", "clock_ahead": False, "source_ip": "1.2.3.4", "user": None,
+        "host": None, "rule": "Named rule", "severity": ev.severity, "message": "first",
         "_raw": {"message": ["first", "second"]},
     }
+
+
+def test_log_row_flags_only_a_timestamp_beyond_the_skew_as_clock_ahead():
+    """``clock_ahead`` marks a row stamped later than now + the tolerated skew (a
+    source clock or timezone error); a present-day row is never flagged."""
+    from app.es.querybuilder import FUTURE_TIMESTAMP_SKEW_MS
+
+    now = to_millis(now_utc())
+    ahead = RawEvent(id="f1", source={}, timestamp_millis=now + FUTURE_TIMESTAMP_SKEW_MS + 3_600_000)
+    present = RawEvent(id="p1", source={}, timestamp_millis=now - 60_000)
+    assert log_rows.log_row(ahead)["clock_ahead"] is True
+    assert log_rows.log_row(present)["clock_ahead"] is False
