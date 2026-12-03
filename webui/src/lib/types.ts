@@ -918,6 +918,8 @@ export interface SourceCoverage {
 export interface SourceLogRow {
   id: string;
   ts: string;
+  /** True when the source timestamp is ahead of the console clock by more than the skew window. */
+  clock_ahead?: boolean;
   source_ip: string | null;
   user: string | null;
   host: string | null;

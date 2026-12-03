@@ -240,41 +240,25 @@ Fill in the top of the form:
    `https://elasticsearch:9200`.
 3. **API key (read-only)** (badge 4): a read-only key scoped to the log index pattern
    only, never `kibana_system` or the `elastic` superuser. It is stored in the secret
-   store and afterwards shown only as configured.
-4. **CA certificate (PEM)**: for a private CA, give the path of the CA file inside the
-   backend container, such as `/certs/ca.crt`, where `deploy/docker-compose.tlsoc.yml`
-   mounts its stack's CA. The reference stack mounts no CA file by default: mount one
-   through a Compose override file that you pass to `./scripts/agentic-soc-compose.sh`
-   with `-f`, not by editing `deploy/docker-compose.agnostic.yml`, whose exact hash
-   supervised updates check. A supervised update does not read your override file, so
-   apply it again afterwards. Leave the field blank for a public CA.
-
-!!! warning "Give a file path, not pasted certificate text"
-
-    The field also takes pasted text, and **Select a .pem / .crt file** pastes a file's
-    text into it. The 0.2.0 backend reads the value only as a file path: with pasted
-    text it cannot build the source's own connection and falls back to the shared one,
-    so **Test connection** and polling do not use your source's URL and key. Mount the
-    CA file and give its path instead.
+   store and afterwards shown only as configured. The source connection is this URL
+   and this key.
 
 <figure markdown="span">
 [![Elasticsearch source editor in the setup wizard with the display name Production SIEM, the Elasticsearch URL https://siem.example.internal:9200 and an empty read-only API key field.](../assets/screenshots/install-04-setup-sources.webp) ](../assets/screenshots/install-04-setup-sources.webp)
 <figcaption>The top of the Elasticsearch / ELK source editor. The URL is an example.</figcaption>
 </figure>
 
-Scroll down to the connection's TLS switch and the field mapping:
+Scroll down to the field mapping:
 
-1. **Verify TLS certificates** (badge 1): keep it on. Disable it only for a throwaway
-   lab with self-signed certificates.
-2. **Log index pattern** (badge 2, required): the index pattern or data view the agent
+1. **Log index pattern** (required): the index pattern or data view the agent
    reads, for example `all-logs-*`. Comma-separated patterns are allowed.
-3. Check the mapped fields: **Timestamp field** (`@timestamp`, which drives the durable
+2. Check the mapped fields: **Timestamp field** (`@timestamp`, which drives the durable
    cursor), **Source IP field** (`source.ip`), **User field** (`user.name`),
    **Host field** (`host.name`), and **Rule / module field** (`event.module`).
 
 <figure markdown="span">
 [![Elasticsearch source editor scrolled to the Verify TLS certificates switch and the Field mapping fields, with the log index pattern all-logs-* outlined.](../assets/screenshots/install-04b-source-index-pattern.webp) ](../assets/screenshots/install-04b-source-index-pattern.webp)
-<figcaption>TLS verification and the field mapping.</figcaption>
+<figcaption>The field mapping.</figcaption>
 </figure>
 
 !!! tip "Type the index pattern yourself"

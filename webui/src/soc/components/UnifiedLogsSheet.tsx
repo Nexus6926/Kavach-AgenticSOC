@@ -66,7 +66,7 @@ import type { AskEntityKind } from '@/soc/components/ask-ai';
 import { RuleLink, RuleSheetScope, useRuleSheet, type RuleSheetWindow } from '@/soc/components/RuleLink';
 import { EmptyState } from '@/soc/components/EmptyState';
 import { LoadError } from '@/soc/components/LoadError';
-import { SeverityBadge } from '@/soc/components/badges';
+import { ClockAheadBadge, SeverityBadge } from '@/soc/components/badges';
 import { PageHeader } from '@/soc/components/PageHeader';
 import { PageContainer } from '@/soc/components/PageContainer';
 import { RefreshButton } from '@/soc/components/RefreshButton';
@@ -830,6 +830,7 @@ const LogsBody: React.FC<UnifiedLogsBodyProps & { tailPaused: boolean }> = ({
                                 title={formatTimestamp(r.ts)}
                               >
                                 {utcTimeLabel(r.ts)}
+                                {r.clock_ahead ? <ClockAheadBadge /> : null}
                               </TableCell>
                               <TableCell density="compact" className="text-sm">
                                 {/* MANDATORY provenance: the source's short name, the full one

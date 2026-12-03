@@ -60,7 +60,6 @@ class OpenSearchConnector(ElasticConnector):
                 "log index pattern (never an admin). OpenSearch supports HTTP basic auth "
                 "(`user:password`); on AWS, SigV4 request signing.\n"
                 "3. **Index pattern** — set the data view the agent reads (read-only).\n"
-                "4. **CA cert** — paste the PEM (or a mounted path) for a private CA.\n"
                 "_The search API is ES-7.10 compatible with the DSL this suite emits._"
             ),
             auth_fields=[
@@ -87,27 +86,6 @@ class OpenSearchConnector(ElasticConnector):
                         "OpenSearch supports HTTP basic auth (user:password) and, on "
                         "Amazon OpenSearch Service, AWS SigV4 request signing. Stored "
                         "in the secret store; shown only as configured."
-                    ),
-                    group="Connection",
-                ),
-                AuthField(
-                    key="es_ca_cert",
-                    label="CA certificate (PEM)",
-                    type="textarea",
-                    help=(
-                        "PEM-encoded CA certificate (or a mounted path) used to "
-                        "verify the TLS connection to OpenSearch."
-                    ),
-                    group="Connection",
-                ),
-                AuthField(
-                    key="es_verify_certs",
-                    label="Verify TLS certificates",
-                    type="bool",
-                    default=True,
-                    help=(
-                        "Verify the OpenSearch server certificate against the CA. "
-                        "Disable ONLY for a throwaway lab with self-signed certs."
                     ),
                     group="Connection",
                 ),

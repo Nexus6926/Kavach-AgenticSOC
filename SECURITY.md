@@ -147,7 +147,7 @@ read-only key suffices and nothing needs a broader credential. The browse endpoi
 is **auth-protected** (subject to the optional API-auth gate below) and returns
 **log data only** — its rows (`ts`/`source_ip`/`user`/`host`/`rule`/`severity`/
 `message`/`_raw`) are read from the source via the **per-source read-only ES
-client** (honoring that source's `es_verify_certs`/`es_ca_cert`), are **bounded**
+client** (that source's URL and read-only API key), are **bounded**
 (pull: hard-cap 200; push: an in-memory ≤500/source live-tail buffer), and **never
 include secret values**. The returned `_raw` document and every field are
 attacker-influenceable, so the webui renders them strictly as plain text via

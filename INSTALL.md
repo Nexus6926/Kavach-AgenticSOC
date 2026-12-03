@@ -543,27 +543,16 @@ expands a step-by-step guide. The **Enabled**, **Primary (the agent reads from t
 | 1 | Selected connector | Confirms the connector. **Choose a different connector** returns to the catalog |
 | 2 | **Display name** | A recognisable name shown across the Console, for example `Production SIEM` |
 | 3 | **Elasticsearch URL** (required) | The cluster's HTTP API as the backend container reaches it, for example `https://elasticsearch:9200` on a shared Docker network. `localhost` here means the backend container itself |
-| 4 | **API key (read-only)** | Paste a key that can only read your log indices ([how to mint one](#mint-a-read-only-key)). Never `elastic` or `kibana_system`. It is stored in the secret tier and only ever shown as configured. The capture leaves it empty because the example host does not exist |
+| 4 | **API key (read-only)** | Paste a key that can only read your log indices ([how to mint one](#mint-a-read-only-key)). Never `elastic` or `kibana_system`. It is stored in the secret tier and only ever shown as configured. The capture leaves it empty because the example host does not exist. The source connection is the URL and this key |
 
-Below the key, **CA certificate (PEM)** is for a private CA. Leave it blank for a public CA.
-For a private CA, mount the certificate into the backend container as the `TLSOC_ES_CA_CERT` row
-in [section 5.3](#53-configure-the-environment-file) shows, and type its container path, for
-example `/certs/ca.crt`.
+![Elasticsearch source editor scrolled to the Field mapping fields, with the log index pattern all-logs-* outlined.](docs/assets/screenshots/install-04b-source-index-pattern.webp)
 
-> [!WARNING]
-> **Known issue in 0.2.0:** the field also offers to take pasted PEM text or a selected `.pem` or
-> `.crt` file, but the backend passes the value to the Elasticsearch client as a file path. Pasted
-> or uploaded certificate text is not a path, so the source cannot use it. Use a mounted path.
-
-![Elasticsearch source editor scrolled to the Verify TLS certificates switch and the Field mapping fields, with the log index pattern all-logs-* outlined.](docs/assets/screenshots/install-04b-source-index-pattern.webp)
-
-*Figure 8. TLS verification and field mapping. The mapping defaults suit ECS-shaped data:
+*Figure 8. Field mapping. The mapping defaults suit ECS-shaped data:
 `@timestamp`, `source.ip`, `user.name`, `host.name` and `event.module`.*
 
 | # | Field | What to do |
 | --- | --- | --- |
-| 1 | **Verify TLS certificates** | Keep it on. Turn it off only for a throwaway lab with self-signed certificates |
-| 2 | **Log index pattern** (required) | The index pattern or data view the agent reads, for example `all-logs-*`. Comma-separated patterns are allowed. Start with the narrowest pattern that holds your alerts |
+| 1 | **Log index pattern** (required) | The index pattern or data view the agent reads, for example `all-logs-*`. Comma-separated patterns are allowed. Start with the narrowest pattern that holds your alerts |
 
 > [!WARNING]
 > **Known issue in 0.2.0:** the **Log index pattern** field shows `all-logs-*` before you type

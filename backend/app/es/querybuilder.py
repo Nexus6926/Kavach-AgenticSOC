@@ -19,6 +19,24 @@ from ..models import Cursor, split_cursor_event_key
 # ledger prevents replay; both the time window and ledger are bounded.
 PULL_LATE_ARRIVAL_OVERLAP_MILLIS = 5 * 60 * 1000
 PULL_RECENT_EVENT_LIMIT = 100_000
+# A source clock or timezone this far ahead of the console is not a real event
+# time. Polling must not store it as the durable cursor, and a cursor already
+# past it is rewound to the cold-start window.
+FUTURE_TIMESTAMP_SKEW_MS = 10 * 60 * 1000
+
+
+def recover_future_cursor(cursor: Cursor, now_ms: int) -> Cursor:
+    """Return ``cursor`` unchanged, or a cold-start cursor when it is past now.
+
+    A feed whose timestamp was advanced by a future-dated hit only reads events
+    after that hit, so every correctly dated event under it is skipped. Rewinding
+    to an unset cursor makes the next poll use the cold-start lookback. Case
+    signatures keep an event that was already turned into a case from becoming a
+    second case.
+    """
+    if cursor.timestamp_millis <= now_ms + FUTURE_TIMESTAMP_SKEW_MS:
+        return cursor
+    return Cursor(late_arrival_overlap_enabled=cursor.late_arrival_overlap_enabled)
 
 
 def scope_filters(prefs: Preferences) -> list[dict[str, Any]]:

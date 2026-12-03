@@ -3088,15 +3088,20 @@ class AppState:
             logger.warning("AuthService.set_session_versions failed (%s)", exc)
 
     def es_client_for_source(self, src) -> tuple[BaseESClient, bool]:
-        """Return (es_client, owned) honoring the source's per-source ES connection +
-        TLS settings. `owned=True` means a fresh client the CALLER must close; `False`
-        means the shared global `self.es`. Falls back to the shared client when the
-        source has no connection overrides or a real client can't be built."""
+        """Return (es_client, owned) for the source's URL and read-only API key.
+
+        `owned=True` means a fresh client the CALLER must close; `False` means the
+        shared global `self.es`. Falls back to the shared client when the source has
+        no connection overrides or a real client can't be built. A source has no
+        certificate field, so this client does not require the server certificate's
+        issuer to be in the local trust store. The API key is still required.
+        """
         merged = {**(src.config or {}), **self.secrets.source_secrets(src.id)}
         overrides = _source_es_overrides(merged)
         if not overrides:
             return self.es, False
         overrides["es_mgmt_api_key"] = None  # never point a global mgmt key at a source URL
+        overrides["es_verify_certs"] = False
         try:
             from .es.client import RealESClient
             return RealESClient(self.secrets.model_copy(update=overrides)), True
@@ -3125,12 +3130,11 @@ class AppState:
     def _build_log_source(self):
         """Construct the primary pull connector for the agent's log surface.
 
-        Honors the primary source's OWN ES connection + TLS settings (es_url/
-        es_api_key/es_verify_certs/es_ca_cert) by building a per-source client when
-        those overrides are present; otherwise wraps the shared scoped read-only ES
-        client. Both Elasticsearch and OpenSearch read identically; the choice only
-        affects provenance/query language. Defaults to Elasticsearch when no source
-        is configured yet."""
+        Honors the primary source's OWN ES connection (es_url/es_api_key) by building
+        a per-source client when those overrides are present; otherwise wraps the
+        shared scoped read-only ES client. Both Elasticsearch and OpenSearch read
+        identically; the choice only affects provenance/query language. Defaults to
+        Elasticsearch when no source is configured yet."""
         from .connectors.elastic import ElasticConnector
         from .connectors.opensearch import OpenSearchConnector
         from .connectors.wazuh import WazuhConnector
@@ -4451,27 +4455,18 @@ def _context_time_range(body: Any) -> Any:
         return None
 
 
-def _coerce_bool(v: Any, default: bool = True) -> bool:
-    if isinstance(v, bool):
-        return v
-    if isinstance(v, str):
-        return v.strip().lower() not in ("false", "0", "no", "off", "")
-    return default if v is None else bool(v)
-
-
 def _source_es_overrides(merged: dict[str, Any]) -> dict[str, Any]:
     """Translate a source's merged config+secrets into Secrets connection overrides.
-    Returns {} when the source specifies no ES connection settings (→ use the shared
-    global client). This is what makes a source's es_verify_certs/es_ca_cert apply."""
+
+    A source connects with its URL and read-only API key. A certificate or a
+    verify-switch stored on an older source is ignored. Returns {} when the source
+    specifies no ES connection settings, so the caller uses the shared global client.
+    """
     out: dict[str, Any] = {}
     if merged.get("es_url"):
         out["es_url"] = str(merged["es_url"])
     if merged.get("es_api_key"):
         out["es_api_key"] = str(merged["es_api_key"])
-    if "es_verify_certs" in merged:
-        out["es_verify_certs"] = _coerce_bool(merged.get("es_verify_certs"))
-    if merged.get("es_ca_cert"):
-        out["es_ca_cert"] = str(merged["es_ca_cert"])
     return out
 
 

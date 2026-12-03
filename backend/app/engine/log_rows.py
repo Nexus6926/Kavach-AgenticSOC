@@ -96,12 +96,18 @@ def log_row(ev) -> dict[str, Any]:
     """Project a RawEvent → the browse-logs row contract. _raw is the full log
     document (log data, never secrets)."""
     import datetime as _dt
+
+    from ..es.querybuilder import FUTURE_TIMESTAMP_SKEW_MS
+    from ..utils import now_utc, to_millis
+
+    ts_millis = int(getattr(ev, "timestamp_millis", 0) or 0)
     ts_iso = ""
-    if getattr(ev, "timestamp_millis", 0):
-        ts_iso = _dt.datetime.fromtimestamp(ev.timestamp_millis / 1000, tz=_dt.timezone.utc).isoformat()
+    if ts_millis:
+        ts_iso = _dt.datetime.fromtimestamp(ts_millis / 1000, tz=_dt.timezone.utc).isoformat()
     return {
         "id": ev.id,
         "ts": ts_iso,
+        "clock_ahead": bool(ts_millis and ts_millis > to_millis(now_utc()) + FUTURE_TIMESTAMP_SKEW_MS),
         "source_ip": ev.ip,
         "user": ev.user,
         "host": ev.host,

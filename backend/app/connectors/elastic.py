@@ -31,7 +31,12 @@ from pydantic import Field
 from ..config import IndexPattern, Preferences
 from ..constants import DEFAULT_SEVERITY_SCALE_MAX, IndexRole, IngestMode, SourceType
 from ..es.base import BaseESClient
-from ..es.querybuilder import ids_query, late_arrival_query, poll_query
+from ..es.querybuilder import (
+    FUTURE_TIMESTAMP_SKEW_MS,
+    ids_query,
+    late_arrival_query,
+    poll_query,
+)
 from ..models import Cursor, RawEvent, make_cursor_event_key, split_cursor_event_key
 from ..ocsf import OCSFEvent, ecs_to_ocsf, score_to_severity_id
 from ..utils import dotted_get, parse_es_timestamp, relative_to_millis, to_millis
@@ -53,8 +58,8 @@ from .base import (
 _MAX_SIZE = 200
 _DEFAULT_SIZE = 50
 # Tolerated source-clock skew before a poll hit counts as future-dated (see
-# ``ElasticConnector._hold_future_hits``).
-_FUTURE_SKEW_MS = 10 * 60 * 1000
+# ``ElasticConnector._hold_future_hits``). Shared with cursor rewind.
+_FUTURE_SKEW_MS = FUTURE_TIMESTAMP_SKEW_MS
 _POLL_PIT_KEEP_ALIVE = "1m"
 _MAX_FRONTIER_PAGES = 64
 _MAX_LATE_PAGES = 32
@@ -64,6 +69,23 @@ _MAX_LATE_PAGES = 32
 _MAX_RESULT_WINDOW = 10_000
 
 logger = logging.getLogger("tlsoc.connectors.elastic")
+
+
+def _open_time_end(token: str | None) -> bool:
+    """``now`` and an omitted end are an open window, not a cap at this instant."""
+    return str(token or "now").strip().lower() in ("", "now")
+
+
+def _time_bounds(time_from: str, time_to: str | None) -> dict[str, Any]:
+    """Epoch-millis range. An open end has no ``lte``, so a future-dated source
+    row is still returned and can be badged. An absolute end stays capped."""
+    bounds: dict[str, Any] = {
+        "gte": relative_to_millis(time_from),
+        "format": "epoch_millis",
+    }
+    if time_to is not None and not _open_time_end(time_to):
+        bounds["lte"] = relative_to_millis(time_to)
+    return bounds
 
 
 @dataclass
@@ -101,6 +123,36 @@ def _http_status(exc: Exception) -> int | None:
         return int(status) if status is not None else None
     except (TypeError, ValueError):
         return None
+
+
+def _missing_read_key(exc: Exception) -> bool:
+    """The read client was built without an API key.
+
+    That is a missing credential, not a network or TLS failure. The process-level
+    error names ``ES_API_KEY`` even when the missing value is this source's key.
+    """
+    text = str(exc)
+    return "not configured" in text and "ES_API_KEY" in text
+
+
+def _hit_total(resp: dict[str, Any]) -> tuple[int | None, str]:
+    """``(count, relation)`` from a search response. ``relation`` is ``eq`` or ``gte``."""
+    total = (resp.get("hits") or {}).get("total", {})
+    if isinstance(total, dict):
+        value = total.get("value")
+        relation = str(total.get("relation") or "eq")
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None, relation
+        return int(value), relation
+    if isinstance(total, int) and not isinstance(total, bool):
+        return total, "eq"
+    return None, "eq"
+
+
+def _count_phrase(count: int, relation: str) -> str:
+    if relation == "gte":
+        return f"at least {count}"
+    return str(count)
 
 
 _BRACKETED_RE = re.compile(r"\[([^\[\]\s]{1,256})\]")
@@ -758,9 +810,7 @@ class ElasticConnector(PullConnector):
                 "index pattern.\n"
                 "3. **Index pattern** — set the data view the agent reads (e.g. "
                 "`all-logs-*`). Comma-separated patterns are allowed.\n"
-                "4. **CA cert** — paste the PEM (or a mounted path) if your cluster uses "
-                "a private CA; leave blank for a public CA.\n"
-                "5. **Test connection** — a correctly-scoped read-only key verifies via a "
+                "4. **Test connection** — a correctly-scoped read-only key verifies via a "
                 "cheap scoped read (it cannot do cluster monitor — that's expected)."
             ),
             auth_fields=[
@@ -804,28 +854,6 @@ class ElasticConnector(PullConnector):
                         "}"
                     ),
                     help_code_language="json",
-                    group="Connection",
-                ),
-                AuthField(
-                    key="es_ca_cert",
-                    label="CA certificate (PEM)",
-                    type="textarea",
-                    help=(
-                        "PEM-encoded CA certificate (or a path mounted into the "
-                        "container, e.g. /certs/ca/ca.crt) used to verify the TLS "
-                        "connection to Elasticsearch. Leave blank for a public CA."
-                    ),
-                    group="Connection",
-                ),
-                AuthField(
-                    key="es_verify_certs",
-                    label="Verify TLS certificates",
-                    type="bool",
-                    default=True,
-                    help=(
-                        "Verify the Elasticsearch server certificate against the CA. "
-                        "Disable ONLY for a throwaway lab with self-signed certs."
-                    ),
                     group="Connection",
                 ),
             ],
@@ -1367,11 +1395,7 @@ class ElasticConnector(PullConnector):
 
         time_from = query.time_from if query.time_from is not None else "now-24h"
         time_to = query.time_to if query.time_to is not None else "now"
-        from_millis = relative_to_millis(time_from)
-        to_millis = relative_to_millis(time_to)
-        filters.append(
-            {"range": {prefs.time_field: {"gte": from_millis, "lte": to_millis, "format": "epoch_millis"}}}
-        )
+        filters.append({"range": {prefs.time_field: _time_bounds(time_from, time_to)}})
 
         order = "desc" if query.sort_desc else "asc"
         body: dict[str, Any] = {
@@ -1500,13 +1524,7 @@ class ElasticConnector(PullConnector):
             kql_parts.append(f"({clause})" if len(searched) > 1 else clause)
         time_from = query.time_from if query.time_from is not None else "now-24h"
         time_to = query.time_to if query.time_to is not None else "now"
-        filters.append({
-            "range": {prefs.time_field: {
-                "gte": relative_to_millis(time_from),
-                "lte": relative_to_millis(time_to),
-                "format": "epoch_millis",
-            }}
-        })
+        filters.append({"range": {prefs.time_field: _time_bounds(time_from, time_to)}})
         kql = " and ".join(kql_parts) if kql_parts else "*"
         return filters, kql, time_from, time_to
 
@@ -2021,23 +2039,53 @@ class ElasticConnector(PullConnector):
         prefs = self._effective_prefs(prefs)
         pattern = prefs.data_view_pattern
         # 1) Authoritative: a cheap, scoped, read-only sample read.
+        # poll_query leaves track_total_hits off (a poll does not need the count).
+        # Elasticsearch then reports hits.total.value as 0 even when documents
+        # match, so the connection test asks for the real total.
         try:
-            body = poll_query(prefs, Cursor(), 0, batch_size=1)
+            body = poll_query(prefs, Cursor(), 0, batch_size=0)
+            body["size"] = 0
+            body["track_total_hits"] = True
             resp = await self._es.search_logs(pattern, body)
         except Exception as exc:  # noqa: BLE001
             status = _http_status(exc)
             if status in (401, 403):
                 msg = (f"Read access denied on '{pattern}' (HTTP {status}). The API key "
                        f"needs the 'read' privilege on that index pattern.")
+            elif _missing_read_key(exc):
+                msg = (
+                    "The API key for this source is not loaded. Enter the read-only "
+                    "API key and test again. A key typed into the form is held in "
+                    "memory only, so a restart clears it."
+                )
             else:
                 msg = (f"Could not reach Elasticsearch (network/TLS) while reading "
                        f"'{pattern}': {exc}")
             return ConnectionTest(ok=False, message=msg,
                                   detail={"data_view": pattern, "error": str(exc)})
-        total = resp.get("hits", {}).get("total", {})
-        count = total.get("value") if isinstance(total, dict) else (
-            total if isinstance(total, int) else None)
+        count, relation = _hit_total(resp)
         n = count if count is not None else 0
+        shown = _count_phrase(n, relation)
+        time_field_note = ""
+        detail: dict[str, Any] = {"data_view": pattern}
+        # Documents can exist under a different time field than the one the poll
+        # query filters on. A zero poll count is then not an empty cluster.
+        if n == 0:
+            try:
+                plain = await self._es.search_logs(
+                    pattern, {"size": 0, "track_total_hits": True, "query": {"match_all": {}}}
+                )
+                plain_count, plain_relation = _hit_total(plain)
+            except Exception:  # noqa: BLE001 — the scoped read already succeeded
+                plain_count, plain_relation = None, "eq"
+            if plain_count:
+                time_field_note = (
+                    f" None of them have '{prefs.time_field}'. "
+                    f"{_count_phrase(plain_count, plain_relation)} document(s) are "
+                    f"readable in '{pattern}'. Set Timestamp field to the field those events use."
+                )
+                detail["time_field"] = prefs.time_field
+                detail["documents"] = plain_count
         # 2) OPTIONAL extra signal: can this key also reach the cluster root (HEAD /)?
         #    A scoped read-only key cannot — that's expected, NOT a failure.
         try:
@@ -2046,15 +2094,15 @@ class ElasticConnector(PullConnector):
             cluster_monitor = False
         if cluster_monitor:
             mode = "full"
-            message = (f"Connection verified — {n} event(s) readable in '{pattern}'; "
-                       f"cluster-monitor privilege present.")
+            message = (f"Connection verified — {shown} event(s) readable in '{pattern}'; "
+                       f"cluster-monitor privilege present.{time_field_note}")
         else:
             mode = "read_only"
             message = (f"Read-only access verified — logs are ingesting successfully "
-                       f"({n} events readable in '{pattern}'). Cluster-monitor privilege "
-                       f"not granted (expected for a read-only key).")
+                       f"({shown} events readable in '{pattern}'). Cluster-monitor privilege "
+                       f"not granted (expected for a read-only key).{time_field_note}")
         return ConnectionTest(ok=True, message=message, mode=mode, sample_count=count,
-                              cluster_monitor=cluster_monitor, detail={"data_view": pattern})
+                              cluster_monitor=cluster_monitor, detail=detail)
 
     def _to_result(
         self,

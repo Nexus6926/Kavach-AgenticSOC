@@ -153,14 +153,28 @@ class RawEvent(BaseModel):
         # Rule identity (C3-1): when the rule catalog is non-empty, classify via
         # ``prefs.match_rule`` (so ModSec events resolve to their XSS/SQLi/...
         # sub-rule); on no catalog match, fall back to today's single-field value.
-        # When the catalog is EMPTY this is byte-identical to the original
-        # single-``rule_field`` derivation (critical backward compat).
+        # When the catalog is EMPTY and the mapped rule field is present, this is
+        # the original single-``rule_field`` derivation. An empty mapping falls
+        # through to Elastic Security's ``kibana.alert.rule.*`` fields.
         fallback_rule = _as_str(dotted_get(src, prefs.rule_field))
         if prefs.rule_catalog:
             matched = prefs.match_rule(src)
             rule = matched.name if matched is not None else fallback_rule
         else:
             rule = fallback_rule
+        rule_name = _as_str(dotted_get(src, prefs.rule_name_field))
+        # Elastic Security stores the detection on kibana.alert.* while the
+        # default source mapping reads ECS log fields. Use the alert fields
+        # only when the mapped field is empty, so an ECS log is unchanged.
+        if not rule_name:
+            rule_name = _as_str(dotted_get(src, "kibana.alert.rule.name"))
+        if not rule:
+            rule = _as_str(dotted_get(src, "kibana.alert.rule.uuid")) or rule_name
+        raw_severity = dotted_get(src, prefs.severity_field)
+        if raw_severity is None or raw_severity == "":
+            severity = _kibana_alert_severity(src)
+        else:
+            severity = coerce_float(raw_severity, 0.0)
         ev = cls(
             id=str(hit.get("_id", "")),
             index=str(hit.get("_index", "")),
@@ -170,8 +184,8 @@ class RawEvent(BaseModel):
             user=_as_str(dotted_get(src, prefs.user_field)),
             host=_as_str(dotted_get(src, prefs.host_field)),
             rule=rule,
-            rule_name=_as_str(dotted_get(src, prefs.rule_name_field)),
-            severity=coerce_float(dotted_get(src, prefs.severity_field), 0.0),
+            rule_name=rule_name,
+            severity=severity,
         )
         return ev
 
@@ -274,6 +288,29 @@ def _as_str(value: Any) -> str | None:
     if value is None:
         return None
     return str(value)
+
+
+# Elastic Security's word severity, on the suite's 0–100 scale.
+_KIBANA_ALERT_SEVERITY = {
+    "info": 10.0,
+    "low": 25.0,
+    "medium": 50.0,
+    "high": 75.0,
+    "critical": 95.0,
+}
+
+
+def _kibana_alert_severity(src: dict[str, Any]) -> float:
+    """Numeric severity from ``kibana.alert.severity`` when the mapped field is empty."""
+    raw = dotted_get(src, "kibana.alert.severity")
+    if isinstance(raw, bool) or raw is None or raw == "":
+        return 0.0
+    if isinstance(raw, (int, float)):
+        return float(raw)
+    word = str(raw).strip().lower()
+    if word in _KIBANA_ALERT_SEVERITY:
+        return _KIBANA_ALERT_SEVERITY[word]
+    return coerce_float(word, 0.0)
 
 
 # --------------------------------------------------------------------------- #

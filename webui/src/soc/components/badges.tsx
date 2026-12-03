@@ -868,3 +868,16 @@ export function AiVerdictChip({
     </Badge>
   );
 }
+
+/** The source timestamp is ahead of the console clock. The label is fixed copy, never log text. */
+export function ClockAheadBadge() {
+  return (
+    <Badge
+      variant="warning"
+      className="ml-1 px-1.5 text-2xs"
+      title="This event's timestamp is ahead of the console clock. The source clock or its timezone is wrong."
+    >
+      Clock ahead
+    </Badge>
+  );
+}

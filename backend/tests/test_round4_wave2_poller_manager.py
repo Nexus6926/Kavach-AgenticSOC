@@ -318,6 +318,7 @@ async def test_per_source_client_never_carries_mgmt_key(app_state: AppState):
     secrets = getattr(client, "_secrets", None) or getattr(client, "secrets", None)
     assert secrets is not None
     assert getattr(secrets, "es_mgmt_api_key", "sentinel") in (None, "")
+    assert secrets.es_verify_certs is False
 
 
 # --------------------------------------------------------------------------- #

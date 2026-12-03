@@ -14,6 +14,7 @@ raise a clear, actionable error rather than silently escalating.
 from __future__ import annotations
 
 import logging
+import ssl
 from typing import Any
 
 from ..config import Secrets
@@ -58,6 +59,53 @@ def _is_conflict(exc: Exception) -> bool:
     )
 
 
+# Hidden indices (Elastic Security alerts live under .alerts-security.alerts-*
+# and .internal.alerts-*) are excluded by the driver's default
+# expand_wildcards=open. Closed indices stay excluded: "all" would open them too.
+_LOG_EXPAND_WILDCARDS = "open,hidden"
+
+
+def log_index_expression(index: str) -> str:
+    """Name dot-prefixed indices when the operator pattern is a bare ``*``.
+
+    A pattern of ``*`` does not match an index whose name starts with a dot,
+    including hidden Security alert indices, even with ``expand_wildcards`` set
+    to open and hidden. Elasticsearch requires the pattern itself to name the
+    dot, so ``*`` is read as ``*,.*``. A narrower pattern such as ``logs-*``
+    is unchanged, and a pattern that already includes ``.*`` is not doubled.
+    """
+    parts: list[str] = []
+    seen: set[str] = set()
+    for raw in str(index).split(","):
+        part = raw.strip()
+        if not part or part in seen:
+            continue
+        seen.add(part)
+        parts.append(part)
+    if "*" in seen and ".*" not in seen:
+        parts.append(".*")
+    return ",".join(parts) if parts else index
+
+
+def _tls_client_options(*, ca_cert: str | None, verify: bool, timeout: float) -> dict[str, Any]:
+    """Driver TLS kwargs. A pasted PEM is loaded into an SSL context; a path stays a path."""
+    options: dict[str, Any] = {"request_timeout": timeout}
+    material = (ca_cert or "").strip()
+    if material.startswith("-----BEGIN"):
+        ctx = ssl.create_default_context()
+        if verify:
+            ctx.load_verify_locations(cadata=material)
+        else:
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+        options["ssl_context"] = ctx
+        return options
+    options["verify_certs"] = verify
+    if material:
+        options["ca_certs"] = ca_cert
+    return options
+
+
 class RealESClient(BaseESClient):
     storage_lifecycle_backend = "elasticsearch"
     _LIFECYCLE_INDEX_PATTERNS = (f"{AUDIT_INDEX}-*", f"{USAGE_INDEX}-*")
@@ -66,12 +114,11 @@ class RealESClient(BaseESClient):
         if not _DRIVER_AVAILABLE:
             raise RuntimeError("elasticsearch driver not installed; install requirements.txt")
         self._secrets = secrets
-        common: dict[str, Any] = {
-            "request_timeout": secrets.es_request_timeout,
-            "verify_certs": secrets.es_verify_certs,
-        }
-        if secrets.es_ca_cert:
-            common["ca_certs"] = secrets.es_ca_cert
+        common = _tls_client_options(
+            ca_cert=secrets.es_ca_cert,
+            verify=secrets.es_verify_certs,
+            timeout=secrets.es_request_timeout,
+        )
 
         self._ro: AsyncElasticsearch | None = None
         self._mgmt: AsyncElasticsearch | None = None
@@ -131,16 +178,24 @@ class RealESClient(BaseESClient):
         client = self._require_ro()
         # Elasticsearch rejects an explicit index when a PIT is supplied; the PIT
         # already captures the scoped index set opened through this same read-only
-        # client.  Non-PIT searches preserve the original call exactly.
+        # client.  Non-PIT searches keep the index and also open hidden indices.
         if body.get("pit"):
             resp = await client.search(body=body)
         else:
-            resp = await client.search(index=index, body=body)
+            resp = await client.search(
+                index=log_index_expression(index),
+                body=body,
+                expand_wildcards=_LOG_EXPAND_WILDCARDS,
+            )
         return resp.body if hasattr(resp, "body") else dict(resp)
 
     async def open_log_pit(self, index: str, keep_alive: str = "1m") -> str | None:
         client = self._require_ro()
-        resp = await client.open_point_in_time(index=index, keep_alive=keep_alive)
+        resp = await client.open_point_in_time(
+            index=log_index_expression(index),
+            keep_alive=keep_alive,
+            expand_wildcards=_LOG_EXPAND_WILDCARDS,
+        )
         body = resp.body if hasattr(resp, "body") else resp
         pit_id = body.get("id") if isinstance(body, dict) else None
         return str(pit_id) if pit_id else None

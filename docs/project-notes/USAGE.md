@@ -208,7 +208,7 @@ editor renders a validated form from that connector's `auth_fields` +
 `config_fields`.
 
 - **Pull sources** (Elasticsearch / OpenSearch / Wazuh): supply the cluster URL,
-  a **read-only** API key, an optional CA cert, and the **field mapping**
+  a **read-only** API key, and the **field mapping**
   (`data_view_pattern`, `time_field`, `source_ip_field`, `user_field`,
   `host_field`, `rule_field`, `rule_name_field`, `severity_field`). Defaults match
   ECS (`source.ip` / `user.name` / `host.name` / `event.module` / `@timestamp`).
