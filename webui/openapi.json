@@ -18429,6 +18429,20 @@
             ],
             "title": "Output Rate Per Million"
           },
+          "pii_masked": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pii Masked"
+          },
           "price_basis": {
             "anyOf": [
               {

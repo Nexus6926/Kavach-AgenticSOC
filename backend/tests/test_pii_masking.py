@@ -274,3 +274,112 @@ def test_batch_requests_are_masked_unless_masking_is_off() -> None:
     off = Preferences(privacy=PrivacyConfig(mask_pii="off"))
     plain = ed.build_batch([_Candidate()], off)[0]["params"]["messages"][0]["content"]
     assert "alice" in plain and "10.2.10.12" in plain
+
+
+# --------------------------------------------------------------------------- #
+# Gap 1: what was masked is recorded on the call's ledger row (counts only)
+# --------------------------------------------------------------------------- #
+async def _usage_docs(es: InMemoryESClient) -> list[dict[str, Any]]:
+    from app.constants import USAGE_READ_PATTERN
+
+    resp = await es.search(USAGE_READ_PATTERN, {"size": 100, "query": {"match_all": {}}})
+    return [h["_source"] for h in resp["hits"]["hits"]]
+
+
+def _gateway_on(es: InMemoryESClient, provider: BaseProvider, mode: str) -> LLMGateway:
+    prefs = Preferences(privacy=PrivacyConfig(mask_pii=mode))
+    return LLMGateway(_Secrets(), UsageStore(es), {"mock": provider}, privacy_policy=lambda: prefs)
+
+
+@pytest.mark.asyncio
+async def test_the_ledger_row_records_what_was_masked_and_never_a_value() -> None:
+    es = InMemoryESClient()
+    gw = _gateway_on(es, _Recorder(reply="ok"), "always")
+    await gw.complete(Role.INVESTIGATOR, _MSGS, ModelConfig(provider="mock", model="mock"))
+    (row,) = await _usage_docs(es)
+    assert row["pii_masked"] == {"USER": 1, "IP": 1}
+    assert "alice" not in json.dumps(row) and "10.2.10.12" not in json.dumps(row)
+
+
+@pytest.mark.asyncio
+async def test_a_failed_call_still_records_what_was_masked() -> None:
+    class _Down(_Recorder):
+        async def complete(self, role, messages, model, temperature, max_tokens):  # noqa: ANN001
+            self.sent.append(messages)
+            raise RuntimeError("provider down")
+
+    es = InMemoryESClient()
+    gw = _gateway_on(es, _Down(), "always")
+    with pytest.raises(GatewayError):
+        await gw.complete(Role.ROUTER, _MSGS, ModelConfig(provider="mock", model="mock"))
+    (row,) = await _usage_docs(es)
+    assert row["outcome"] == "error" and row["pii_masked"] == {"USER": 1, "IP": 1}
+
+
+@pytest.mark.asyncio
+async def test_an_unmasked_call_keeps_the_historical_row_shape() -> None:
+    es = InMemoryESClient()
+    gw = _gateway_on(es, _Recorder(reply="ok"), "external")  # an in-process provider
+    await gw.complete(Role.ROUTER, _MSGS, ModelConfig(provider="mock", model="mock"))
+    (row,) = await _usage_docs(es)
+    assert "pii_masked" not in row
+
+
+# --------------------------------------------------------------------------- #
+# Gap 2: embedded texts are masked too
+# --------------------------------------------------------------------------- #
+class _Embedder(BaseProvider):
+    def __init__(self) -> None:
+        self.sent: list[list[str]] = []
+
+    async def embed(self, texts, model):  # noqa: ANN001
+        from app.llm.providers import EmbeddingResult
+
+        self.sent.append(list(texts))
+        return EmbeddingResult(vectors=[[0.5, 0.5] for _ in texts], tokens=7)
+
+    async def complete(self, role, messages, model, temperature, max_tokens):  # noqa: ANN001
+        raise NotImplementedError
+
+
+_DOCS = ['Case: "user.name": "alice" from 10.2.10.12 on dc01.corp', "alice reset her password"]
+
+
+@pytest.mark.asyncio
+async def test_embedded_texts_are_masked_with_one_mapping_and_recorded() -> None:
+    es = InMemoryESClient()
+    embedder = _Embedder()
+    gw = _gateway_on(es, embedder, "always")
+    batch = await gw.embed_with_provenance(_DOCS, ModelConfig(provider="mock", model="text-embed"))
+    sent = embedder.sent[0]
+    for secret in ("alice", "10.2.10.12", "dc01.corp"):
+        assert all(secret not in s for s in sent), secret
+    # One mapping across the batch: the same person is the same token in both texts.
+    assert sent[0].count("MASKED_USER_1") == 1 and sent[1].startswith("MASKED_USER_1 ")
+    assert batch.fallback is False and len(batch.vectors) == 2
+    (row,) = await _usage_docs(es)
+    assert row["pii_masked"] == {"USER": 1, "IP": 1, "HOST": 1}
+
+
+@pytest.mark.asyncio
+async def test_an_embedding_masking_failure_sends_nothing_and_degrades_locally(monkeypatch) -> None:
+    es = InMemoryESClient()
+    embedder = _Embedder()
+    gw = _gateway_on(es, embedder, "always")
+
+    def boom(self, texts):  # noqa: ANN001
+        raise RuntimeError("detector bug")
+
+    monkeypatch.setattr(Masker, "mask_texts", boom)
+    batch = await gw.embed_with_provenance(_DOCS, ModelConfig(provider="mock", model="text-embed"))
+    assert embedder.sent == []
+    assert batch.fallback is True and batch.fallback_reason == "unavailable"
+    assert len(batch.vectors) == 2
+
+
+@pytest.mark.asyncio
+async def test_embeddings_to_an_in_process_provider_are_not_masked_by_default() -> None:
+    embedder = _Embedder()
+    gw = _gateway_on(InMemoryESClient(), embedder, "external")
+    await gw.embed_with_provenance(_DOCS, ModelConfig(provider="mock", model="text-embed"))
+    assert embedder.sent[0] == _DOCS
