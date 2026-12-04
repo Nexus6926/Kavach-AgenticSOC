@@ -61,6 +61,10 @@ logger = logging.getLogger("tlsoc.gateway")
 _LOCAL_HOST_SUFFIXES = ("localhost", "local", "internal", "lan", "home.arpa", "localdomain")
 
 
+class _MaskingFailed(RuntimeError):
+    """PII masking raised before an embedding call: nothing was sent."""
+
+
 def _is_local_endpoint(base_url: str) -> bool:
     """True when ``base_url`` points at this deployment's own network: a loopback,
     private, link-local or CGNAT address, a single-label name (a Compose service such
@@ -1029,6 +1033,7 @@ class LLMGateway:
                     failure_class=FAILURE_ABANDONED, attempts=last_attempt_count(),
                     cache_read_tokens=cache_read_est, cache_write_tokens=cache_write_est,
                     usage_estimated=True, receipt=usage_receipt,
+                    pii_masked=masker.counts if masker is not None else None,
                 )
             except (Exception, asyncio.CancelledError):  # noqa: BLE001 — re-cancelled, or a store glitch
                 logger.warning(
@@ -1056,7 +1061,8 @@ class LLMGateway:
                                UsageOutcome.ERROR, failure_class=failure_class,
                                attempts=attempts, cache_read_tokens=cache_read_err,
                                cache_write_tokens=cache_write_err,
-                               usage_estimated=interrupted, receipt=usage_receipt)
+                               usage_estimated=interrupted, receipt=usage_receipt,
+                               pii_masked=masker.counts if masker is not None else None)
             logger.warning("LLM call failed (role=%s model=%s class=%s attempts=%d): %s",
                            role_str, model_cfg.model, failure_class, attempts, exc)
             # Carry the CLOSED-VOCABULARY class on the exception so the pipeline can
@@ -1104,6 +1110,7 @@ class LLMGateway:
             processing_tier=processing_tier, attempts=attempts,
             usage_estimated=bool(getattr(result, "usage_estimated", False)),
             receipt=usage_receipt, price=price,
+            pii_masked=masker.counts if masker is not None else None,
         )
         # Per-step usage for callers (the chat meter) without re-deriving either value:
         # the price provenance the ledger row was stamped with, and the latency it holds.
@@ -1287,15 +1294,35 @@ class LLMGateway:
                 fallback_reason=fallback_reason,
             )
         reset_attempt_count()
+        masked_counts: dict[str, int] | None = None
         try:
             provider = self._provider(model_cfg.provider, for_embedding=True,
                                        model=model_cfg.model, endpoint=model_cfg)
-            result = await provider.embed(texts, model_cfg.model)
+            # PII masking (P0): embedded texts (case summaries, imported documents,
+            # queries) leave the deployment like a prompt does. One mapping per batch;
+            # vectors come back, so nothing needs unmasking. A masking error sends
+            # nothing and degrades to local hashing like any other embedding failure.
+            send = texts
+            masker = self._masker_for(model_cfg)
+            if masker is not None:
+                try:
+                    send = masker.mask_texts(texts)
+                except Exception as mask_exc:  # noqa: BLE001
+                    raise _MaskingFailed("PII masking failed; nothing was sent") from mask_exc
+                masked_counts = masker.counts
+            result = await provider.embed(send, model_cfg.model)
             model_used = model_cfg.model
             self._note_provider_success(model_cfg, "embedding", embed_role)
         except Exception as exc:  # noqa: BLE001
-            fallback_reason = classify_provider_failure(exc)
-            if fallback_reason == FAILURE_NOT_CONFIGURED:
+            masking_failed = isinstance(exc, _MaskingFailed)
+            fallback_reason = FAILURE_UNAVAILABLE if masking_failed else classify_provider_failure(exc)
+            masked_counts = None
+            if masking_failed:
+                logger.error(
+                    "PII masking failed for an embedding call (model=%s); nothing was sent "
+                    "and retrieval is degraded to local hash embeddings", model_cfg.model,
+                )
+            elif fallback_reason == FAILURE_NOT_CONFIGURED:
                 # The supported keyless profile: local hashing is the intended
                 # behaviour here, so this stays an INFO-level note.
                 logger.info(
@@ -1312,9 +1339,12 @@ class LLMGateway:
                     "space: %s",
                     fallback_reason, model_cfg.model, exc,
                 )
-            self._note_provider_failure(
-                model_cfg, fallback_reason, "embedding", embed_role
-            )
+            if not masking_failed:
+                # A masking error is ours, not the provider's: never charge it to the
+                # provider's health or circuit breaker.
+                self._note_provider_failure(
+                    model_cfg, fallback_reason, "embedding", embed_role
+                )
             # Record the provider failure so the ledger shows the outage, then fall
             # back to local hashing so RAG keeps working (graceful degradation).
             await self._record(embed_role, surface, case_id,
@@ -1342,7 +1372,7 @@ class LLMGateway:
                            result.tokens, 0, latency, UsageOutcome.OK, cost,
                            failure_class=fallback_reason,
                            attempts=last_attempt_count(), receipt=usage_receipt,
-                           price=price)
+                           price=price, pii_masked=masked_counts)
         return EmbeddingBatch(
             vectors=result.vectors,
             provider=provider_used,
@@ -1492,8 +1522,12 @@ class LLMGateway:
         usage_estimated: bool = False,
         receipt: UsageReceipt | None = None,
         price: tuple[tuple[float, float] | None, str] | None = None,
+        pii_masked: dict[str, int] | None = None,
     ) -> str:
         """Write the ONE UsageDoc for a call and return its ``pricing_source``.
+
+        ``pii_masked`` (P0) records, as counts per kind, what masking replaced before
+        the call left the deployment; ``None`` when masking did not apply.
 
         ``usage_estimated`` marks token counts the gateway or provider estimated
         (chars/4) rather than read from provider usage; it is persisted once the
@@ -1566,6 +1600,7 @@ class LLMGateway:
             cache_write_rate_per_million=rates.cache_write_per_million,
             cache_write_ttl=rates.cache_write_ttl,
             price_basis=price_basis,
+            pii_masked=dict(pii_masked) if pii_masked is not None else None,
         )
         if receipt is not None:
             # No await between building the row and this: the receipt can never miss a

@@ -16475,6 +16475,10 @@ export interface components {
             outcome: components["schemas"]["UsageOutcome"];
             /** Output Rate Per Million */
             output_rate_per_million?: number | null;
+            /** Pii Masked */
+            pii_masked?: {
+                [key: string]: number;
+            } | null;
             /** Price Basis */
             price_basis?: string | null;
             /**

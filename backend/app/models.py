@@ -2680,14 +2680,21 @@ class UsageDoc(BaseModel):
     cache_write_rate_per_million: float | None = None
     cache_write_ttl: str | None = None
     price_basis: str | None = None
+    # PII masking (P0): how many distinct values of each kind (``USER``, ``EMAIL``,
+    # ``IP``, ``PUBIP``, ``MAC``, ``HOST``) the gateway replaced with tokens before
+    # this call left the deployment. Counts only, never a value. ``None`` (omitted from
+    # the stored row) when no masking applied to the call; ``{}`` when masking ran and
+    # found nothing to mask.
+    pii_masked: dict[str, int] | None = None
 
     @model_serializer(mode="wrap")
     def _omit_unrecorded_rates(self, handler: Any):  # noqa: ANN202
         # A row written without the Round 16 rate fields keeps its earlier shape (no
-        # null keys), like the Round 14 audit fields.
+        # null keys), like the Round 14 audit fields. ``pii_masked`` likewise appears
+        # only on a call masking applied to.
         data = handler(self)
         if isinstance(data, dict):
-            for key in USAGE_RATE_FIELDS:
+            for key in (*USAGE_RATE_FIELDS, "pii_masked"):
                 if key in data and data[key] is None:
                     del data[key]
         return data
