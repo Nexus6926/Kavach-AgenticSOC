@@ -12,29 +12,7 @@ History is reconstructed from `git log`.
 
 ## [Unreleased]
 
-### Security
-
-- **PII masking before the AI.** Every prompt the LLM gateway sends now has user names,
-  e-mail addresses, internal IPs, MAC addresses and internal host names replaced with typed
-  tokens (`MASKED_USER_1`), consistent within the call; the answer is unmasked before any
-  agent, tool call or record reads it. `privacy.mask_pii` is `external` by default (cloud
-  providers; the mock, Demo Mode and self-hosted endpoints on private addresses see real
-  values), `always` or `off`; `privacy.mask_public_ips` is off. Live text is unmasked as it
-  streams, Batch requests are masked one way, and a masking error sends nothing.
-- **Enrichment never sends internal values to a third party.** The enrichment dispatcher
-  itself refuses private and reserved IPs, single-label and special-use names, the
-  operator's `chat_agent.internal_domains` and (unless allowed) e-mail addresses, so the
-  case threat-context panel and runbook lookups, which skipped that check, now apply it
-  too. A runbook lookup says why it sent nothing.
-- **Push receivers are authenticated by default.** A webhook or HEC source that never chose
-  an auth mode is `bearer` and refuses every request until a token is set; accepting
-  anything needs an explicit `auth_mode: none`.
-- **The seeded `Admin` must replace its published password** at first sign-in
-  (`auth_seed_admin_must_change`, default on; only `scripts/run-demo.sh` turns it off), and
-  the published password is refused as a new password for any account.
-- **`python-multipart` removed.** Nothing parses form or multipart bodies, so the unused
-  dependency (affected by CVE-2024-53981) is gone rather than bumped.
-
+No changes yet.
 
 ## [0.2.0] - 2026-12-02
 
