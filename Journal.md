@@ -14070,3 +14070,9 @@
 - Tests: test_round3_wave2_models budget fail-closed (3 replacing the fail-open test), test_alert_correlation_per_rule (11), test_output_guard (13). Linux (python 3.11): 3,000 tests across correlation, signatures, ingest, poller, pipeline, agents, budget, replay, precedent, threat and case passed.
 - Status: on Testing; promoting to main through one PR once CI is green.
 - Next: CI speed-up (pytest-xdist and the slowest tests).
+
+### 2026-12-04 22:00Z - Claude (Opus 5.5) - CI: run the backend suite on every runner core
+- Context: the "Backend tests (offline)" lane took 19-22 minutes on GitHub (29 minutes serial in a local Linux container). Profiling showed no single slow test: the slowest (87 s inside the serial run) takes 4.7 s alone, so the serial run slows down as memory accumulates across ~14,000 tests.
+- Did: `pytest-xdist==3.6.1` in requirements-dev; the lane runs `python -m pytest -q -n auto --dist loadfile` (one worker per runner core, each file on one worker, each worker its own process). Earlier commit 4a505470 made test password hashing cheap (production unchanged, pinned).
+- Tests: `check_ci_contract.py` passes; the first CI run on Testing measures the new lane time and checks parallel safety.
+- Status: in progress.

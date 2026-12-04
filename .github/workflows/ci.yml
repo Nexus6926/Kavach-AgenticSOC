@@ -58,7 +58,11 @@ jobs:
       - name: Check the resolved Python environment
         run: python -m pip check
       - name: Run the complete offline suite
-        run: python -m pytest -q
+        # One worker per runner core; --dist loadfile keeps every test file on one
+        # worker, so module-level state behaves exactly as in a serial run. Each
+        # worker is its own process, which also keeps the heap small (the serial run
+        # slowed down as memory accumulated across ~14,000 tests).
+        run: python -m pytest -q -n auto --dist loadfile
 
   # Runbook guidance and prompt text can change the verdict the agent returns
   # (never decide()). This deterministic two-arm run on frozen fixtures, with a
