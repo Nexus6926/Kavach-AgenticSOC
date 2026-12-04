@@ -9,6 +9,13 @@ Enrichment adds external reputation and context to IPs, domains, URLs, file hash
 and emails. It is advisory and fail-open: one provider's timeout or failure
 must not drop an alert or decide a case.
 
+Nothing internal is ever sent to a provider, whichever feature asks (a case's threat
+context, a runbook lookup, or chat): private, reserved, loopback and link-local IP
+addresses, single-label and special-use names (`.local`, `.corp`, `.internal`, ...),
+every suffix listed under **Settings → General → Chat assistant → Internal domains**,
+and e-mail addresses unless **Allow e-mail lookups** is on. A runbook lookup that
+refuses a value says why instead of reporting that no provider answered.
+
 Open **Settings → Integrations → Enrichment**. Reading the catalog and testing a
 lookup requires `enrichment:read`; changing the switches, the cache lifetime and
 provider secrets requires `enrichment:manage`. The switches and the cache lifetime save

@@ -301,9 +301,16 @@ match.
   tolerated), keyed by the source's `shared_secret`. A different body, encoding, or
   secret fails the constant-time compare.
 - **`auth_mode: none`** — accepts anything; use **only** behind a trusted proxy.
+- **No `auth_mode` at all** — a source that never chose a mode is `bearer`, so it
+  rejects everything until its `token` is set (a source created before this default
+  that relied on the old implicit `none` now answers 401: set a token, or set
+  `none` explicitly).
 
-Remember per-source secrets live in the **in-memory** tier — after a backend
-restart re-set them (`POST /api/sources/{id}/secrets`) or supply them via env.
+Per-source secrets are sealed into the state store and restored at startup when
+`AUTH_JWT_SECRET` or `MFA_OBFUSCATION_KEY` is set; without either they live in the
+**in-memory** tier, so after a backend restart re-set them
+(`POST /api/sources/{id}/secrets`) or supply them via env. `GET /api/sources`
+lists a lost one under `missing_secrets`.
 
 **How to confirm.** A correctly-signed/bearered POST returns `{"ok":true,...}`
 with a non-zero ingest count; the 401s stop.
@@ -393,8 +400,10 @@ lists cases.
 
 ## I. Duplicate cases (this should not happen)
 
-Cases are keyed by an **entity-centric cluster signature** (one open case per
-`(entity_type, entity_value)`). Re-polling **attaches** new events to the existing
+Cases are keyed by a **cluster signature**: one open case per
+`(source, entity_type, entity_value)` for an events feed, and per
+`(source, entity_type, entity_value, detection rule)` for an alerts feed (distinct
+detections on one shared address are separate cases). Re-polling **attaches** new events to the existing
 open case instead of creating a duplicate; the durable cursor uses an inclusive
 lower bound + boundary-id dedup. **With multiple enabled pull sources**, the poller
 also holds a per-cluster-signature in-flight lock during a fan-out tick, so two

@@ -44,7 +44,7 @@ TrustLab / IIT Bombay ELK pipeline and still attaches to it cleanly as a
   **OCSF** (`backend/app/ocsf/`), the canonical internal schema.
 - **Selectable state backend.** The suite's OWN bookkeeping runs on Elasticsearch
   (default), PostgreSQL+pgvector, or SQLite via `STATE_BACKEND`.
-- **Standalone web UI** is the **primary** surface; the Kibana plugin is archived.
+- **Standalone web UI** is the **primary** surface; the Kibana plugin is retired.
 
 **Naming contract:** **Agentic SOC** is the only product name. Never introduce the
 retired prototype name in prose, UI copy, generated documentation, API descriptions,
@@ -88,11 +88,11 @@ Components, loosely coupled:
   Tailwind + shadcn/Radix SPA (the first-run wizard + console), talking to the
   backend via an `/api` proxy. Ships in the agnostic compose stack as `tlsoc-webui`
   (nginx). (EUI was removed in the UI overhaul.)
-- **Plugin** (`archive/kibana-plugin/`) — **ARCHIVED (2026-06-21)**: the original
-  thin Kibana plugin (React + EUI). Retired into `archive/` when we went
-  vendor-neutral (the standalone webui is the sole primary surface). It is no longer
-  built, tested, or shipped; see `archive/README.md`. Do NOT develop it; if a site
-  truly needs the embedded-in-Kibana experience, revive it from the archive.
+- **Plugin** — **RETIRED (2026-06-21), REMOVED (2026-12-03)**: the original thin
+  Kibana plugin (React + EUI) was retired when we went vendor-neutral (the standalone
+  webui is the sole primary surface) and its `archive/kibana-plugin/` copy was then
+  deleted from the tree. Recover it from Git history (any commit before the removal)
+  only if a site truly needs the embedded-in-Kibana experience; do NOT develop it.
 
 Authoritative companion docs (keep them in sync when you change behavior):
 `docs/project-notes/HANDOFF.md` (onboarding — START HERE), `README.md` (overview), `DEPLOY.md`
@@ -110,8 +110,8 @@ contract), `ROADMAP.md` (work tracking).
   as data sources, independent of any Kibana.
 - When attached to a legacy ELK stack, the compatibility target is Elastic/
   Elasticsearch **8.19.12** (read-only consumer); see `COMPATIBILITY.md`.
-- The Kibana **plugin** that used to target 8.19.12 / 8.12.2 is **archived** (see
-  `archive/kibana-plugin/`); it is no longer built or version-stamped.
+- The Kibana **plugin** that used to target 8.19.12 / 8.12.2 is retired and removed
+  from the tree (recover it from Git history); it is no longer built or version-stamped.
 
 ## 3. Architecture (end to end)
 
@@ -221,8 +221,15 @@ backend/app/
                      stamped on every new account (`POST /api/users`, the SSO create
                      branch, `POST /api/setup/account`) best effort; fail-open, no model
                      call, one key in the existing `user_prefs` document
-  utils.py           dotted_get, time helpers, extract_json, coerce_float, round_half_up,
-                     ...
+  utils.py           dotted_get (flat, nested and mixed flat-prefix/nested paths), time
+                     helpers, extract_json, coerce_float, round_half_up, ...
+  privacy/           masking.py: reversible typed PII tokens (MASKED_USER_1 ...) applied by
+                     the LLM gateway to every prompt/embedding per `privacy.mask_pii`;
+                     UnmaskingStream for live text; counts land on UsageDoc.pii_masked
+  secret_box.py      stdlib authenticated encryption (HMAC-SHA256 CTR + encrypt-then-MAC)
+                     sealing Console-entered source secrets (stores/source_secrets.py)
+  elastic_alert_fields.py  Elastic Security `kibana.alert.*` fallbacks (rule, severity,
+                     reason, threshold terms) shared by from_hit, ecs_to_ocsf, log_message
   evidence_fields.py The ONE definition of which raw-record paths count as case
                      evidence: the ECS default projection, the wildcard/whole-record
                      mode, the bulky rule-METADATA drop order, the per-event size
@@ -787,8 +794,6 @@ webui/               PRIMARY surface: standalone Vite+React+TS+Tailwind+shadcn/R
                      LabeledSlider/SecretField/TagInput/IconButton/PageContainer/
                      TimeRangePicker/collapsible/typography) · lib/ (api etc.) · test/
   Dockerfile         nginx image (tlsoc-webui) with the /api proxy
-archive/             FROZEN legacy code (not built/tested/shipped) — see archive/README.md
-  kibana-plugin/     the retired Kibana plugin (tlsoc_agentic_triage/ + dist/ + BUILD.md)
 deploy/              docker-compose.agnostic.yml (Postgres+Redis+backend+webui) ·
                      docker-compose.tlsoc.yml (legacy ELK merge) · mappings/ · dashboards/
 docs/                USAGE.md · TROUBLESHOOTING.md · ENVIRONMENT.md · VIGIL_STUDY.md ·
@@ -947,7 +952,11 @@ See `docs/ENVIRONMENT.md` for the full detail. Summary:
   `STATE_DB_URL`/…); compose maps `.env` `TLSOC_*` → them (see ENVIRONMENT.md §2.3).
 - Global secrets via `.env` (`TLSOC_*`); wizard-pushed global secrets are IN-MEMORY
   only (lost on restart). Per-source connector secrets via the wizard /
-  `POST /api/sources/{id}/secrets` — also the in-memory secret tier.
+  `POST /api/sources/{id}/secrets` are sealed (`app/secret_box.py`, encrypt-then-MAC)
+  into ONE KV document (`stores/source_secrets.py`, namespace `source_secrets`) and
+  restored at startup, keyed from `MFA_OBFUSCATION_KEY` else `AUTH_JWT_SECRET`; with
+  neither set they stay in memory and `GET /api/sources` reports `secrets_persisted:
+  false` and `missing_secrets`.
 
 ## 7. Build / run / test cheatsheet
 
@@ -975,9 +984,8 @@ npm run lint                               # 0 errors, 0 warnings; jsx-a11y at e
 cp .env.example .env   # set TLSOC_PG_PASSWORD + at least one LLM key
 ./scripts/agentic-soc-compose.sh up -d --build   # webui on :8080
 
-# NOTE: the Kibana plugin is ARCHIVED (archive/kibana-plugin/) and no longer built.
-# The standalone webui above is the sole supported surface. To revive the plugin,
-# see archive/kibana-plugin/BUILD.md — it is a do-it-yourself exercise.
+# NOTE: the Kibana plugin is retired and removed from the tree; the standalone webui
+# above is the sole supported surface. Recover it from Git history only if needed.
 ```
 
 ## 8. Conventions
@@ -1565,11 +1573,35 @@ a retelling — do not re-derive round detail from here.
   bug hunt in `docs/research/2026-11-round16/review/bug-hunt.md`, the acceptance pass in
   `docs/research/2026-11-round16/acceptance/acceptance-pass.md`, and the Round 16
   `Journal.md` entries.
+- **Post-0.2.0 hardening** (2026-12-03 to 04, the `Nexus6926/Kavach-AgenticSOC` fork; all
+  work on ONE long-lived `Testing` branch, promoted to `main` through a single PR only when
+  every CI lane is green, never per-feature branches). **Repository:** `archive/` removed;
+  eight engineering notes moved to `docs/project-notes/` (`docs/ENVIRONMENT.md` stays because
+  the integrity-pinned compose files reference it). **Elastic source:** future-dated hits are
+  held back so the cursor never moves into the future (#4); the IGNORE carve-out applies to
+  every read; `app/elastic_alert_fields.py` reads `kibana.alert.*` (rule, severity word or
+  risk score, reason, threshold terms) when a mapped field is empty; `utils.dotted_get`
+  resolves mixed flat/nested documents. **P0 security:** `python-multipart` removed (unused,
+  CVE-2024-53981); `enrichment/dispatch.py` refuses internal values for every caller
+  (`egress_refusal`, reusing chat's validator); PII masking in the LLM gateway
+  (`app/privacy/masking.py`, typed reversible tokens, `privacy.mask_pii` external|always|off,
+  default external, streamed text unmasked, embeddings and Batch requests masked,
+  fail-closed, `UsageDoc.pii_masked` counts); webhook/HEC receivers default to `bearer`; the
+  seeded Admin must change its password. **P1:** source secrets sealed at rest
+  (`app/secret_box.py`, `stores/source_secrets.py`) and restored at startup; the budget gate
+  fails closed on an unreadable ledger; alerts-role clusters keyed by entity AND rule
+  (`Cluster.scope_rule`, `cluster-rule` signature namespace, upgrade bridge by rule);
+  `agents/output_guard.py` redacts secrets in the model's stored free text. **CI:** the
+  offline suite runs on every runner core (`pytest -n auto --dist loadfile`) and hashes
+  test passwords cheaply (production stays 310k). `decide()` and `engine/risk.py` untouched
+  (#3). Records: the `Journal.md` entries of 2026-12-03 and 2026-12-04.
 
 **Auth is DEFAULT OFF** (`Secrets.auth_enabled`) so the no-auth profile and the
 offline test suite keep working unchanged; `TLSOC_AUTH_ENABLED=true` turns on the
-full built RBAC/MFA/SSO/session stack and seeds **Admin / Admin@123** (change it
-immediately for any real deployment).
+full built RBAC/MFA/SSO/session stack and seeds **Admin / Admin@123**, which must
+replace that published password at first sign-in (`AUTH_SEED_ADMIN_MUST_CHANGE`,
+default on; `scripts/run-demo.sh` and `tests/conftest.py` turn it off, and the
+change-password route refuses `Admin@123` as the new password).
 
 **Remaining work / backlog:** see `ROADMAP.md` for the live tracker. Known open items:
 the opt-in row-level data-scope hook (`can_object()`, shipped OFF), the OCSF

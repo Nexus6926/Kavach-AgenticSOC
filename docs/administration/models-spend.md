@@ -150,6 +150,12 @@ The budget check is a preflight comparison rather than an atomic reservation. Ca
 already in flight may complete slightly beyond the configured limit. Configure
 provider-side budgets and alerts as the final financial backstop.
 
+If the usage ledger cannot be read, the spend is unknown and the budget **fails closed**:
+with blocking selected and a ceiling set, the call is not made and the alert goes to a
+human exactly as for an over-budget call; with warning selected, the call proceeds with
+a warning. A budget that is off, or has no ceiling, is unaffected.
+`GET /api/budget/status` reports `spend_readable: false` while that is the case.
+
 Workspace and Case Manager chat are **outside** this budget, both the daily ceiling and
 the optional monthly one. A chat model call is never blocked by either, and chat spend
 is not counted toward either, so asking questions can never pause investigations or

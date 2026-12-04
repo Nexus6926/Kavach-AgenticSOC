@@ -347,7 +347,9 @@ unset PW
 ```
 
 Set the per-source auth secret (bearer token / HMAC key) via the secrets endpoint
-— it goes to the **secret tier (in memory), never to the persisted config**:
+— it never goes to the persisted config: it is sealed into the state store and restored at startup when `TLSOC_AUTH_JWT_SECRET` or `TLSOC_MFA_OBFUSCATION_KEY` is set (in memory only
+otherwise). A webhook that never chose an `auth_mode` is `bearer` and refuses every
+request until this token is set:
 
 ```bash
 # Set a bearer token for a source whose id is "my-webhook":
@@ -500,9 +502,11 @@ Notes:
   only** and lost on a backend restart. **`.env` is the durable path.**
 - **Per-source secrets** (a webhook bearer token, an HMAC key, a vendor API
   token) are set via `POST /api/sources/{id}/secrets` (or the wizard). They go to
-  the secret tier keyed by source id, are **never persisted to the config store**,
-  and only the secret field **names** are recorded on the source
-  (`configured_secrets`) so the UI can show which are set without revealing them.
+  the secret tier keyed by source id and are **never persisted to the config store**;
+  they are sealed into the state store and restored at startup when `TLSOC_AUTH_JWT_SECRET` or `TLSOC_MFA_OBFUSCATION_KEY` is set (authenticated encryption; the key never sits beside the
+  data), and stay in memory only without either. Only the secret field **names** are
+  recorded on the source (`configured_secrets`; `missing_secrets` lists one that was set
+  but is no longer held) so the UI can show which are set without revealing them.
 
 ---
 
@@ -1082,8 +1086,11 @@ TLSOC_AUTH_COOKIE_SECURE=true
 Then `./scripts/agentic-soc-compose.sh up -d` to apply.
 
 - **First-run seed.** When auth is enabled **and the user store is empty**, the
-  backend auto-seeds a demo **super_admin**: **`Admin` / `Admin@123`**. **Change it
-  immediately** — create real users and delete/disable the seed (the suite blocks
+  backend auto-seeds a demo **super_admin**: **`Admin` / `Admin@123`**. Its password
+  is public, so the first sign-in **must replace it** (every other route answers
+  `403 password_change_required` until then) and `Admin@123` is refused as the new
+  password; only `scripts/run-demo.sh` turns that off
+  (`AUTH_SEED_ADMIN_MUST_CHANGE=false`). Then create real users and delete/disable the seed (the suite blocks
   removing the *last* super_admin to avoid lockout). The seed is controlled by
   backend `Secrets` fields (`auth_seed_admin` / `auth_seed_admin_username` /
   `auth_seed_admin_password`), but **neither compose file nor `.env.example` maps

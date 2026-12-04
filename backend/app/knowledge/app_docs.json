@@ -824,7 +824,7 @@
    "page": "getting-started/index.md",
    "anchor": "what-success-looks-like",
    "heading": "What success looks like",
-   "text": "At the end of the onboarding path:\n\n- the liveness and readiness checks pass;\n- the Agentic SOC Console loads and setup is complete;\n- at least one enabled source reports recent activity;\n- a synthetic signal appears with the expected source, timestamp, rule, severity,\n  and entity mapping;\n- any model call appears in the cost ledger; and\n- case actions appear in the audit trail.\n\nNote: Evaluation boundary\n\nAgentic SOC 0.2 is designed for a single backend replica. Some runtime-entered\nsecrets and push-source evidence are memory-only. Keep the authoritative event\nin its source and read the known limitations\nbefore connecting sensitive or production data.",
+   "text": "At the end of the onboarding path:\n\n- the liveness and readiness checks pass;\n- the Agentic SOC Console loads and setup is complete;\n- at least one enabled source reports recent activity;\n- a synthetic signal appears with the expected source, timestamp, rule, severity,\n  and entity mapping;\n- any model call appears in the cost ledger; and\n- case actions appear in the audit trail.\n\nNote: Evaluation boundary\n\nAgentic SOC 0.2 is designed for a single backend replica. Some runtime-entered\nsecrets (SSO, enrichment, notification) and push-source evidence are memory-only;\nsource keys entered in the Console survive a restart once `TLSOC_AUTH_JWT_SECRET`\nor `TLSOC_MFA_OBFUSCATION_KEY` is set. Keep the authoritative event\nin its source and read the known limitations\nbefore connecting sensitive or production data.",
    "console": []
   },
   {
@@ -4741,8 +4741,9 @@
    "page": "intelligence/enrichment.md",
    "anchor": "",
    "heading": "",
-   "text": "Enrichment adds external reputation and context to IPs, domains, URLs, file hashes,\nand emails. It is advisory and fail-open: one provider's timeout or failure\nmust not drop an alert or decide a case.\n\nOpen **Settings → Integrations → Enrichment**. Reading the catalog and testing a\nlookup requires `enrichment:read`; changing the switches, the cache lifetime and\nprovider secrets requires `enrichment:manage`. The switches and the cache lifetime save\nas soon as you change them, and cannot be changed while the settings lock is on; the\nprovider panel also disables its key fields while the lock is on. Each change is\nrecorded in the audit log, and so is each provider key you set or clear (its name only,\nnever its value).",
+   "text": "Enrichment adds external reputation and context to IPs, domains, URLs, file hashes,\nand emails. It is advisory and fail-open: one provider's timeout or failure\nmust not drop an alert or decide a case.\n\nNothing internal is ever sent to a provider, whichever feature asks (a case's threat\ncontext, a runbook lookup, or chat): private, reserved, loopback and link-local IP\naddresses, single-label and special-use names (`.local`, `.corp`, `.internal`, ...),\nevery suffix listed under **Settings → General → Chat assistant → Internal domains**,\nand e-mail addresses unless **Allow e-mail lookups** is on. A runbook lookup that\nrefuses a value says why instead of reporting that no provider answered.\n\nOpen **Settings → Integrations → Enrichment**. Reading the catalog and testing a\nlookup requires `enrichment:read`; changing the switches, the cache lifetime and\nprovider secrets requires `enrichment:manage`. The switches and the cache lifetime save\nas soon as you change them, and cannot be changed while the settings lock is on; the\nprovider panel also disables its key fields while the lock is on. Each change is\nrecorded in the audit log, and so is each provider key you set or clear (its name only,\nnever its value).",
    "console": [
+    "settings:chat_agent",
     "settings:enrichment"
    ]
   },
@@ -5770,7 +5771,7 @@
    "page": "administration/models-spend.md",
    "anchor": "budget-gate",
    "heading": "Budget gate",
-   "text": "The default balanced configuration enables a **$10 daily** LLM backstop, warns at\n80%, and blocks new calls at the ceiling. Monthly limits are optional. When blocking\nis selected, a denied investigation fails safe to `NEEDS_HUMAN`; the alert/case is not\ndropped and the decision code does not auto-close it.\n\nThe budget check is a preflight comparison rather than an atomic reservation. Calls\nalready in flight may complete slightly beyond the configured limit. Configure\nprovider-side budgets and alerts as the final financial backstop.\n\nWorkspace and Case Manager chat are **outside** this budget, both the daily ceiling and\nthe optional monthly one. A chat model call is never blocked by either, and chat spend\nis not counted toward either, so asking questions can never pause investigations or\nroute them to a human. Every chat call is still metered:\nit writes one usage row with its tokens and cost, and **Analytics → Cost** shows chat\nspend with everything else. `GET /api/budget/status` reports the figures the budget\nenforces, without chat, and states chat's share for today separately. When the budget\nis close or used up, the chat composer shows one alert about what happens to automatic\ninvestigations; chat keeps answering.",
+   "text": "The default balanced configuration enables a **$10 daily** LLM backstop, warns at\n80%, and blocks new calls at the ceiling. Monthly limits are optional. When blocking\nis selected, a denied investigation fails safe to `NEEDS_HUMAN`; the alert/case is not\ndropped and the decision code does not auto-close it.\n\nThe budget check is a preflight comparison rather than an atomic reservation. Calls\nalready in flight may complete slightly beyond the configured limit. Configure\nprovider-side budgets and alerts as the final financial backstop.\n\nIf the usage ledger cannot be read, the spend is unknown and the budget **fails closed**:\nwith blocking selected and a ceiling set, the call is not made and the alert goes to a\nhuman exactly as for an over-budget call; with warning selected, the call proceeds with\na warning. A budget that is off, or has no ceiling, is unaffected.\n`GET /api/budget/status` reports `spend_readable: false` while that is the case.",
    "console": [
     "page:cost",
     "settings:chat_agent"
@@ -5778,6 +5779,17 @@
   },
   {
    "id": "administration/models-spend#budget-gate:1",
+   "page": "administration/models-spend.md",
+   "anchor": "budget-gate",
+   "heading": "Budget gate",
+   "text": "Workspace and Case Manager chat are **outside** this budget, both the daily ceiling and\nthe optional monthly one. A chat model call is never blocked by either, and chat spend\nis not counted toward either, so asking questions can never pause investigations or\nroute them to a human. Every chat call is still metered:\nit writes one usage row with its tokens and cost, and **Analytics → Cost** shows chat\nspend with everything else. `GET /api/budget/status` reports the figures the budget\nenforces, without chat, and states chat's share for today separately. When the budget\nis close or used up, the chat composer shows one alert about what happens to automatic\ninvestigations; chat keeps answering.",
+   "console": [
+    "page:cost",
+    "settings:chat_agent"
+   ]
+  },
+  {
+   "id": "administration/models-spend#budget-gate:2",
    "page": "administration/models-spend.md",
    "anchor": "budget-gate",
    "heading": "Budget gate",
@@ -6153,7 +6165,15 @@
    "page": "sources/pull.md",
    "anchor": "configure-the-source",
    "heading": "Configure the source",
-   "text": "1. In **Sources**, choose Elasticsearch, OpenSearch, or Wazuh.\n2. Enter the cluster/indexer URL and CA verification settings.\n3. Add the narrowest initial pattern or feed.\n4. Set source-level field paths when the records are not ECS-shaped.\n5. Store the read-only credential through the source secret control.\n6. Select **Test connection**.\n\nThe draft connection test uses the supplied configuration and secrets only for that\nrequest. It performs a cheap scoped read as the pass/fail gate. Optional cluster\nmonitoring information may be reported, but cluster-wide monitor permission is not\nrequired for a valid read-only connection.",
+   "text": "1. In **Sources**, choose Elasticsearch, OpenSearch, or Wazuh.\n2. Enter the cluster/indexer URL and CA verification settings. The CA certificate\n   field takes a **path inside the backend container** (mount the file, for example\n   `./certs/ca.crt:/certs/ca.crt:ro`, and enter `/certs/ca.crt`), not a path on your\n   own machine. The URL's host must be a name the server certificate covers: a\n   self-signed Elastic certificate often covers only its container name (such as\n   `ecp-elasticsearch`) and `localhost`, so an IP address fails verification with\n   \"IP address mismatch\". Use the covered name, resolved to the server's address\n   (Compose `extra_hosts`), or turn off **Verify TLS certificates** only on a\n   throwaway lab.\n3. Add the narrowest initial pattern or feed.\n4. Set source-level field paths when the records are not ECS-shaped.\n5. Store the read-only credential through the source secret control. It is sealed\n   into the state store and survives a restart when `TLSOC_AUTH_JWT_SECRET` or\n   `TLSOC_MFA_OBFUSCATION_KEY` is set; otherwise it is kept in memory only, the form\n   says so, and after a restart the key shows as missing.\n6. Select **Test connection**.",
+   "console": []
+  },
+  {
+   "id": "sources/pull#configure-the-source:1",
+   "page": "sources/pull.md",
+   "anchor": "configure-the-source",
+   "heading": "Configure the source",
+   "text": "The draft connection test uses the supplied configuration and secrets only for that\nrequest. It performs a cheap scoped read as the pass/fail gate. Optional cluster\nmonitoring information may be reported, but cluster-wide monitor permission is not\nrequired for a valid read-only connection.",
    "console": []
   },
   {
@@ -6162,6 +6182,22 @@
    "anchor": "polling-and-cursors",
    "heading": "Polling and cursors",
    "text": "Each source/feed pair has an independent cursor. The first-class Elasticsearch path\nuses a point-in-time view, `search_after`, a stable tie-breaker, and a bounded\nlate-arrival overlap. When a tick reaches its page bound, the next tick continues the\nfrontier rather than skipping ahead.\n\nOverlapping feeds use deterministic ownership so a narrower pattern can own a record\nwithout causing the broader feed to stall. Delivery retries and inclusive timestamp\nboundaries are deduplicated with stable source-scoped identities.",
+   "console": []
+  },
+  {
+   "id": "sources/pull#clock-skew:0",
+   "page": "sources/pull.md",
+   "anchor": "clock-skew",
+   "heading": "Clock skew",
+   "text": "A record stamped more than ten minutes in the future (a sender with a wrong clock or\ntime zone) is held back by the poller: it can never move the cursor ahead of the\npresent, which would skip every correctly dated record after it. It is processed once\nits time arrives, a warning names the time field, and the Logs view marks such a row\nas clock ahead. Fix the sender's clock or time zone; Agentic SOC does not rewrite the\nstored timestamp.",
+   "console": []
+  },
+  {
+   "id": "sources/pull#elastic-security-alerts:0",
+   "page": "sources/pull.md",
+   "anchor": "elastic-security-alerts",
+   "heading": "Elastic Security alerts",
+   "text": "Detection alerts live in the hidden `.internal.alerts-security.alerts-*` indices. A\npattern of `*` does not read hidden indices, so add a dedicated feed for that pattern\nwith the `alerts` role, and give the API key `read` and `view_index_metadata` on\n`.alerts-security.alerts-*` and `.internal.alerts-security.alerts-*`.\n\nAn alert keeps its meaning under `kibana.alert.*`. When a mapped field is empty,\nAgentic SOC reads:\n\n| Field | From |\n| --- | --- |\n| Rule identity and name | `kibana.alert.rule.uuid`, `kibana.alert.rule.name` |\n| Severity | the `kibana.alert.severity` word (low 25, medium 50, high 75, critical 95), else `kibana.alert.risk_score` |\n| Message | `kibana.alert.reason` |\n| IP, user, host (threshold rules) | `kibana.alert.threshold_result.terms` for the mapped field |\n\nA mapped field always wins, so ordinary ECS logs read exactly as before. Query-rule\nalerts carry the source document's ECS fields (`source.ip`, `host.name`, `user.name`)\nat the top level and need no extra mapping.",
    "console": []
   },
   {
@@ -6193,7 +6229,7 @@
    "page": "sources/http-syslog.md",
    "anchor": "generic-webhook",
    "heading": "Generic webhook",
-   "text": "Create a source with a stable ID, select a body format or automatic detection, and\nchoose one authentication mode:\n\n| Mode | Use |\n| --- | --- |\n| `bearer` | Sender provides `Authorization: Bearer ` |\n| `hmac` | Sender signs the exact request body with HMAC-SHA256 |\n| `none` | Only behind a trusted authenticating proxy and restricted network |\n\nStore the token or shared secret through the source secret control after saving the\nsource. Post records to:\n\n```text\nPOST /api/ingest/<source-id>\n```\n\nSupported text formats include JSON objects/arrays, NDJSON, CEF, LEEF, GELF, and\nkey/value data. The API caps one request body at 25 MiB.",
+   "text": "Create a source with a stable ID, select a body format or automatic detection, and\nchoose one authentication mode:\n\n| Mode | Use |\n| --- | --- |\n| `bearer` | Sender provides `Authorization: Bearer ` |\n| `hmac` | Sender signs the exact request body with HMAC-SHA256 |\n| `none` | Only behind a trusted authenticating proxy and restricted network |\n\nA webhook or HEC source that never chose a mode is `bearer`, so it refuses every\nrequest until its token is set. Accepting unauthenticated requests needs an explicit\n`none`.\n\nStore the token or shared secret through the source secret control after saving the\nsource. Post records to:\n\n```text\nPOST /api/ingest/<source-id>\n```\n\nSupported text formats include JSON objects/arrays, NDJSON, CEF, LEEF, GELF, and\nkey/value data. The API caps one request body at 25 MiB.",
    "console": []
   },
   {
@@ -6289,7 +6325,7 @@
    "page": "sources/feeds-mapping.md",
    "anchor": "feed-roles",
    "heading": "Feed roles",
-   "text": "One pull source can have multiple feeds. Each feed has its own pattern and cursor.\n\n| Role | Behavior |\n| --- | --- |\n| `alerts` | Source-native detections are prioritized for investigation, subject to global caps and budget |\n| `events` | Records are normalized, correlated, risk-scored, and admitted to investigation through deterministic routing |\n| `ignore` | The feed is muted and excluded from live processing |\n\nAn event-feed severity floor changes automatic forwarding; it does not silently drop\nbelow-floor events. Disabling correlation or auto-investigation can leave a visible\ncandidate for manual review.",
+   "text": "One pull source can have multiple feeds. Each feed has its own pattern and cursor.\n\n| Role | Behavior |\n| --- | --- |\n| `alerts` | Source-native detections are prioritized for investigation, subject to global caps and budget. Each detection rule on an entity forms its own case; repeats of that detection attach to it |\n| `events` | Records are normalized, correlated, risk-scored, and admitted to investigation through deterministic routing |\n| `ignore` | The feed is muted and excluded from live processing |\n\nAn event-feed severity floor changes automatic forwarding; it does not silently drop\nbelow-floor events. Disabling correlation or auto-investigation can leave a visible\ncandidate for manual review.",
    "console": []
   },
   {
@@ -6753,7 +6789,7 @@
    "page": "operations/configuration.md",
    "anchor": "secret-classes",
    "heading": "Secret classes",
-   "text": "- **Global boot secrets:** model, database, authentication, enrichment, and similar\n  credentials supplied as environment values.\n- **Connector secrets:** per-source tokens/keys. Environment JSON maps are restart-safe;\n  UI-entered values are memory-only.\n- **SSO secrets:** provider client secrets, also environment or memory-only.\n- **Notification secrets:** SMTP passwords or webhook credentials, environment or\n  memory-only.\n\nThe UI receives configured booleans or field names, never the secret values. Back up\ndeployment secrets separately from application state.",
+   "text": "- **Global boot secrets:** model, database, authentication, enrichment, and similar\n  credentials supplied as environment values.\n- **Connector secrets:** per-source tokens/keys. Environment JSON maps are restart-safe.\n  Values entered in the Console are sealed (authenticated encryption) into the\n  application's own state store and restored at startup, as long as\n  `TLSOC_AUTH_JWT_SECRET` or `TLSOC_MFA_OBFUSCATION_KEY` is set; that secret is the\n  sealing key, so keep it stable and back it up. Without either, they stay memory-only:\n  the source form says so, and a key lost on restart is shown as missing.\n- **SSO secrets:** provider client secrets, also environment or memory-only.\n- **Notification secrets:** SMTP passwords or webhook credentials, environment or\n  memory-only.\n\nThe UI receives configured booleans or field names, never the secret values. Back up\ndeployment secrets separately from application state.",
    "console": []
   },
   {
@@ -7078,11 +7114,30 @@
    "console": []
   },
   {
+   "id": "operations/security#personal-data-sent-to-a-model:0",
+   "page": "operations/security.md",
+   "anchor": "personal-data-sent-to-a-model",
+   "heading": "Personal data sent to a model",
+   "text": "Before a prompt or an embedding leaves for a cloud model provider, the gateway replaces\nuser names, e-mail addresses, internal IP addresses, MAC addresses and internal host\nnames with typed tokens such as `MASKED_USER_1`, consistent within the call. The answer\nis unmasked before anything reads it, so cases, tool calls and the Console show real\nvalues. Public IP addresses and domains (attacker infrastructure the model must reason\nabout), file hashes, and generic or privileged account names such as `root` stay\nreadable. If masking fails, nothing is sent.\n\n| Setting | Values | Default |\n| --- | --- | --- |\n| `privacy.mask_pii` | `external` (cloud providers only; the mock, Demo Mode and self-hosted endpoints on loopback or private addresses see real values), `always`, `off` | `external` |\n| `privacy.mask_public_ips` | also mask public IP addresses | off |\n\nChange them in **Settings → Advanced → Privacy**. Internal host names include the\nspecial-use suffixes (`.local`, `.corp`, `.internal`, ...) and every suffix listed in\n**Settings → General → Chat assistant → Internal domains**. Each usage-ledger row\nrecords what was masked as counts per kind (`pii_masked`), never the values.",
+   "console": [
+    "settings:advanced",
+    "settings:chat_agent"
+   ]
+  },
+  {
+   "id": "operations/security#model-output:0",
+   "page": "operations/security.md",
+   "anchor": "model-output",
+   "heading": "Model output",
+   "text": "The model's free text (evidence summaries, the recommended action, the reproduce query\nand its reasoning) passes a guardrail before it is stored or shown: credentials it\nechoes from logs (password and API-key assignments, bearer tokens, AWS, GitHub and JWT\ntokens, URL credentials) become `[REDACTED]`, forged prompt markers are neutralised, and\neach field is length-capped. The verdict and its confidence are never changed.",
+   "console": []
+  },
+  {
    "id": "operations/security#secrets-and-backups:0",
    "page": "operations/security.md",
    "anchor": "secrets-and-backups",
    "heading": "Secrets and backups",
-   "text": "UI-entered source, SSO, enrichment, and notification secrets are memory-only. Use a\ndeployment secret manager or protected environment injection for restart-safe operation.\nApplication backups do not contain those values. Protect backup encryption keys and\ntest restoring both state and secrets.",
+   "text": "Source credentials entered in the Console are sealed with authenticated encryption into\nthe application's own state store and restored at startup. The key is derived from\n`TLSOC_MFA_OBFUSCATION_KEY`, else `TLSOC_AUTH_JWT_SECRET`, and never stored beside the\ndata, so a copy of the database alone reveals nothing; without either secret they stay\nmemory-only. SSO, enrichment, and notification secrets entered in the UI are still\nmemory-only. Use a deployment secret manager or protected environment injection for\nthose, back up the sealing secret with the other deployment secrets, and test restoring\nboth state and secrets.",
    "console": []
   },
   {
@@ -7794,7 +7849,7 @@
    "page": "operations/troubleshooting.md",
    "anchor": "backend-is-live-but-not-ready",
    "heading": "Backend is live but not ready",
-   "text": "Check `/api/health/ready` and `/api/health/build-info`. A 503 readiness response means\nthe selected state store failed its usable/write-path probe.\n\n- PostgreSQL: verify URL, DNS, TLS, credentials, database existence, and write rights.\n- SQLite: verify the directory is writable and the file is not on unsuitable shared\n  storage.\n- Elasticsearch state: verify TLS/CA and the management key's rights to Agentic SOC-owned\n  indices. Do not substitute the read-only log key.",
+   "text": "Check `/api/health/ready` and `/api/health/build-info`. A 503 readiness response means\nthe selected state store failed its usable/write-path probe.\n\n- PostgreSQL: verify URL, DNS, TLS, credentials, database existence, and write rights.\n  Keep `TLSOC_PG_PASSWORD` to letters and digits: it is placed inside a connection URL,\n  so `@ : / # ? %` break it (a password ending `...@123` shows in the log as a host\n  `123@tlsoc-postgres` that does not resolve, `Name or service not known`).\n  `password authentication failed for user \"tlsoc\"` after editing `.env` means the\n  data volume still holds the password it was created with: set the new one with\n  `docker exec tlsoc-postgres psql -U tlsoc -d tlsoc -c \"ALTER USER tlsoc WITH PASSWORD '';\"`\n  (keeps the data) or remove the volume to start empty.\n- SQLite: verify the directory is writable and the file is not on unsuitable shared\n  storage.\n- Elasticsearch state: verify TLS/CA and the management key's rights to Agentic SOC-owned\n  indices. Do not substitute the read-only log key.",
    "console": []
   },
   {
@@ -7818,7 +7873,15 @@
    "page": "operations/troubleshooting.md",
    "anchor": "source-is-configured-but-no-data-appears",
    "heading": "Source is configured but no data appears",
-   "text": "1. Inspect source health and coverage.\n2. Confirm it is enabled and its feed role is not `ignore`.\n3. Test the connector with the same endpoint/TLS settings.\n4. Re-enter runtime-only secrets after a backend restart.\n5. Validate time field, field mappings, index/stream scope, and severity/entity fields.\n6. Check cursor lag, source retention, receiver acknowledgement, and per-tick caps.\n\nDo not reset a source as a first diagnostic step; preserve cursor and mapping evidence.",
+   "text": "1. Inspect source health and coverage.\n2. Confirm it is enabled and its feed role is not `ignore`.\n3. Test the connector with the same endpoint/TLS settings. `certificate verify failed:\n   IP address mismatch` means the server certificate does not cover the host in the\n   URL; use a name it covers (see Pull sources). The CA field\n   takes a path inside the backend container.\n4. If the source form marks its key **missing**, the backend restarted without a\n   sealing key (`TLSOC_AUTH_JWT_SECRET` or `TLSOC_MFA_OBFUSCATION_KEY`): re-enter the\n   key, and set one of those secrets so it survives the next restart.\n5. Validate time field, field mappings, index/stream scope, and severity/entity fields.\n   A pattern of `*` does not read hidden indices, so Elastic Security alerts need a\n   `.internal.alerts-security.alerts-*` feed.\n6. Logs shown in the backend but not in the Console usually carry a timestamp in the\n   future (a sender's clock or time zone is wrong): such rows are marked **Clock\n   ahead** and the poller holds them until their time arrives. Compare `@timestamp`\n   with `event.ingested` and fix the sender's clock.\n7. A webhook or HEC source answering `401` after an upgrade never chose an auth mode:\n   it now defaults to `bearer`. Set its token, or set `auth_mode: none` explicitly\n   behind a trusted proxy.\n8. Check cursor lag, source retention, receiver acknowledgement, and per-tick caps.",
+   "console": []
+  },
+  {
+   "id": "operations/troubleshooting#source-is-configured-but-no-data-appears:1",
+   "page": "operations/troubleshooting.md",
+   "anchor": "source-is-configured-but-no-data-appears",
+   "heading": "Source is configured but no data appears",
+   "text": "Do not reset a source as a first diagnostic step; preserve cursor and mapping evidence.",
    "console": []
   },
   {
@@ -7826,7 +7889,7 @@
    "page": "operations/troubleshooting.md",
    "anchor": "investigation-does-not-call-a-model",
    "heading": "Investigation does not call a model",
-   "text": "Check provider configuration/test results, model routing, the daily/monthly budget,\nautopilot risk admission, per-tick caps, and whether the case is already queued/deferred.\nA budget block should produce human-review work rather than drop the case.",
+   "text": "Check provider configuration/test results, model routing, the daily/monthly budget,\nautopilot risk admission, per-tick caps, and whether the case is already queued/deferred.\nA budget block should produce human-review work rather than drop the case. A block that\nreads \"AI spend could not be read from the usage ledger\" means the budget failed closed\nbecause the state store did not answer: `GET /api/budget/status` shows\n`spend_readable: false`; restore the store and calls resume.",
    "console": []
   },
   {
@@ -7994,7 +8057,7 @@
    "page": "concepts/architecture.md",
    "anchor": "stage-by-stage",
    "heading": "Stage by stage",
-   "text": "1. **Connectors.** Agentic SOC reads security sources through 3 pull connectors\n   (Elasticsearch, OpenSearch, and the Wazuh indexer) with a read-only, scoped key, and\n   receives them through 16 push, queue, and object-store receivers, from webhook,\n   Splunk HEC, and syslog to Kafka, cloud queues, and object stores.\n2. **Normalise to OCSF.** Every record becomes a canonical OCSF 1.4 event that keeps its\n   source provenance. The `unmapped` and `raw_data` fields are kept, but they are always\n   treated as untrusted and fenced.\n3. **Poll and ingest.** Pull sources are read on a durable cursor per source and feed,\n   so nothing is skipped or duplicated. Push and queue batches join the same pipeline.\n4. **Correlate and score.** Deterministic code groups events into entity clusters. A\n   case signature keeps cases idempotent, so a repeat updates the existing case instead\n   of creating a copy. Each cluster gets a risk score from 0 to 100. Stages 1 to 4 never\n   call a model.\n5. **Admission gates.** The routing risk gate sends event clusters on at risk 70 or more\n   by default. Alert feeds go straight on. Anything below the floor stays a visible `$0`\n   candidate and is never dropped. The budget gate then checks the pipeline's daily AI\n   budget and caps before any model call; an over-budget case goes to a person.",
+   "text": "1. **Connectors.** Agentic SOC reads security sources through 3 pull connectors\n   (Elasticsearch, OpenSearch, and the Wazuh indexer) with a read-only, scoped key, and\n   receives them through 16 push, queue, and object-store receivers, from webhook,\n   Splunk HEC, and syslog to Kafka, cloud queues, and object stores.\n2. **Normalise to OCSF.** Every record becomes a canonical OCSF 1.4 event that keeps its\n   source provenance. The `unmapped` and `raw_data` fields are kept, but they are always\n   treated as untrusted and fenced.\n3. **Poll and ingest.** Pull sources are read on a durable cursor per source and feed,\n   so nothing is skipped or duplicated. Push and queue batches join the same pipeline.\n4. **Correlate and score.** Deterministic code groups events into entity clusters. A\n   detection from an `alerts` feed is scoped to its rule, so different detections on\n   one shared address become separate cases. A case signature keeps cases idempotent,\n   so a repeat updates the existing case instead of creating a copy. Each cluster gets a risk score from 0 to 100. Stages 1 to 4 never\n   call a model.\n5. **Admission gates.** The routing risk gate sends event clusters on at risk 70 or more\n   by default. Alert feeds go straight on. Anything below the floor stays a visible `$0`\n   candidate and is never dropped. The budget gate then checks the pipeline's daily AI",
    "console": []
   },
   {
@@ -8002,7 +8065,7 @@
    "page": "concepts/architecture.md",
    "anchor": "stage-by-stage",
    "heading": "Stage by stage",
-   "text": "6. **AI investigation.** This stage is model-backed and advisory. The router does a\n   cheap first triage. The investigator runs a ReAct loop over read-only tools: log\n   queries with the read-only key, cached enrichment, knowledge retrieval, Published\n   runbooks, and MITRE ATT&CK context. The formatter returns a verdict, a confidence,\n   and compact evidence as a recommendation only. Source-derived evidence enters every\n   prompt fenced and labelled as untrusted data. If the investigator's model call fails,\n   for example because no provider key is configured, it fails safe to a needs human\n   verdict whose recommended action names the error. A failed router call only defaults\n   to the uncertain bucket, and a failed formatter call keeps the investigator's draft\n   verdict. None of these calls falls back to the `$0` mock model, which only Demo Mode\n   uses.\n7. **One model gateway.** Every model call, from investigation and from chat, goes\n   through one gateway to the configured provider (Anthropic, OpenAI, Azure OpenAI,\n   Bedrock, Vertex, or an OpenAI-compatible endpoint). The gateway runs the pipeline\n   budget pre-flight, retries, and a circuit breaker, and writes one usage and cost\n   record for every call. Workspace and Case Manager chat are metered there too but sit\n   outside the daily and monthly AI budget.",
+   "text": "budget and caps before any model call; an over-budget case goes to a person.\n6. **AI investigation.** This stage is model-backed and advisory. The router does a\n   cheap first triage. The investigator runs a ReAct loop over read-only tools: log\n   queries with the read-only key, cached enrichment, knowledge retrieval, Published\n   runbooks, and MITRE ATT&CK context. The formatter returns a verdict, a confidence,\n   and compact evidence as a recommendation only. Source-derived evidence enters every\n   prompt fenced and labelled as untrusted data. If the investigator's model call fails,\n   for example because no provider key is configured, it fails safe to a needs human\n   verdict whose recommended action names the error. A failed router call only defaults\n   to the uncertain bucket, and a failed formatter call keeps the investigator's draft\n   verdict. None of these calls falls back to the `$0` mock model, which only Demo Mode\n   uses.\n7. **One model gateway.** Every model call, from investigation and from chat, goes\n   through one gateway to the configured provider (Anthropic, OpenAI, Azure OpenAI,\n   Bedrock, Vertex, or an OpenAI-compatible endpoint). The gateway runs the pipeline\n   budget pre-flight, retries, and a circuit breaker, and writes one usage and cost\n   record for every call. Workspace and Case Manager chat are metered there too but sit",
    "console": []
   },
   {
@@ -8010,7 +8073,7 @@
    "page": "concepts/architecture.md",
    "anchor": "stage-by-stage",
    "heading": "Stage by stage",
-   "text": "8. **Case Manager.** Deterministic code, `decide()`, compares the verdict, confidence,\n   and risk with your `AutoClosePolicy` and chooses close, escalate, or needs human. The\n   model only recommends, a runbook cannot change the policy, and needs human never\n   auto-closes.\n9. **Cases and audit.** Cases are idempotent by signature and carry notes, tasks, and\n   runbook runs. Every agent and human action is written to the append-only audit log.\n10. **Console and API.** Analysts use the React Console through the FastAPI API, with\n    sign-in, roles, and permissions, to review, approve, and close cases, and receive\n    notifications and in-app Inbox items. Role enforcement is off by default, so every\n    signed-in account counts as Super admin until it is turned on (see\n    Turn on role-based access). Workspace Chat is the one chat\n    engine and uses only read-only tools; untrusted values stay fenced there too.\n11. **State store.** The application keeps its own records apart from your source logs:\n    cases, audit log, usage ledger, cursors, configuration, users, knowledge, and\n    runbooks. Choose one backend: PostgreSQL with pgvector (the reference Compose stack),\n    Elasticsearch (an existing ELK stack), or SQLite (a single node, for evaluation).",
+   "text": "outside the daily and monthly AI budget.\n8. **Case Manager.** Deterministic code, `decide()`, compares the verdict, confidence,\n   and risk with your `AutoClosePolicy` and chooses close, escalate, or needs human. The\n   model only recommends, a runbook cannot change the policy, and needs human never\n   auto-closes.\n9. **Cases and audit.** Cases are idempotent by signature and carry notes, tasks, and\n   runbook runs. Every agent and human action is written to the append-only audit log.\n10. **Console and API.** Analysts use the React Console through the FastAPI API, with\n    sign-in, roles, and permissions, to review, approve, and close cases, and receive\n    notifications and in-app Inbox items. Role enforcement is off by default, so every\n    signed-in account counts as Super admin until it is turned on (see\n    Turn on role-based access). Workspace Chat is the one chat\n    engine and uses only read-only tools; untrusted values stay fenced there too.\n11. **State store.** The application keeps its own records apart from your source logs:\n    cases, audit log, usage ledger, cursors, configuration, users, knowledge, and\n    runbooks. Choose one backend: PostgreSQL with pgvector (the reference Compose stack),\n    Elasticsearch (an existing ELK stack), or SQLite (a single node, for evaluation).",
    "console": []
   },
   {
@@ -8370,7 +8433,7 @@
    "page": "concepts/state-audit-cost.md",
    "anchor": "secrets-are-not-state",
    "heading": "Secrets are not state",
-   "text": "Persisted configuration stores secret presence, not secret values. Environment\nvariables provide the durable boot-time secret path. Values entered through the UI\nor runtime secret endpoints are memory-only in Agentic SOC 0.2 and disappear on restart.\n\nDo not include `.env`, access tokens, API keys, or raw notification credentials in\nbackups, support bundles, screenshots, or audit annotations.",
+   "text": "Persisted configuration stores secret presence, not secret values. Environment\nvariables provide the durable boot-time secret path. Source credentials entered in the\nConsole are the one exception: they are sealed with authenticated encryption into a\nsingle state-store document and restored at startup, keyed from `TLSOC_MFA_OBFUSCATION_KEY`\nor `TLSOC_AUTH_JWT_SECRET` (the key is never stored with the data; without either, they\nstay memory-only). Other values entered through the UI or runtime secret endpoints (SSO,\nenrichment, notification) are memory-only and disappear on restart.\n\nDo not include `.env`, access tokens, API keys, or raw notification credentials in\nbackups, support bundles, screenshots, or audit annotations.",
    "console": []
   },
   {
@@ -8578,7 +8641,7 @@
    "page": "reference/configuration.md",
    "anchor": "common-backend-environment-variables",
    "heading": "Common backend environment variables",
-   "text": "| Release identity | `TLSOC_VERSION`, `TLSOC_RELEASE_CHANNEL`, `TLSOC_BUILD_SHA`, `TLSOC_BUILD_DATE`, `TLSOC_SOURCE_URL` | Direct prefixed build metadata; channel/SHA/date also reach the API runtime as non-secret identity. Source URL is an OCI-only Docker build argument and is not mapped from `.env` by the reference Compose files |\n| Authentication | `AUTH_ENABLED`, `AUTH_JWT_SECRET`, `AUTH_TOKEN_HOURS`, `AUTH_COOKIE_SECURE`, bootstrap user fields | Use a stable signing key and secure cookies behind HTTPS |\n| Security middleware | `SECURITY_HEADERS_ENABLED`, `RATE_LIMIT_ENABLED`, `RATE_LIMIT_CAPACITY`, `RATE_LIMIT_REFILL_PER_SECOND`, `CSRF_ENABLED` | Headers default on; rate limiting and CSRF default off |\n| Secret maps | `CONNECTOR_SECRETS`, `SSO_CLIENT_SECRETS`, `NOTIFICATION_SECRETS` | JSON objects parsed directly by the backend; mapping support differs by Compose file |\n| MFA protection | `MFA_OBFUSCATION_KEY` | Stable key for TOTP-secret obfuscation; distinct from user preferences |\n| Audit client address | `TRUSTED_PROXIES` | Proxies whose forwarded address the audit log believes; default `tlsoc-webui`, the bundled Web UI service |",
+   "text": "| Release identity | `TLSOC_VERSION`, `TLSOC_RELEASE_CHANNEL`, `TLSOC_BUILD_SHA`, `TLSOC_BUILD_DATE`, `TLSOC_SOURCE_URL` | Direct prefixed build metadata; channel/SHA/date also reach the API runtime as non-secret identity. Source URL is an OCI-only Docker build argument and is not mapped from `.env` by the reference Compose files |\n| Authentication | `AUTH_ENABLED`, `AUTH_JWT_SECRET`, `AUTH_TOKEN_HOURS`, `AUTH_COOKIE_SECURE`, bootstrap user fields | Use a stable signing key and secure cookies behind HTTPS. The seeded `Admin` must replace its published password at first sign-in (`AUTH_SEED_ADMIN_MUST_CHANGE`, default `true`; only `scripts/run-demo.sh` turns it off) |\n| Security middleware | `SECURITY_HEADERS_ENABLED`, `RATE_LIMIT_ENABLED`, `RATE_LIMIT_CAPACITY`, `RATE_LIMIT_REFILL_PER_SECOND`, `CSRF_ENABLED` | Headers default on; rate limiting and CSRF default off |\n| Secret maps | `CONNECTOR_SECRETS`, `SSO_CLIENT_SECRETS`, `NOTIFICATION_SECRETS` | JSON objects parsed directly by the backend; mapping support differs by Compose file |\n| MFA protection | `MFA_OBFUSCATION_KEY` | Stable key for TOTP-secret obfuscation; distinct from user preferences. Also, with `AUTH_JWT_SECRET` as the fallback, the source of the key that seals Console-entered source secrets |\n| Audit client address | `TRUSTED_PROXIES` | Proxies whose forwarded address the audit log believes; default `tlsoc-webui`, the bundled Web UI service |",
    "console": []
   },
   {
@@ -8818,6 +8881,16 @@
    ]
   },
   {
+   "id": "reference/configuration#privacy:0",
+   "page": "reference/configuration.md",
+   "anchor": "privacy",
+   "heading": "Privacy",
+   "text": "`privacy` controls masking of personal and internal values in every prompt and embedding\nthe gateway sends, edited in **Settings → Advanced → Privacy**:\n\n| Key | Default | Values | Meaning |\n|---|---|---|---|\n| `privacy.mask_pii` | `external` | `external`, `always`, `off` | Where masking applies: cloud providers only (the mock, Demo Mode and self-hosted endpoints on loopback or private addresses see real values), every provider, or none |\n| `privacy.mask_public_ips` | `false` | `true`, `false` | Also mask public IP addresses (attacker addresses then reach the model as tokens) |\n\nMasked: user names, e-mail addresses, non-public IPs, MAC addresses, and internal host\nnames (special-use suffixes plus `chat_agent.internal_domains`). The answer is unmasked\nbefore anything reads it; each usage-ledger row records what was masked as counts per kind\n(`pii_masked`). See Security operations.",
+   "console": [
+    "settings:advanced"
+   ]
+  },
+  {
    "id": "reference/configuration#discounted-alert-inference:0",
    "page": "reference/configuration.md",
    "anchor": "discounted-alert-inference",
@@ -8842,7 +8915,7 @@
    "page": "reference/configuration.md",
    "anchor": "secret-durability-and-exposure",
    "heading": "Secret durability and exposure",
-   "text": "| Secret path | Stored where | Survives restart? | Read behavior |\n|---|---|---|---|\n| Environment/provider key | Deployment environment | Yes, if the deployment retains it | Configured boolean only |\n| First-run `/api/setup/secrets` value | Process memory | No | Configured boolean only |\n| `/api/sources/{source_id}/secrets` value | Per-source in-memory secret bucket | No, unless separately boot-supplied | Configured field names only |\n| `/api/auth/sso/providers/{provider_id}/secret` value | In-memory SSO map | No, unless `SSO_CLIENT_SECRETS` is boot-supplied | Configured boolean by provider |\n| `/api/notifications/channels/{channel_id}/secret` value | In-memory channel map | No, unless `NOTIFICATION_SECRETS` is boot-supplied | Configured field names/booleans only |\n| User TOTP seed | User record, obfuscated | With the state store | Never returned after the setup flow |\n\nBack up deployment secrets separately from the state database. A state backup alone\ncannot restore provider, connector, SSO, notification, JWT-signing, or MFA-protection\nkeys.",
+   "text": "| Secret path | Stored where | Survives restart? | Read behavior |\n|---|---|---|---|\n| Environment/provider key | Deployment environment | Yes, if the deployment retains it | Configured boolean only |\n| First-run `/api/setup/secrets` value | Process memory | No | Configured boolean only |\n| `/api/sources/{source_id}/secrets` value | Sealed (encrypt-then-MAC) in one state-store document, keyed from `MFA_OBFUSCATION_KEY` else `AUTH_JWT_SECRET` | Yes when one of those is set; otherwise memory-only (`secrets_persisted: false`) | Configured field names; `missing_secrets` lists names set but no longer held |\n| `/api/auth/sso/providers/{provider_id}/secret` value | In-memory SSO map | No, unless `SSO_CLIENT_SECRETS` is boot-supplied | Configured boolean by provider |\n| `/api/notifications/channels/{channel_id}/secret` value | In-memory channel map | No, unless `NOTIFICATION_SECRETS` is boot-supplied | Configured field names/booleans only |\n| User TOTP seed | User record, obfuscated | With the state store | Never returned after the setup flow |\n\nBack up deployment secrets separately from the state database. A state backup alone\ncannot restore provider, connector, SSO, notification, JWT-signing, or MFA-protection\nkeys; sealed source secrets in a state backup open only with the same\n`MFA_OBFUSCATION_KEY` / `AUTH_JWT_SECRET`.",
    "console": []
   },
   {
@@ -9970,6 +10043,14 @@
    "anchor": "open-case-identity-is-too-entity-centric",
    "heading": "Open-case identity is too entity-centric",
    "text": "Configured sources now scope the active signature by source, so the same entity from\nsource A and source B creates distinct cases that the related-case/campaign layer can\nlink. Within one source, however, identity is still essentially\n`(source_id, entity_type, entity_value)`. While a case remains open, a later and\npotentially unrelated rule family or distant episode on the same user, host, or\naddress can attach to it. The legacy unconfigured path remains entity-only. This can\nover-merge distinct stories and distort evidence, risk, ownership, and timing.\n\n**Required change:** version the case-signature policy and add a bounded incident\nepisode or strong native lineage within each source. Keep deterministic\nevent/detection idempotency separate from the decision to attach, relate, or open a\nnew case. Add tests for retries of one incident, distinct rules on the same entity,\nNAT/shared IPs, distant/reopened activity, legacy migration, and cross-source\nrelated-but-not-merged cases.",
+   "console": []
+  },
+  {
+   "id": "releases/known-limitations#open-case-identity-is-too-entity-centric:1",
+   "page": "releases/known-limitations.md",
+   "anchor": "open-case-identity-is-too-entity-centric",
+   "heading": "Open-case identity is too entity-centric",
+   "text": "**Partly addressed after 0.2.0:** a cluster from an `alerts` feed is now keyed by entity\n*and* detection rule, so distinct detections on one NAT or VPN address are separate\ncases while repeats of one detection coalesce; an open entity-keyed case from before the\nchange keeps receiving only the rule it already carries. Events-feed clusters remain\nentity-centric (rule diversity is a risk input there), so the bounded-episode work above\nstill applies to them.",
    "console": []
   },
   {

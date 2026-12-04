@@ -152,12 +152,44 @@ tools read-only, inspect traces, limit outbound access, and require human review
 response actions. The model supplies a verdict, while deterministic code applies the
 configured close/escalate policy.
 
+### Personal data sent to a model
+
+Before a prompt or an embedding leaves for a cloud model provider, the gateway replaces
+user names, e-mail addresses, internal IP addresses, MAC addresses and internal host
+names with typed tokens such as `MASKED_USER_1`, consistent within the call. The answer
+is unmasked before anything reads it, so cases, tool calls and the Console show real
+values. Public IP addresses and domains (attacker infrastructure the model must reason
+about), file hashes, and generic or privileged account names such as `root` stay
+readable. If masking fails, nothing is sent.
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `privacy.mask_pii` | `external` (cloud providers only; the mock, Demo Mode and self-hosted endpoints on loopback or private addresses see real values), `always`, `off` | `external` |
+| `privacy.mask_public_ips` | also mask public IP addresses | off |
+
+Change them in **Settings → Advanced → Privacy**. Internal host names include the
+special-use suffixes (`.local`, `.corp`, `.internal`, ...) and every suffix listed in
+**Settings → General → Chat assistant → Internal domains**. Each usage-ledger row
+records what was masked as counts per kind (`pii_masked`), never the values.
+
+### Model output
+
+The model's free text (evidence summaries, the recommended action, the reproduce query
+and its reasoning) passes a guardrail before it is stored or shown: credentials it
+echoes from logs (password and API-key assignments, bearer tokens, AWS, GitHub and JWT
+tokens, URL credentials) become `[REDACTED]`, forged prompt markers are neutralised, and
+each field is length-capped. The verdict and its confidence are never changed.
+
 ## Secrets and backups
 
-UI-entered source, SSO, enrichment, and notification secrets are memory-only. Use a
-deployment secret manager or protected environment injection for restart-safe operation.
-Application backups do not contain those values. Protect backup encryption keys and
-test restoring both state and secrets.
+Source credentials entered in the Console are sealed with authenticated encryption into
+the application's own state store and restored at startup. The key is derived from
+`TLSOC_MFA_OBFUSCATION_KEY`, else `TLSOC_AUTH_JWT_SECRET`, and never stored beside the
+data, so a copy of the database alone reveals nothing; without either secret they stay
+memory-only. SSO, enrichment, and notification secrets entered in the UI are still
+memory-only. Use a deployment secret manager or protected environment injection for
+those, back up the sealing secret with the other deployment secrets, and test restoring
+both state and secrets.
 
 ## Current limitations
 

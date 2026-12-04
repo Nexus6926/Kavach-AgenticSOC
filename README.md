@@ -321,7 +321,10 @@ instructions. They are the project's
 | 12 | Read-only consumer | Agentic SOC never changes your upstream pipeline's code or configuration, and the stack deploys cold. Queue receivers still consume what they read, and some create a missing queue, stream or consumer group on the broker, so give each receiver its own queue, subscription or consumer group. | `deploy/` |
 
 Secrets follow the same rule: the Console shows only whether a secret is configured, never
-its value. Read the [security model](SECURITY.md) and the
+its value. Before a prompt reaches a cloud model, user names, e-mail addresses, internal
+addresses and host names are replaced with tokens and restored in the answer
+(`privacy.mask_pii`); internal values are never sent to enrichment providers; and
+credentials the model echoes are redacted before its text is stored. Read the [security model](SECURITY.md) and the
 [deterministic-decision contract](docs/concepts/deterministic-decisions.md) before you
 connect production data.
 
@@ -507,14 +510,17 @@ else has a working default.
 | Layer | Where it lives | Survives a restart | Examples |
 | --- | --- | --- | --- |
 | Environment secrets | `.env`, which Compose maps from `TLSOC_*` names into the backend | Yes | Database password, JWT secret, model provider keys, enrichment keys, SSO and notification secrets |
-| Runtime secret tier | Backend process memory, set from the setup wizard, **Settings** or a source editor | **No** | A provider key typed during setup, a source's read-only API key, a webhook bearer token or HMAC secret |
+| Source credentials entered in the Console | Sealed (authenticated encryption) into one state-store document, keyed from `TLSOC_MFA_OBFUSCATION_KEY` or `TLSOC_AUTH_JWT_SECRET` | **Yes** when one of those is set; otherwise no | A source's read-only API key, a webhook bearer token or HMAC secret |
+| Runtime secret tier | Backend process memory, set from the setup wizard or **Settings** | **No** | A provider key typed during setup, an SSO client secret, a notification credential |
 | Operator settings | The state store | Yes | Sources and feeds, field mapping, models per role, `AutoClosePolicy`, budgets, automation, enrichment, notifications, users and roles, branding, retention |
 
 > [!WARNING]
-> **In version 0.2, secrets you type in the Console are kept in backend memory only.** A
-> provider key entered in the setup wizard or a source credential saved in a source editor
-> is lost when the backend restarts and must be entered again. Put every secret you need to
-> keep in `.env`.
+> **Most secrets you type in the Console are kept in backend memory only.** A provider key
+> entered in the setup wizard, an SSO or a notification secret is lost when the backend
+> restarts and must be entered again: put every secret you need to keep in `.env`. Source
+> credentials are the exception: set `TLSOC_AUTH_JWT_SECRET` (or `TLSOC_MFA_OBFUSCATION_KEY`)
+> and they are sealed into the state store and survive restarts; without it the source form
+> says they are in memory only.
 
 References:
 

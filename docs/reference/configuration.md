@@ -101,10 +101,10 @@ touches them. These additive fields do not require a version bump or SQL migrati
 | Server | `BACKEND_HOST`, `BACKEND_PORT`, `LOG_LEVEL` | Uvicorn bind and logging configuration |
 | Job artifacts | `JOBS_ARTIFACT_DIR` (legacy merge Compose: `TLSOC_JOBS_ARTIFACT_DIR`) | Private ZIP root; local and updater-managed standalone default `./data/job-artifacts`, legacy merge Compose default `/var/lib/agentic-soc/jobs` on `agentic-soc-job-artifacts` |
 | Release identity | `TLSOC_VERSION`, `TLSOC_RELEASE_CHANNEL`, `TLSOC_BUILD_SHA`, `TLSOC_BUILD_DATE`, `TLSOC_SOURCE_URL` | Direct prefixed build metadata; channel/SHA/date also reach the API runtime as non-secret identity. Source URL is an OCI-only Docker build argument and is not mapped from `.env` by the reference Compose files |
-| Authentication | `AUTH_ENABLED`, `AUTH_JWT_SECRET`, `AUTH_TOKEN_HOURS`, `AUTH_COOKIE_SECURE`, bootstrap user fields | Use a stable signing key and secure cookies behind HTTPS |
+| Authentication | `AUTH_ENABLED`, `AUTH_JWT_SECRET`, `AUTH_TOKEN_HOURS`, `AUTH_COOKIE_SECURE`, bootstrap user fields | Use a stable signing key and secure cookies behind HTTPS. The seeded `Admin` must replace its published password at first sign-in (`AUTH_SEED_ADMIN_MUST_CHANGE`, default `true`; only `scripts/run-demo.sh` turns it off) |
 | Security middleware | `SECURITY_HEADERS_ENABLED`, `RATE_LIMIT_ENABLED`, `RATE_LIMIT_CAPACITY`, `RATE_LIMIT_REFILL_PER_SECOND`, `CSRF_ENABLED` | Headers default on; rate limiting and CSRF default off |
 | Secret maps | `CONNECTOR_SECRETS`, `SSO_CLIENT_SECRETS`, `NOTIFICATION_SECRETS` | JSON objects parsed directly by the backend; mapping support differs by Compose file |
-| MFA protection | `MFA_OBFUSCATION_KEY` | Stable key for TOTP-secret obfuscation; distinct from user preferences |
+| MFA protection | `MFA_OBFUSCATION_KEY` | Stable key for TOTP-secret obfuscation; distinct from user preferences. Also, with `AUTH_JWT_SECRET` as the fallback, the source of the key that seals Console-entered source secrets |
 | Audit client address | `TRUSTED_PROXIES` | Proxies whose forwarded address the audit log believes; default `tlsoc-webui`, the bundled Web UI service |
 
 The reference standalone Compose file maps the SSO and notification JSON maps. It
@@ -496,6 +496,21 @@ with HTTP 422, so an administrator never gets a value they did not type. None of
 values is read by the close or escalate decision, and a review never changes a case's
 status, decider or disposition. See [Auto-close review](../automation/auto-close-review.md).
 
+### Privacy
+
+`privacy` controls masking of personal and internal values in every prompt and embedding
+the gateway sends, edited in **Settings → Advanced → Privacy**:
+
+| Key | Default | Values | Meaning |
+|---|---|---|---|
+| `privacy.mask_pii` | `external` | `external`, `always`, `off` | Where masking applies: cloud providers only (the mock, Demo Mode and self-hosted endpoints on loopback or private addresses see real values), every provider, or none |
+| `privacy.mask_public_ips` | `false` | `true`, `false` | Also mask public IP addresses (attacker addresses then reach the model as tokens) |
+
+Masked: user names, e-mail addresses, non-public IPs, MAC addresses, and internal host
+names (special-use suffixes plus `chat_agent.internal_domains`). The answer is unmasked
+before anything reads it; each usage-ledger row records what was masked as counts per kind
+(`pii_masked`). See [Security operations](../operations/security.md).
+
 ### Discounted alert inference
 
 Fresh preferences use the bundled OpenAI model ID `gpt-5.6-luna` for all six completion roles
@@ -536,14 +551,15 @@ the deterministic close/escalate authority.
 |---|---|---|---|
 | Environment/provider key | Deployment environment | Yes, if the deployment retains it | Configured boolean only |
 | First-run `/api/setup/secrets` value | Process memory | No | Configured boolean only |
-| `/api/sources/{source_id}/secrets` value | Per-source in-memory secret bucket | No, unless separately boot-supplied | Configured field names only |
+| `/api/sources/{source_id}/secrets` value | Sealed (encrypt-then-MAC) in one state-store document, keyed from `MFA_OBFUSCATION_KEY` else `AUTH_JWT_SECRET` | Yes when one of those is set; otherwise memory-only (`secrets_persisted: false`) | Configured field names; `missing_secrets` lists names set but no longer held |
 | `/api/auth/sso/providers/{provider_id}/secret` value | In-memory SSO map | No, unless `SSO_CLIENT_SECRETS` is boot-supplied | Configured boolean by provider |
 | `/api/notifications/channels/{channel_id}/secret` value | In-memory channel map | No, unless `NOTIFICATION_SECRETS` is boot-supplied | Configured field names/booleans only |
 | User TOTP seed | User record, obfuscated | With the state store | Never returned after the setup flow |
 
 Back up deployment secrets separately from the state database. A state backup alone
 cannot restore provider, connector, SSO, notification, JWT-signing, or MFA-protection
-keys.
+keys; sealed source secrets in a state backup open only with the same
+`MFA_OBFUSCATION_KEY` / `AUTH_JWT_SECRET`.
 
 ## Safe configuration sequence
 

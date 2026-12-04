@@ -376,17 +376,27 @@ disclosure.
       `tlsoc-agent-*` key); verify the mgmt key cannot read `all-logs-*`.
 - [ ] **State backend hardened** — Postgres on an internal network with a
       least-privilege role; SQLite file permissions; backups configured (§6).
-- [ ] **Inbound push auth on.** Set `auth_mode` to `bearer` or `hmac` (never `none`
-      on an exposed endpoint); set the per-source `token`/`shared_secret`.
+- [ ] **Inbound push auth on.** A webhook/HEC source that never chose an
+      `auth_mode` is `bearer` and refuses every request until its `token` is set;
+      use `bearer` or `hmac` and never set `none` on an exposed endpoint.
 - [ ] **Network egress allowlist for the backend.** Restrict outbound to exactly the
       configured LLM + enrichment endpoints (or a local vLLM gateway). Without LLM
       egress, investigations fail safe to NEEDS_HUMAN — never dropped.
-- [ ] **Key rotation.** Rotate source/LLM/enrichment keys via `.env` + backend
-      restart (durable) — wizard / per-source pushes are in-memory only
+- [ ] **Key rotation.** Rotate LLM/enrichment keys via `.env` + backend restart
+      (durable). Per-source keys entered in the wizard are sealed into the state
+      store and survive restarts when `TLSOC_AUTH_JWT_SECRET` or
+      `TLSOC_MFA_OBFUSCATION_KEY` is set (keep that secret stable: it is the sealing
+      key); other wizard pushes are in-memory only
       (`docs/project-notes/RUNBOOK.md` §4.1).
 - [ ] **`read_only_settings_mode=true`** to freeze Settings after configuration.
-- [ ] **No secrets in git / state store.** Confirm `.env` is git-ignored and that
-      nothing secret lands in preferences or the state store.
+- [ ] **No readable secrets in git / state store.** Confirm `.env` is git-ignored
+      and that nothing secret lands in preferences; the only secrets in the state
+      store are Console-entered source keys, sealed (encrypt-then-MAC) under a key
+      that lives in the environment, not the store.
+- [ ] **PII masking on for cloud models.** `privacy.mask_pii` is `external` by
+      default (Settings → Advanced → Privacy); list your internal domains under
+      Settings → General → Chat assistant so they are masked and never sent to
+      enrichment providers.
 - [ ] **Caps + kill switch reachable** from Settings.
 
 ---

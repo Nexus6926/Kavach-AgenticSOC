@@ -3479,8 +3479,9 @@ These are enforced in **code**, not prompts (see `SECURITY.md`):
 - **Every agent action is audited**, append-only, from the first prompt.
 - **Read-only sources.** Every connector reads with a least-privilege, read-only
   credential; the agent's tools never write the source.
-- **No duplicate cases (idempotent).** Cases are keyed by an entity-centric cluster
-  signature; re-polling attaches new events to the open case.
+- **No duplicate cases (idempotent).** Cases are keyed by a cluster signature
+  (entity-centric for events feeds; entity plus detection rule for alerts feeds);
+  re-polling attaches new events to the open case.
 - **Inbound push payloads are untrusted.** Push receivers verify auth and fence the
   normalised data as UNTRUSTED in prompts. Raw logs are never sent to a model in
   standup or the event-detection funnel.
