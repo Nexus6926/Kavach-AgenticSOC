@@ -99,8 +99,10 @@ def correlate(
     only; it NEVER touches ``decide()`` (#3)."""
     strategy = entity_strategy or prefs.entity_strategy
     batch_is_alerts = str(role or "").lower() == "alerts"
-    # (entity_type, value) -> the PRIMARY triggering rule's metadata.
-    triggers: dict[tuple[EntityType, str], dict] = {}
+    # (entity_type, value, scope_rule) -> the PRIMARY triggering rule's metadata.
+    # ``scope_rule`` is None for an entity-centric (events-role) cluster and the rule
+    # for an alerts-role cluster (item 10: one case per detection rule per entity).
+    triggers: dict[tuple[EntityType, str, str | None], dict] = {}
 
     by_rule: dict[str, list[RawEvent]] = defaultdict(list)
     for ev in events:
@@ -134,7 +136,8 @@ def correlate(
             # is still respected (handled above) — that is the operator's suppression
             # escape hatch and wins even for alerts feeds.
             eff_cfg = cfg
-            if batch_is_alerts or any(ev.index_role == "alerts" for ev in group):
+            alerts_group = batch_is_alerts or any(ev.index_role == "alerts" for ev in group)
+            if alerts_group:
                 eff_cfg = cfg.model_copy(update={"mode": CorrelationMode.EVERY, "n": 1})
             detail = _window_detail(group, eff_cfg)
             if detail is None:
@@ -152,17 +155,46 @@ def correlate(
                 "severity_min": min(sev) if sev else None,
                 "severity_max": max(sev) if sev else None,
             }
-            key = (entity_type, value)
+            # Item 10: an ALERTS detection is scoped to its rule, so two different
+            # detections on one entity (a shared VPN exit IP, a NAT gateway) are two
+            # cases instead of one merged case; repeats of the SAME detection still
+            # coalesce on one signature (#4). A RULE-grouped cluster is already per
+            # rule. Events-role clusters stay entity-centric (rule diversity is a risk
+            # input there), byte-identical to before.
+            scope_rule = rule if alerts_group and entity_type != EntityType.RULE else None
+            meta["scope_rule"] = scope_rule
+            key = (entity_type, value, scope_rule)
             # Keep the PRIMARY rule (highest observed_count) for multi-rule entities.
             if key not in triggers or detail.observed_count > triggers[key]["observed_count"]:
                 triggers[key] = meta
 
-    clusters: list[Cluster] = []
-    for (entity_type, value), meta in sorted(triggers.items(), key=lambda t: (t[0][0].value, t[0][1])):
-        members = [ev for ev in events if ev.entity_value(entity_type) == value]
+    keyed: list[tuple[tuple[str, str, str], Cluster]] = []
+    # Rule-scoped alert clusters first: their events are theirs alone, so an
+    # entity-centric cluster on the same entity never double-counts them.
+    claimed: set[int] = set()
+    for (entity_type, value, scope_rule), meta in triggers.items():
+        if scope_rule is None:
+            continue
+        members = [
+            ev for ev in events
+            if ev.entity_value(entity_type) == value and (ev.rule or "unknown") == scope_rule
+        ]
         if members:
-            clusters.append(_build_cluster(entity_type, value, members, meta))
-    return clusters
+            claimed.update(id(ev) for ev in members)
+            keyed.append(((entity_type.value, value, scope_rule),
+                          _build_cluster(entity_type, value, members, meta, scope_rule=scope_rule)))
+    for (entity_type, value, scope_rule), meta in triggers.items():
+        if scope_rule is not None:
+            continue
+        members = [
+            ev for ev in events
+            if ev.entity_value(entity_type) == value and id(ev) not in claimed
+        ]
+        if members:
+            keyed.append(((entity_type.value, value, ""), _build_cluster(entity_type, value, members, meta)))
+    # The historical order (entity type, then grouping value), rule-scoped ones by rule.
+    keyed.sort(key=lambda item: item[0])
+    return [cluster for _key, cluster in keyed]
 
 
 def _window_detail(events: list[RawEvent], cfg: CorrelationRule) -> _WindowDetail | None:
@@ -210,6 +242,8 @@ def _build_cluster(
     value: str,
     members: list[RawEvent],
     trigger_meta: dict | None,
+    *,
+    scope_rule: str | None = None,
 ) -> Cluster:
     members_sorted = sorted(members, key=lambda e: e.timestamp_millis)
     rule_values = sorted({ev.rule for ev in members if ev.rule})
@@ -234,10 +268,11 @@ def _build_cluster(
     auto_investigate_eligible = any(ev.auto_investigate_eligible for ev in members_sorted)
     feed_ids = sorted({ev.feed_id for ev in members_sorted if ev.feed_id})
     return Cluster(
-        signature=cluster_signature(entity_type, value, source_id=source_id),
+        signature=cluster_signature(entity_type, value, source_id=source_id, rule=scope_rule),
         legacy_signature=(
             cluster_signature(entity_type, value) if source_id else None
         ),
+        scope_rule=scope_rule,
         entity=Entity(type=entity_type, value=display_value),
         group_by=entity_type,
         rule_values=rule_values,

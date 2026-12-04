@@ -790,6 +790,10 @@ export interface SourceInstance {
    */
   config?: Record<string, unknown> & Partial<SourceConfigExtras>;
   configured_secrets?: string[];
+  /** Secrets that were set but are no longer held: they must be entered again (item 7). */
+  missing_secrets?: string[];
+  /** Whether a secret entered now survives a backend restart (a sealing key is configured). */
+  secrets_persisted?: boolean;
   /**
    * The operator-DECLARED ceiling of this source's NATIVE severity ladder — one number
    * that describes any ladder (0-10, 0-16, 0-1000). Every severity surface projects a raw

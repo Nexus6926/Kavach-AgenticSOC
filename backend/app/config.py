@@ -339,6 +339,17 @@ class Secrets(BaseSettings):
         base = self.auth_jwt_secret or "tlsoc-mfa-fallback-key"
         return f"mfa-obf:{base}"
 
+    def secret_store_key(self) -> str | None:
+        """The master key that seals runtime-entered source secrets at rest
+        (``stores/source_secrets.py``), or ``None`` when no stable secret is configured.
+
+        Derived from ``mfa_obfuscation_key``, else ``auth_jwt_secret``: both are
+        already mapped by the deployment's Compose file, so no new variable is needed.
+        Namespaced so it never equals the MFA or JWT key itself. There is deliberately
+        no constant fallback: without a configured secret nothing is persisted."""
+        base = self.mfa_obfuscation_key or self.auth_jwt_secret
+        return f"source-secrets-v1:{base}" if base else None
+
     def set_source_secret(self, source_id: str, field: str, value: str | None) -> None:
         """Set/clear one per-source secret field (value=None clears/revokes it)."""
         bucket = self.connector_secrets.setdefault(source_id, {})

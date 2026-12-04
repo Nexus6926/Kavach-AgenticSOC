@@ -987,7 +987,14 @@ def _source_public_row(state: AppState, source: Any) -> dict[str, Any]:
     row = source.model_dump(mode="json")
     source_id = row.get("id")
     if isinstance(source_id, str):
-        row["configured_secrets"] = sorted(state.secrets.source_secrets(source_id))
+        declared = set(row.get("configured_secrets") or [])
+        held = set(state.secrets.source_secrets(source_id))
+        row["configured_secrets"] = sorted(held)
+        # Item 7: a secret that was set but is no longer held (lost before secrets
+        # were persisted, or the persistence key changed) must be re-entered.
+        row["missing_secrets"] = sorted(declared - held)
+        # Whether a secret entered now survives a restart (a key is configured).
+        row["secrets_persisted"] = bool(state.source_secret_store.available)
     return row
 
 
@@ -1186,6 +1193,11 @@ async def delete_source(
     # Revoke now-orphaned in-memory credentials and stop a deleted background
     # receiver before returning success.
     state.secrets.connector_secrets.pop(source_id, None)
+    try:
+        # The deleted source's sealed credentials go too (item 7).
+        await state.persist_source_secrets()
+    except Exception as exc:  # noqa: BLE001 — the delete already succeeded
+        logger.warning("Persisting source secrets after a delete failed (%s)", type(exc).__name__)
     await state.reconcile_receivers()
     # A deleted source's ingest history no longer maps to any live source: drop the
     # durable Noise-Reduction ingest counters + anomaly-baseline sketches so the funnel
@@ -1245,7 +1257,11 @@ async def set_source_secrets(
         for field, value in body.items():
             state.secrets.set_source_secret(source_id, field, value)
         configured[:] = sorted(state.secrets.source_secrets(source_id).keys())
+        # Sealed at rest so the key survives a restart (item 7); in memory only when no
+        # AUTH_JWT_SECRET / MFA_OBFUSCATION_KEY is configured.
+        persisted.append(await state.persist_source_secrets())
 
+    persisted: list[bool] = []
     await audited_write(
         state, sink="control", action="source.secrets_updated",
         target={"type": "source", "id": source_id,
@@ -1267,7 +1283,13 @@ async def set_source_secrets(
     ):
         state.rebuild_log_source()
     await state.reconcile_receivers()
-    return {"ok": True, "configured_secrets": configured}
+    return {
+        "ok": True,
+        "configured_secrets": configured,
+        # False: kept in memory only (no AUTH_JWT_SECRET / MFA_OBFUSCATION_KEY), so a
+        # restart loses it.
+        "persisted": bool(persisted and persisted[-1]),
+    }
 
 
 class AnalyzeSampleRequest(BaseModel):

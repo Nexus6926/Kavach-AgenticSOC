@@ -24,7 +24,16 @@ def cluster_signature(
     entity_value: str,
     *,
     source_id: str | None = None,
+    rule: str | None = None,
 ) -> str:
+    """The idempotency key of a cluster's case (#4).
+
+    ``rule`` (item 10) scopes an ALERTS cluster to one detection rule: two different
+    detections on one entity (a shared VPN exit IP) are two cases, while repeats of
+    the same detection still coalesce. It uses its own namespace, so a rule-scoped
+    key can never equal an entity key."""
+    if rule:
+        return stable_signature("cluster-rule", source_id or "", entity_type.value, entity_value, rule)
     if source_id:
         return stable_signature("cluster", source_id, entity_type.value, entity_value)
     return stable_signature("cluster", entity_type.value, entity_value)
@@ -38,7 +47,12 @@ async def find_open_case_for_cluster(cases, cluster):
     minting a duplicate. New cases never use the legacy key.
     """
     existing = await cases.find_open_by_signature(cluster.signature)
-    if existing is not None or not getattr(cluster, "source_id", None):
+    if existing is not None:
+        return existing
+    scope_rule = getattr(cluster, "scope_rule", None)
+    if scope_rule:
+        return await _open_entity_case_with_rule(cases, cluster, scope_rule)
+    if not getattr(cluster, "source_id", None):
         return existing
     legacy = getattr(cluster, "legacy_signature", None) or cluster_signature(
         cluster.entity.type, cluster.entity.value
@@ -55,6 +69,32 @@ async def find_open_case_for_cluster(cases, cluster):
         # entity-only signature. Never let a different source claim that case.
         return None
     return legacy_case
+
+
+async def _open_entity_case_with_rule(cases, cluster, rule: str):
+    """Upgrade bridge for a rule-scoped ALERTS cluster (item 10).
+
+    Before rule scoping, alerts on one entity shared ONE entity-keyed case. A new
+    alert keeps attaching to that still-open case only when the case already carries
+    the same rule, so an ongoing detection is not split across the upgrade, while a
+    different detection on the same entity starts its own case instead of joining."""
+    source_id = getattr(cluster, "source_id", None)
+    candidates = [cluster_signature(cluster.entity.type, _entity_key(cluster), source_id=source_id)]
+    if source_id:
+        candidates.append(cluster_signature(cluster.entity.type, _entity_key(cluster)))
+    for signature in dict.fromkeys(candidates):
+        case = await cases.find_open_by_signature(signature)
+        if case is None or rule not in (getattr(case, "rule_ids", None) or []):
+            continue
+        case_source = getattr(case, "source_id", None)
+        if case_source and source_id and case_source != source_id:
+            continue  # never let a different source claim the case
+        return case
+    return None
+
+
+def _entity_key(cluster) -> str:
+    return str(cluster.entity.value)
 
 
 def cross_source_signature(

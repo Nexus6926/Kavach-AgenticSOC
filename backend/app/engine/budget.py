@@ -20,9 +20,14 @@ are not an input to any verdict/close decision.
 
 The gate is PURE in the sense that it has no side effects: it only READS
 ``usage.summary()`` and the config, and returns a decision. It NEVER raises into the
-caller on a read failure — it degrades to ``allow`` (fail-open governance: a ledger
-glitch must not stop the SOC from triaging). Demo / mock / $0 calls are filtered out
-by the gateway before this gate is even consulted.
+caller. When the ledger cannot be read it FAILS CLOSED for an enforced ceiling (item
+6): with ``on_exceed="block"`` and a ceiling set, the call is blocked (the alert goes
+to a human, exactly like an over-budget call, so triage still happens); with
+``"warn"`` it warns. A budget that is OFF or has no ceiling still allows. Before, the
+unreadable spend counted as $0, so a ledger outage silently removed the ceiling.
+Demo / mock / $0 calls are filtered out by the gateway before this gate is even
+consulted; chat's optional daily cap (``surface_spend_today``) stays fail-open, as
+chat is outside the budget by design.
 """
 
 from __future__ import annotations
@@ -136,6 +141,10 @@ class BudgetGate:
             return {"action": "allow"}
         estimate = self.estimate_cost(prompt_chars, max_tokens, model, overlay)
         spent = await self._window_spend(exclude_surfaces)
+        if spent.get("unreadable"):
+            unreadable = self._decide_unreadable(budget)
+            if unreadable is not None:
+                return unreadable
         return self._decide(budget, spent, estimate)
 
     async def surface_spend_today(self, surface: str) -> float:
@@ -178,6 +187,9 @@ class BudgetGate:
             "monthly": _window_status(spent["monthly"], monthly_cap, warn_pct),
             "excluded_surfaces": list(exclude_surfaces),
             "excluded_today": round(spent.get("excluded_daily", 0.0), 6),
+            # False: the ledger could not be read, so the figures above are not the
+            # real spend and an enforced ceiling is blocking every billable call.
+            "spend_readable": not spent.get("unreadable"),
         }
 
     # ----- internals -----
@@ -203,19 +215,22 @@ class BudgetGate:
         daily = 0.0
         monthly = 0.0
         excluded_daily = 0.0
+        unreadable = False
         day: dict[str, Any] | None = None
         try:
             day = await self._usage.summary(window_hours=_DAILY_HOURS)
             daily = float(day.get("today_cost", day.get("total_cost", 0.0)) or 0.0)
         except Exception as exc:  # noqa: BLE001
-            logger.warning("daily spend read failed (%s); assuming $0", exc)
+            unreadable = True
+            logger.warning("daily spend read failed (%s); the ceiling fails closed", exc)
         try:
             month = await self._usage.summary(window_hours=_MONTHLY_HOURS)
             monthly = float(month.get("total_cost", 0.0) or 0.0)
             if exclude_surfaces:
                 monthly = max(0.0, monthly - _surface_cost(month, exclude_surfaces))
         except Exception as exc:  # noqa: BLE001
-            logger.warning("monthly spend read failed (%s); assuming $0", exc)
+            unreadable = True
+            logger.warning("monthly spend read failed (%s); the ceiling fails closed", exc)
         if exclude_surfaces and daily > 0:
             exact = _today_surface_cost(day, exclude_surfaces)
             if exact is not None:
@@ -228,7 +243,24 @@ class BudgetGate:
                 except Exception as exc:  # noqa: BLE001
                     logger.warning("excluded spend read failed (%s); counting it", exc)
             daily = max(0.0, daily - excluded_daily)
-        return {"daily": daily, "monthly": monthly, "excluded_daily": excluded_daily}
+        return {"daily": daily, "monthly": monthly, "excluded_daily": excluded_daily,
+                "unreadable": unreadable}
+
+    @staticmethod
+    def _decide_unreadable(budget) -> dict[str, Any] | None:
+        """The decision when the ledger could not be read, or ``None`` when no
+        ceiling is set (nothing to enforce, so the normal path allows)."""
+        caps = [_f(getattr(budget, name, None)) for name in ("daily_usd", "monthly_usd")]
+        if not any(cap is not None and cap > 0 for cap in caps):
+            return None
+        reason = (
+            "AI spend could not be read from the usage ledger, so the budget ceiling "
+            "cannot be checked"
+        )
+        if str(getattr(budget, "on_exceed", "warn") or "warn") == "block":
+            return {"action": "block", "reason": reason + "; the call was not made",
+                    "window": "unknown"}
+        return {"action": "warn", "reason": reason}
 
     def _decide(self, budget, spent: dict[str, float], estimate: float) -> dict[str, Any]:
         on_exceed = str(getattr(budget, "on_exceed", "warn") or "warn")

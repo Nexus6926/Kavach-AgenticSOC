@@ -83,7 +83,8 @@ __all__ = [
 def log_message(src: dict[str, Any]) -> str:
     from ..utils import dotted_get
     for f in (
-        "message", "description", "full_log", "event.original", "log.message",
+        # kibana.alert.reason: an Elastic Security alert has no ``message`` (item 8).
+        "message", "kibana.alert.reason", "description", "full_log", "event.original", "log.message",
         "event.action", "rule.description",
     ):
         v = dotted_get(src, f)

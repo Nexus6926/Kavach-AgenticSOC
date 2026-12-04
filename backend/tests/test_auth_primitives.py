@@ -54,6 +54,26 @@ def test_password_iteration_count_embedded() -> None:
     assert verify_password("pw", stored) is True
 
 
+def test_production_password_hashing_cost_is_owasp_strength() -> None:
+    """The suite lowers the default PBKDF2 cost for speed (tests/conftest.py); this
+    pins what production really uses, read from the source rather than the patched
+    function defaults."""
+    import ast
+    import inspect
+
+    from app.auth import passwords
+
+    assert passwords._DEFAULT_ITERATIONS == 310_000
+    tree = ast.parse(inspect.getsource(passwords))
+    defaults = {
+        node.name: ast.unparse(node.args.kw_defaults[0])
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name in {"hash_password", "ahash_password"}
+    }
+    assert defaults == {"hash_password": "_DEFAULT_ITERATIONS", "ahash_password": "_DEFAULT_ITERATIONS"}
+
+
 # --------------------------------------------------------------------------- #
 # 2. JWT (HS256, stdlib)
 # --------------------------------------------------------------------------- #
