@@ -25,6 +25,10 @@ from ..base import AuthField, ConnectorManifest, EmitFn
 from ...constants import IngestMode, SourceType
 from .common import PayloadReceiver
 
+#: The mode a source gets when it never chose one. ``none`` (accept anything that can
+#: reach the port) must be an explicit operator choice, never a default.
+DEFAULT_AUTH_MODE = "bearer"
+
 
 def _ctype_hint(headers: dict[str, str]) -> str | None:
     """Derive a parser hint from the request's Content-Type header."""
@@ -92,9 +96,10 @@ class WebhookReceiver(PayloadReceiver):
             auth_fields=[
                 AuthField(
                     key="auth_mode", label="Authentication", type="select",
-                    options=["none", "bearer", "hmac"], default="none",
-                    help=("How inbound requests are authenticated. Use 'bearer' or "
-                          "'hmac' in production; 'none' only behind a trusted proxy."),
+                    options=["bearer", "hmac", "none"], default=DEFAULT_AUTH_MODE,
+                    help=("How inbound requests are authenticated. 'bearer' (the default) "
+                          "or 'hmac' refuse every request until a token or shared secret "
+                          "is set; choose 'none' only behind a trusted proxy."),
                 ),
                 AuthField(
                     key="token", label="Bearer token", type="password", secret=True,
@@ -139,8 +144,12 @@ class WebhookReceiver(PayloadReceiver):
 
         ``headers`` is case-insensitively matched. ``body`` is the exact raw bytes
         (HMAC is computed over them). Constant-time comparison is used for both
-        the bearer token and the signature to avoid timing oracles."""
-        mode = str(self.config.get("auth_mode", "none")).lower()
+        the bearer token and the signature to avoid timing oracles.
+
+        Secure by default: a source that never chose a mode is ``bearer``, so with no
+        token configured every request is refused. Accepting anything requires the
+        operator to choose ``none`` explicitly."""
+        mode = str(self.config.get("auth_mode") or DEFAULT_AUTH_MODE).strip().lower()
         if mode == "none":
             return True
         if mode == "bearer":

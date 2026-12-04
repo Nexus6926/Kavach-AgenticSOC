@@ -8,6 +8,11 @@
      :meth:`ProviderRegistry.for_indicator`;
   2. for each, returns a Redis-cached result if present, else calls the provider
      concurrently via ``asyncio.gather`` with a per-provider timeout (#8);
+  0. refuses, before any provider is chosen, a value that must never leave the
+     deployment (:func:`egress_refusal`): private/reserved IPs, single-label and
+     special-use names, the operator's ``chat_agent.internal_domains`` and, unless
+     ``chat_agent.allow_email_lookup``, e-mail addresses. Every caller (case threat
+     context, runbook lookups, chat) goes through here, so none can skip it;
   3. FAILS OPEN per provider — a timeout / error becomes
      ``ProviderResult(ok=False, error=...)``, never a raised exception, so one flaky
      provider can never break the batch or drop the alert.
@@ -24,7 +29,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, Any
 
 from ..constants import IndicatorKind
 from ..models import ProviderResult
@@ -108,6 +114,41 @@ async def _one_provider(
     return result
 
 
+def egress_refusal(
+    value: Any,
+    kind: IndicatorKind,
+    *,
+    internal_domains: Iterable[str] = (),
+    allow_email: bool = False,
+) -> str | None:
+    """Why ``value`` must not be sent to a third-party provider, or ``None``.
+
+    The same rules chat's ``lookup_indicator`` applies (``validate_indicator``): an
+    IP must be globally routable, a name must be a public multi-label DNS name outside
+    the special-use suffixes and the operator's internal domains, and an e-mail address
+    is sent only when the operator allowed it. A file hash is always allowed."""
+    # Imported lazily: the chat tools package must not become an import-time
+    # dependency of the enrichment layer (and vice versa).
+    from ..agents.chat_tools.taint import validate_indicator
+
+    check = validate_indicator(
+        value, kind, internal_domains=internal_domains, allow_email=allow_email,
+    )
+    return check.reason
+
+
+def egress_policy(prefs: Any) -> dict[str, Any]:
+    """The operator's egress settings as :func:`enrich_indicator` keyword arguments,
+    read from ``prefs.chat_agent`` (one policy for chat and every other caller).
+    Missing settings fall back to the safe defaults: no extra internal domains and no
+    e-mail lookups."""
+    chat = getattr(prefs, "chat_agent", None)
+    return {
+        "internal_domains": tuple(getattr(chat, "internal_domains", None) or ()),
+        "allow_email": bool(getattr(chat, "allow_email_lookup", False)),
+    }
+
+
 async def enrich_indicator(
     value: str,
     kind: IndicatorKind,
@@ -116,14 +157,22 @@ async def enrich_indicator(
     cache: "Cache | None" = None,
     *,
     registry: ProviderRegistry | None = None,
+    internal_domains: Iterable[str] = (),
+    allow_email: bool = False,
 ) -> list[ProviderResult]:
     """Enrich one observable against every capable, enabled provider.
 
     Returns one :class:`app.models.ProviderResult` per provider that was actually
     queried (filtered by kind + config toggle + key presence). Returns ``[]`` when
-    enrichment is disabled, the value is empty, or no provider is capable/enabled —
+    enrichment is disabled, the value is empty, the value must not leave the
+    deployment (:func:`egress_refusal`), or no provider is capable/enabled —
     callers treat an empty list as a neutral (clean) signal. NEVER raises."""
     if not value or not str(value).strip():
+        return []
+    refusal = egress_refusal(value, kind, internal_domains=internal_domains, allow_email=allow_email)
+    if refusal is not None:
+        # The value itself is deliberately not logged: it is internal naming or PII.
+        logger.info("enrichment refused a %s indicator: %s", kind.value, refusal)
         return []
     reg = registry or get_provider_registry()
     try:

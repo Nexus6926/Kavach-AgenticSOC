@@ -310,6 +310,27 @@ def test_webhook_auth_none(prefs):
     assert len(events) == 1
 
 
+@pytest.mark.parametrize("config", [{}, {"auth_mode": ""}, {"auth_mode": None}, {"auth_mode": "Bearer"},
+                                    {"auth_mode": "nonsense"}])
+def test_webhook_without_an_explicit_open_mode_refuses_unauthenticated_requests(prefs, config):
+    """Secure by default: no mode, a blank mode or an unknown mode never accepts an
+    unauthenticated request; only an explicit ``none`` does."""
+    wh = WebhookReceiver(config=config)
+    with pytest.raises(PermissionError):
+        wh.handle_request(_json_body(), {}, prefs)
+    with pytest.raises(PermissionError):
+        wh.handle_request(_json_body(), {"Authorization": "Bearer guess"}, prefs)
+
+
+def test_push_receiver_manifests_default_to_bearer():
+    for receiver in (WebhookReceiver, HECReceiver):
+        field = next(f for f in receiver.manifest().auth_fields if f.key == "auth_mode")
+        assert field.default == "bearer", receiver.__name__
+        assert field.options[0] == "bearer"
+    # The default mode with its token set accepts exactly that token.
+    assert HECReceiver(config={"token": "t"}).verify_auth({"Authorization": "Splunk t"}, b"{}")
+
+
 def test_webhook_ndjson_body(prefs):
     wh = WebhookReceiver(config={"auth_mode": "none"})
     nd = (

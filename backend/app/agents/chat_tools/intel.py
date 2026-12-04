@@ -118,14 +118,15 @@ def bind_enrichment(*, prefs: Any, secrets: Any, cache: Any = None, registry: An
     ``await enrich(value, kind) -> list[ProviderResult]`` through the cached
     multi-provider dispatcher (``enrichment.dispatch.enrich_indicator``, #8), with
     the execution prefs' enrichment config. The route passes ``None`` in Demo Mode."""
-    from ...enrichment.dispatch import enrich_indicator
+    from ...enrichment.dispatch import egress_policy, enrich_indicator
 
     cfg = getattr(prefs, "enrichment", None)
+    policy = egress_policy(prefs)
 
     async def _enrich(value: str, kind: IndicatorKind) -> list[Any]:
         if cfg is not None and not getattr(cfg, "enabled", True):
             return []
-        return await enrich_indicator(value, kind, cfg, secrets, cache, registry=registry)
+        return await enrich_indicator(value, kind, cfg, secrets, cache, registry=registry, **policy)
 
     return _enrich
 

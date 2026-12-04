@@ -326,7 +326,7 @@ def test_three_scales_merge_level_by_level(box) -> None:
 
 def test_a_push_ring_alone_is_unsupported_and_said_so(box) -> None:
     client = _client(box)
-    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook"}).status_code == 200
+    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
     now = datetime.now(UTC).isoformat()
     alerts = [{"src_ip": "5.5.5.5", "user": "eve", "severity": "high", "@timestamp": now,
                "signature": RULE if i < 3 else "port_scan", "id": f"evt-{i}"} for i in range(5)]
@@ -351,7 +351,7 @@ def test_an_exact_source_beside_a_ring_is_ok_but_at_least(box) -> None:
     client = _client(box)
     _seed_logs(box, INDEX_ECS, [_doc(severity=80, ip="1.1.1.1") for _ in range(2)])
     _add_source(client, "ecs", INDEX_ECS)
-    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook"}).status_code == 200
+    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
     now = datetime.now(UTC).isoformat()
     assert client.post("/api/ingest/wh", json=[
         {"src_ip": "1.1.1.1", "severity": "high", "@timestamp": now, "signature": RULE, "id": "e1"},

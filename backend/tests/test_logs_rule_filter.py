@@ -723,7 +723,7 @@ def test_an_unfiltered_request_is_answered_as_before(client) -> None:
 # 5. GET /api/logs, push rings and Demo adapters
 # --------------------------------------------------------------------------- #
 def test_a_push_ring_is_filtered_by_the_route_and_never_exact(client) -> None:
-    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook"}).status_code == 200
+    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
     now = datetime.now(UTC).isoformat()
     alerts = [{"src_ip": "5.5.5.5", "user": "eve", "severity": "high", "@timestamp": now,
                "signature": "ssh_bruteforce" if i < 3 else "port_scan", "id": f"evt-{i}"}
@@ -752,7 +752,7 @@ def test_a_filtered_push_ring_keeps_to_the_window_the_page_names(client) -> None
     from app.api.routes_rule_summary import router as summary_router
 
     client.app.include_router(summary_router)
-    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook"}).status_code == 200
+    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
     now = datetime.now(UTC)
 
     def alert(i: int, *, days_ago: float, signature: str = "ssh_bruteforce") -> dict[str, Any]:
@@ -1369,7 +1369,7 @@ def test_a_push_ring_is_read_on_the_canonical_score_not_its_declared_ceiling(cli
     from app.api.routes_rule_summary import router as summary_router
 
     client.app.include_router(summary_router)
-    r = client.post("/api/sources", json={"id": "wh", "source_type": "webhook", "severity_scale_max": 16})
+    r = client.post("/api/sources", json={"id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}, "severity_scale_max": 16})
     assert r.status_code == 200, r.text
     now = datetime.now(UTC).isoformat()
     assert client.post("/api/ingest/wh", json=[

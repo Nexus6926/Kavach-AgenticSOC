@@ -2425,7 +2425,7 @@ _INDICATOR_KINDS = {
 
 
 async def _enrich_lookup(state: Any, binding: lookups.LookupBinding, base: dict[str, Any]) -> LookupResult:
-    from ..enrichment.dispatch import enrich_indicator
+    from ..enrichment.dispatch import egress_policy, egress_refusal, enrich_indicator
 
     indicator = binding.indicator
     if indicator is None or indicator.kind not in _INDICATOR_KINDS:
@@ -2439,9 +2439,15 @@ async def _enrich_lookup(state: Any, binding: lookups.LookupBinding, base: dict[
     cfg = getattr(prefs, "enrichment", None)
     if cfg is not None and not getattr(cfg, "enabled", True):
         return LookupResult(**base, status="not_applicable", reason="Enrichment is turned off in Settings.")
+    kind = _INDICATOR_KINDS[indicator.kind]
+    policy = egress_policy(prefs)
+    refusal = egress_refusal(indicator.value, kind, **policy)
+    if refusal is not None:
+        # Say why nothing was looked up, rather than reading as "no provider answered".
+        return LookupResult(**base, status="not_applicable", reason=f"Not sent to enrichment providers: {refusal}.")
     results = await enrich_indicator(
-        indicator.value, _INDICATOR_KINDS[indicator.kind], cfg, state.secrets, getattr(state, "cache", None),
-        registry=getattr(state, "enrichment_registry", None),
+        indicator.value, kind, cfg, state.secrets, getattr(state, "cache", None),
+        registry=getattr(state, "enrichment_registry", None), **policy,
     )
     answered = [r for r in results if getattr(r, "ok", False)]
     if not results:

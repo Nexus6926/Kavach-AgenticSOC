@@ -534,7 +534,7 @@ async def test_dispatch_domain_uses_keyless_providers(monkeypatch) -> None:
 
     monkeypatch.setattr(abusech, "http_json", ok_json)
     monkeypatch.setattr(rdap, "http_json", ok_json)
-    out = await enrich_indicator("bad.example", IndicatorKind.DOMAIN, EnrichmentConfig(),
+    out = await enrich_indicator("bad-domain.net", IndicatorKind.DOMAIN, EnrichmentConfig(),
                                  _secrets(), cache=None)
     by = {r.provider: r for r in out}
     assert "urlhaus" in by and by["urlhaus"].score == 90

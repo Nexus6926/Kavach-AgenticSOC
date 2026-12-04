@@ -113,6 +113,7 @@ const ACRONYMS: Readonly<Record<string, string>> = {
   mttr: 'MTTR',
   ocsf: 'OCSF',
   oidc: 'OIDC',
+  pii: 'PII',
   rag: 'RAG',
   rbac: 'RBAC',
   sla: 'SLA',

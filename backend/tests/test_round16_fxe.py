@@ -50,7 +50,7 @@ def _leef(ip: str, user: str) -> str:
 
 def _push_source(client, source_id: str, **config: Any) -> None:
     made = client.post("/api/sources", json={
-        "id": source_id, "source_type": "webhook", "config": {"format_hint": "leef", **config},
+        "id": source_id, "source_type": "webhook", "config": {"auth_mode": "none", "format_hint": "leef", **config},
     })
     assert made.status_code == 200, made.text
 

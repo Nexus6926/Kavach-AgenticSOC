@@ -13,6 +13,14 @@ fails open on). A test that genuinely needs the network can opt out with
 
 from __future__ import annotations
 
+import os
+
+# Tests sign in as the seeded demo admin and go straight on to call routes. Production
+# forces that account to change its public password first (secure default, pinned by
+# tests/test_seeded_admin_password_change.py); the suite opts out once, here, before
+# any Secrets is built.
+os.environ.setdefault("AUTH_SEED_ADMIN_MUST_CHANGE", "false")
+
 import socket
 
 import pytest

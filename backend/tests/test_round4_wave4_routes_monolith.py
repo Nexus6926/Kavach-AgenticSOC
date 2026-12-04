@@ -308,7 +308,7 @@ def test_unified_logs_reports_per_source_mode_and_bound(client):
         "id": "elk-a", "source_type": "elasticsearch", "is_primary": True,
         "config": {"data_view_pattern": INDEX_A}}).status_code == 200
     assert client.post("/api/sources", json={
-        "id": "wh", "source_type": "webhook"}).status_code == 200
+        "id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
 
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc).isoformat()
@@ -382,7 +382,7 @@ def test_unified_logs_includes_push_source(client):
         "id": "elk-a", "source_type": "elasticsearch", "is_primary": True,
         "config": {"data_view_pattern": INDEX_A}}).status_code == 200
     assert client.post("/api/sources", json={
-        "id": "wh", "source_type": "webhook"}).status_code == 200
+        "id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
 
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc).isoformat()
@@ -429,7 +429,7 @@ def test_sources_health_shape(client):
         "id": "elk-a", "source_type": "elasticsearch", "is_primary": True,
         "config": {"data_view_pattern": INDEX_A}}).status_code == 200
     assert client.post("/api/sources", json={
-        "id": "wh", "source_type": "webhook"}).status_code == 200
+        "id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
 
     r = client.get("/api/sources/health")
     assert r.status_code == 200, r.text

@@ -35,6 +35,7 @@ from ..config import Preferences, Secrets
 from ..constants import IndicatorKind
 from ..enrichment import enrich_indicator as _dispatch_enrich
 from ..enrichment.aggregate import fuse
+from ..enrichment.dispatch import egress_policy
 from ..models import EnrichmentResult, ProviderResult
 from .base import Tool, ToolResult
 
@@ -149,7 +150,8 @@ class EnrichTool(Tool):
         #    does not double-cache; the legacy result-level cache below is authoritative
         #    for enrich_ip's exact prior behaviour (test_second_call_is_cached).
         provider_results = await _dispatch_enrich(
-            ip, IndicatorKind.IP, cfg, self._secrets, cache=None
+            ip, IndicatorKind.IP, cfg, self._secrets, cache=None,
+            **egress_policy(self._prefs),
         )
         result = self._to_enrichment_result(ip, provider_results, cfg)
         _fill(detail, provider_results, DETAIL_CHECKED)
@@ -203,7 +205,8 @@ class EnrichTool(Tool):
 
         Uses the shared Redis cache (the per-provider v2 cache). Never raises."""
         return await _dispatch_enrich(
-            value, kind, self._prefs.enrichment, self._secrets, cache=self._cache
+            value, kind, self._prefs.enrichment, self._secrets, cache=self._cache,
+            **egress_policy(self._prefs),
         )
 
     # ----- legacy-shape assembly (max(score), sources dict, country) -----
