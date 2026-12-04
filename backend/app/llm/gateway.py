@@ -17,10 +17,12 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import ipaddress
 import logging
 import time
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable
+from urllib.parse import urlsplit
 
 from ..build_identity import current_record_provenance
 from ..config import ModelConfig, Provider, Secrets
@@ -52,8 +54,30 @@ from .providers import (
     provider_streams_text,
     reset_attempt_count,
 )
+from ..privacy.masking import Masker, MaskingPolicy, UnmaskingStream
 
 logger = logging.getLogger("tlsoc.gateway")
+
+_LOCAL_HOST_SUFFIXES = ("localhost", "local", "internal", "lan", "home.arpa", "localdomain")
+
+
+def _is_local_endpoint(base_url: str) -> bool:
+    """True when ``base_url`` points at this deployment's own network: a loopback,
+    private, link-local or CGNAT address, a single-label name (a Compose service such
+    as ``ollama``) or a special-use name. A public name or address is a third party."""
+    try:
+        host = (urlsplit(base_url if "://" in base_url else f"http://{base_url}").hostname or "").lower()
+    except ValueError:
+        return False
+    if not host:
+        return False
+    try:
+        return not ipaddress.ip_address(host).is_global
+    except ValueError:
+        pass
+    if "." not in host:
+        return True
+    return any(host == s or host.endswith("." + s) for s in _LOCAL_HOST_SUFFIXES)
 
 #: ``UsageDoc.usage_estimated`` is an additive ledger column that may not exist yet in
 #: the model layer; the gateway writes it only when the contract carries it, so the
@@ -526,10 +550,14 @@ class LLMGateway:
         discounted_policy: Callable[[], Any] | None = None,
         provider_health: Any = None,
         resilience_policy: Callable[[], Any] | None = None,
+        privacy_policy: Callable[[], Any] | None = None,
     ) -> None:
         self._secrets = secrets
         self._usage = usage_store
         self._providers: dict[str, BaseProvider] = dict(provider_overrides or {})
+        # Providers injected by tests / the demo stack. They are in-process stand-ins,
+        # never a third party, so the "external" masking mode leaves them alone.
+        self._injected_providers = frozenset(self._providers)
         self._mock_fallback = MockProvider()
         # Demo Mode (Wave 5): when set, EVERY usage row is tagged pricing_source='zero'
         # (it is a $0 mock run) but carries a small PLAUSIBLE synthetic cost so the cost
@@ -566,6 +594,43 @@ class LLMGateway:
         # ADVISORY (``enforce`` off) — so an unwired deployment observes and reports but
         # refuses nothing, which is exactly the shipped posture.
         self._resilience_policy = resilience_policy
+        # Live getters for ``Preferences.privacy`` (PII masking, P0) and the operator's
+        # internal domains. Absent (every historical/test constructor) = no masking.
+        self._privacy_policy = privacy_policy
+
+    # ------------------------------------------------------------------ #
+    # PII masking (app/privacy/masking.py). Decided per call, fail-closed: when the
+    # policy says mask, a masking error stops the call rather than sending raw data.
+    # ------------------------------------------------------------------ #
+    def _masker_for(self, model_cfg: ModelConfig) -> Masker | None:
+        if self._privacy_policy is None:
+            return None
+        policy = self._privacy_policy()
+        privacy = getattr(policy, "privacy", policy)
+        mode = str(getattr(privacy, "mask_pii", "off") or "off")
+        if mode == "off":
+            return None
+        if mode == "external" and not self._is_external(model_cfg):
+            return None
+        chat = getattr(policy, "chat_agent", None)
+        return Masker(MaskingPolicy(
+            mask_public_ips=bool(getattr(privacy, "mask_public_ips", False)),
+            internal_domains=tuple(getattr(chat, "internal_domains", None) or ()),
+        ))
+
+    def _is_external(self, model_cfg: ModelConfig) -> bool:
+        """Whether a call on ``model_cfg`` leaves the deployment for a third party.
+
+        In-process stand-ins (the mock, Demo Mode, test injections) are not; neither is
+        a self-hosted endpoint on a loopback, private or special-use address. Anything
+        else, every cloud provider included, is."""
+        name = str(model_cfg.provider)
+        if self._demo or name == "mock" or name in self._injected_providers:
+            return False
+        base_url = (model_cfg.base_url or "").strip() or (base_url_for(model_cfg.model) or "")
+        if not base_url:
+            return True
+        return not _is_local_endpoint(base_url)
 
     # ------------------------------------------------------------------ #
     # Provider-health bookkeeping. Fail-open by construction: observability
@@ -886,6 +951,23 @@ class LLMGateway:
         service_tier, fallback_to_standard = self._alert_processing_preference(
             model_cfg, surface
         )
+        # PII masking (P0): the provider sees typed tokens, everything after this call
+        # sees real values. Fail closed: if the policy says mask and masking breaks,
+        # nothing is sent (the caller routes the GatewayError to a human, #3).
+        masker: Masker | None = None
+        unmasking: UnmaskingStream | None = None
+        try:
+            masker = self._masker_for(model_cfg)
+            if masker is not None:
+                messages = masker.mask_messages(messages)
+        except Exception as exc:  # noqa: BLE001
+            logger.error("PII masking failed (role=%s); the call was not sent", role_str)
+            error = GatewayError("PII masking failed; the prompt was not sent")
+            error.failure_class = FAILURE_UNAVAILABLE
+            raise error from exc
+        if masker is not None and on_text is not None:
+            unmasking = UnmaskingStream(masker, on_text)
+            on_text = unmasking
         started = time.perf_counter()
         reset_attempt_count()
         # Armed only for a streamed call; a blocking call keeps the historical path.
@@ -909,6 +991,18 @@ class LLMGateway:
                 result = await self._complete_streamed(
                     provider, role_str, messages, model_cfg, sink
                 )
+                if unmasking is not None:
+                    # Release any text held back in case it was the start of a token.
+                    # Its characters were counted when they arrived; like the sink, a
+                    # consumer failure here never fails the model call.
+                    try:
+                        await unmasking.flush()
+                    except Exception:  # noqa: BLE001
+                        logger.warning("on_text callback failed while flushing unmasked text",
+                                       exc_info=True)
+            if masker is not None:
+                result.text = masker.unmask(result.text or "")
+                result.pii_masked = masker.counts
         except asyncio.CancelledError:
             # The CALLER stopped waiting (its slice of the case time budget, the
             # pipeline's hard timeout, a chat step timeout or a factory reset) for a

@@ -301,6 +301,9 @@ async def _build_run(state: Any, job: Any, params: ReplayExperimentParams):
         budget_gate=ReplayBudgetGate(getattr(state, "budget_gate", None), limiter),
         custom_models=getattr(state, "custom_models", None),
         discounted_policy=lambda: state.prefs.batch,
+        # A replay sends captured real logs to a real provider: the same PII masking
+        # as production applies (P0).
+        privacy_policy=lambda: state.prefs,
         # Deliberately NO provider_health: an experiment's provider failures must not
         # trip the live deployment's advisory circuit breaker and change how real
         # alerts are routed.

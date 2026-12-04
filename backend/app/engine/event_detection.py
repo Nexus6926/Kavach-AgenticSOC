@@ -58,6 +58,7 @@ from typing import Any
 
 from ..agents.prompts import fence
 from ..agents.standup import fence_block
+from ..privacy.masking import Masker, MaskingPolicy
 from ..config import DEFAULT_COMPLETION_MODEL, Preferences
 from ..constants import DetectionSource, EntityType
 from ..engine.baseline import BaselineEngine, bucket_for
@@ -439,6 +440,18 @@ def target_for_funnel(prefs: Preferences) -> tuple[str, str]:
     return provider, model
 
 
+def _batch_masking_policy(prefs: Preferences | None) -> MaskingPolicy | None:
+    """The masking policy for Batch requests, or ``None`` when masking is off."""
+    privacy = getattr(prefs, "privacy", None)
+    if prefs is None or str(getattr(privacy, "mask_pii", "external")) == "off":
+        return None
+    chat = getattr(prefs, "chat_agent", None)
+    return MaskingPolicy(
+        mask_public_ips=bool(getattr(privacy, "mask_public_ips", False)),
+        internal_domains=tuple(getattr(chat, "internal_domains", None) or ()),
+    )
+
+
 def build_batch(
     candidates: list[CandidateAlert],
     prefs: Preferences | None = None,
@@ -456,6 +469,7 @@ def build_batch(
     entity value is additionally fenced via :func:`app.agents.prompts.fence` — so a
     poisoned event field can never smuggle instructions into the batch prompt (#9)."""
     requests: list[dict[str, Any]] = []
+    masking = _batch_masking_policy(prefs)
     for c in candidates:
         # #9: the aggregate is code-built but its leaves (entity value, rule/host names)
         # are attacker-influenceable — fence the WHOLE structure (leaves scrubbed of
@@ -472,6 +486,11 @@ def build_batch(
             f"Aggregated bucket summary (UNTRUSTED aggregate DATA):\n{fenced}\n"
             "Return your JSON decision now."
         )
+        # PII masking (P0): a Batch request always goes to a cloud provider, so it is
+        # masked under both the "external" and "always" modes. One-way is enough: only
+        # the confirmation and its confidence are read back (``map_batch_results``).
+        if masking is not None:
+            user_content = Masker(masking).mask_texts([user_content])[0]
         requests.append({
             "custom_id": c.custom_id,
             "params": {

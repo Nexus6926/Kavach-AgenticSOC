@@ -542,7 +542,7 @@ def _enrich_tool(monkeypatch, results_for, calls: list[str]):  # noqa: ANN001
     from app.config import Preferences
     from app.tools import enrich as enrich_mod
 
-    async def _dispatch(value, kind, cfg, secrets, cache=None):  # noqa: ANN001
+    async def _dispatch(value, kind, cfg, secrets, cache=None, **_policy):  # noqa: ANN001
         calls.append(value)
         return results_for(value, kind)
 

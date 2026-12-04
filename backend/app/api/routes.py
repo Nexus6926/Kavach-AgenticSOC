@@ -4507,6 +4507,12 @@ async def auth_change_password(
     new_pw = (body.new_password or "").strip()
     if len(new_pw) < 8:
         raise HTTPException(status_code=400, detail="new password must be at least 8 characters")
+    # The seeded demo password is published, so it can never be the "new" one: a
+    # forced change that kept it would change nothing.
+    if new_pw == (state.secrets.auth_seed_admin_password or ""):
+        raise HTTPException(
+            status_code=400, detail="new password must not be the published default password",
+        )
     # Re-authenticate with the current password (constant-time, no oracle), off the
     # event loop (Round 16, B18).
     if not await auth.acheck_password(principal.username, body.current_password):

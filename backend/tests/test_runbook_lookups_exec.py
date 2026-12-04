@@ -112,14 +112,14 @@ class WriteSpy:
 
 @pytest.mark.asyncio
 async def test_every_lookup_tool_writes_nothing(app_state: AppState, monkeypatch, no_events) -> None:
-    case = _case("case-ro")
+    case = _case("case-ro", ip="8.8.4.4")  # enrichment only sends globally routable IPs
     await app_state.cases.save(case)
     other = _case("case-other")
     await app_state.cases.save(other)
     reader = Reads([_row("2026-10-28T09:00:00Z")])
     _targets(app_state, monkeypatch, reader)
 
-    async def fake_enrich(value, kind, cfg, secrets, cache=None, *, registry=None):
+    async def fake_enrich(value, kind, cfg, secrets, cache=None, *, registry=None, **_policy):
         return [ProviderResult(provider="p1", score=70, malicious=True, tags=["botnet"])]
 
     monkeypatch.setattr("app.enrichment.dispatch.enrich_indicator", fake_enrich)
@@ -148,7 +148,7 @@ async def test_every_lookup_tool_writes_nothing(app_state: AppState, monkeypatch
         assert result.status in {"ok", "empty", "partial"}, (template.tool, result.reason)
     assert spy.calls == []
     # The browse reader only ever got a bounded, structured query (never text).
-    assert reader.queries and all(q.ip == "203.0.113.7" for q in reader.queries)
+    assert reader.queries and all(q.ip == "8.8.4.4" for q in reader.queries)
     assert all(q.size == R.LOG_SAMPLE_ROWS for q in reader.queries)
 
 
@@ -252,17 +252,36 @@ async def test_log_search_rows_are_newest_first_and_bounded(app_state, monkeypat
 async def test_enrich_uses_the_cached_dispatch(app_state, monkeypatch, no_events) -> None:
     seen: dict[str, Any] = {}
 
-    async def fake_enrich(value, kind, cfg, secrets, cache=None, *, registry=None):
+    async def fake_enrich(value, kind, cfg, secrets, cache=None, *, registry=None, **_policy):
         seen.update(value=value, kind=kind, cache=cache)
         return [ProviderResult(provider="p1", score=70, malicious=True, tags=["botnet"]),
                 ProviderResult(provider="p2", ok=False, error="timeout")]
 
     monkeypatch.setattr("app.enrichment.dispatch.enrich_indicator", fake_enrich)
-    result = await R.execute_lookup(app_state, _case(), _template("enrich", indicator="{{entity.ip}}"),
+    result = await R.execute_lookup(app_state, _case(ip="8.8.4.4"), _template("enrich", indicator="{{entity.ip}}"),
                                     ran_by="asha")
-    assert seen["value"] == "203.0.113.7" and seen["cache"] is getattr(app_state, "cache", None)
+    assert seen["value"] == "8.8.4.4" and seen["cache"] is getattr(app_state, "cache", None)
     facts = {f["label"]: f["value"] for f in result.facts}
     assert facts["Providers answered"] == "1 of 2" and facts["Highest score"] == "70"
+
+
+@pytest.mark.asyncio
+async def test_enrich_never_sends_an_internal_value_and_says_why(app_state, monkeypatch, no_events) -> None:
+    """A runbook enrichment lookup on a private IP is not sent to any provider and the
+    result says so, rather than reading as "no provider answered"."""
+    calls: list[str] = []
+
+    async def fake_enrich(value, kind, cfg, secrets, cache=None, *, registry=None, **_policy):
+        calls.append(value)
+        return [ProviderResult(provider="p1", score=70)]
+
+    monkeypatch.setattr("app.enrichment.dispatch.enrich_indicator", fake_enrich)
+    result = await R.execute_lookup(app_state, _case(ip="10.2.10.12"),
+                                    _template("enrich", indicator="{{entity.ip}}"), ran_by="asha")
+    assert calls == []
+    assert result.status == "not_applicable"
+    assert result.reason.startswith("Not sent to enrichment providers:")
+    assert "10.2.10.12" not in result.reason
 
 
 @pytest.mark.asyncio

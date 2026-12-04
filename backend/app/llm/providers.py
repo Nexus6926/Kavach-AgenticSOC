@@ -406,6 +406,9 @@ class CompletionResult:
     # a caller can report per-step usage without re-deriving either.
     pricing_source: str = ""
     latency_ms: int = 0
+    # PII masking (P0): how many distinct values of each kind the gateway replaced
+    # with tokens for this call (counts only, never the values). Empty when unmasked.
+    pii_masked: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass

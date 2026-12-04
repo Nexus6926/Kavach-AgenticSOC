@@ -84,7 +84,7 @@ async def test_pipeline_does_not_return_an_unpersisted_fail_to_human_case(
 def test_http_ingest_returns_503_when_processing_fails(client, monkeypatch):
     created = client.post(
         "/api/sources",
-        json={"id": "retry-webhook", "source_type": "webhook", "config": {}},
+        json={"id": "retry-webhook", "source_type": "webhook", "config": {"auth_mode": "none"}},
     )
     assert created.status_code == 200
 

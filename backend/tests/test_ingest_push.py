@@ -49,9 +49,26 @@ def _alerts(ip: str, n: int) -> list[dict]:
 
 
 def _add_webhook(client, source_id: str, config: dict | None = None):
-    body = {"id": source_id, "source_type": "webhook", "config": config or {}}
+    # These tests exercise ingestion, so the receiver is opened explicitly: a source
+    # that never chose an auth mode refuses unauthenticated requests by default.
+    body = {"id": source_id, "source_type": "webhook", "config": {"auth_mode": "none", **(config or {})}}
     r = client.post("/api/sources", json=body)
     assert r.status_code == 200, r.text
+
+
+def test_a_webhook_that_never_chose_an_auth_mode_refuses_unauthenticated_pushes(client):
+    r = client.post("/api/sources", json={"id": "wh-default", "source_type": "webhook", "config": {}})
+    assert r.status_code == 200, r.text
+    payload = _alerts("9.9.9.9", 2)
+    # No mode chosen and no token set: secure default, nothing is accepted.
+    assert client.post("/api/ingest/wh-default", json=payload).status_code == 401
+    assert client.post(
+        "/api/ingest/wh-default", json=payload, headers={"Authorization": "Bearer anything"}
+    ).status_code == 401
+    # Once a token is set, the default bearer mode accepts exactly that token.
+    assert client.post("/api/sources/wh-default/secrets", json={"token": "t0ken"}).status_code == 200
+    ok = client.post("/api/ingest/wh-default", json=payload, headers={"Authorization": "Bearer t0ken"})
+    assert ok.status_code == 200 and ok.json()["received"] == 2
 
 
 def test_webhook_ingest_creates_case(client):

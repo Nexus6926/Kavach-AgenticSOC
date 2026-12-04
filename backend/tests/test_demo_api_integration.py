@@ -542,7 +542,7 @@ def test_demo_case_lifecycle_keeps_notifications_and_rag_isolated(client, monkey
 def test_real_http_ingest_survives_demo_teardown(client) -> None:
     created = client.post(
         "/api/sources",
-        json={"id": "real-ingest", "source_type": "webhook", "config": {}},
+        json={"id": "real-ingest", "source_type": "webhook", "config": {"auth_mode": "none"}},
     )
     assert created.status_code == 200, created.text
     _enable_seeded(client)

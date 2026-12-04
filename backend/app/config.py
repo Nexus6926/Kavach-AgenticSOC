@@ -230,13 +230,17 @@ class Secrets(BaseSettings):
     auth_users: dict[str, str] = Field(default_factory=dict)  # username -> pbkdf2 hash
     auth_cookie_secure: bool = False          # set True behind TLS (prod) so the cookie is HTTPS-only
     # When auth is ENABLED and the user store is EMPTY, seed a demo super_admin
-    # (``Admin`` / ``Admin@123``) so the deployment is immediately usable. The demo
-    # wants these creds to work directly, so must_change_password is False. Set this
-    # False to require the OOBE first-admin flow instead. The env single-admin
+    # (``Admin`` / ``Admin@123``) so the deployment is immediately usable. Its password
+    # is public, so the account must change it at first sign-in
+    # (``auth_seed_admin_must_change``, on by default; the server refuses every other
+    # route until it is changed). Only the one-command local demo (scripts/run-demo.sh)
+    # and the offline test suite turn that off. Set ``auth_seed_admin`` False to
+    # require the OOBE first-admin flow instead. The env single-admin
     # (auth_admin_username/password) remains a separate fallback credential.
     auth_seed_admin: bool = True
     auth_seed_admin_username: str = "Admin"
     auth_seed_admin_password: str = "Admin@123"
+    auth_seed_admin_must_change: bool = True
 
     # --- Security middleware toggles (all independent of auth) ---
     # security headers ON by default (harmless, only affect backend-served
@@ -2230,6 +2234,37 @@ class RealtimeConfig(BaseModel):
 
     enabled: bool = True
     heartbeat_seconds: int = Field(default=15, ge=1)
+
+
+class PrivacyConfig(BaseModel):
+    """PII masking for every prompt the LLM gateway sends (``app/privacy/masking.py``).
+
+    ``mask_pii`` chooses where masking applies:
+
+    * ``external`` (default): calls to a cloud provider. A self-hosted endpoint on a
+      loopback/private address, the mock provider and Demo Mode see real values.
+    * ``always``: every call, self-hosted included.
+    * ``off``: no masking.
+
+    Masked: e-mail addresses, non-public IPs, MAC addresses, internal host names
+    (special-use suffixes plus ``chat_agent.internal_domains``) and user/host field
+    values. Public IPs and domains (attacker infrastructure) stay visible unless
+    ``mask_public_ips``. The model's answer is unmasked before anything reads it, so
+    cases, tool calls and the Console always show real values. Never changes
+    ``decide()`` (#3) or the cost ledger (#6)."""
+
+    mask_pii: Literal["external", "always", "off"] = Field(
+        default="external",
+        description=(
+            "Replace user names, e-mail addresses, internal IPs and host names with tokens "
+            "before a prompt is sent: 'external' for cloud providers only, 'always' for "
+            "self-hosted models too, 'off' to send real values."
+        ),
+    )
+    mask_public_ips: bool = Field(
+        default=False,
+        description="Also mask public IP addresses (attacker addresses then reach the model as tokens).",
+    )
 
 
 class ResilienceConfig(BaseModel):
@@ -4537,6 +4572,8 @@ class Preferences(BaseModel):
     # NOTHING. It gates whether a call is ATTEMPTED, never what a case decides (#3),
     # and it writes no ledger row of its own (#6).
     resilience: ResilienceConfig = Field(default_factory=ResilienceConfig)
+    # PII masking of every model prompt (P0): on for cloud providers by default.
+    privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
     # Public upstream metadata only. The corresponding service is hard-pinned to
     # api.github.com, cached, bounded, and read-only; this configuration can never
     # deploy or activate code.

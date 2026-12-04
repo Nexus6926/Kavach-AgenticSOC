@@ -1431,6 +1431,9 @@ class AppState:
             # byte-identical to those mirrored defaults and leaves ``enforce`` off, so
             # wiring it changes nothing for a deployment that never edits it (#5).
             resilience_policy=lambda: self.prefs.resilience,
+            # PII masking (P0), read per call: ``prefs.privacy`` and the operator's
+            # ``chat_agent.internal_domains``.
+            privacy_policy=lambda: self.prefs,
         )
         # Auth service (Wave 2). Disabled unless secrets.auth_enabled — the no-auth
         # "old version" is the default. Building it is cheap and re-runs on rewire.
@@ -2976,7 +2979,9 @@ class AppState:
                     password_hash=await ahash_password(self.secrets.auth_seed_admin_password),
                     role=UserRole.SUPER_ADMIN.value,
                     active=True,
-                    must_change_password=False,
+                    # The seeded password is public: the account must replace it at
+                    # first sign-in unless the operator explicitly turned that off.
+                    must_change_password=bool(self.secrets.auth_seed_admin_must_change),
                 )
                 if created is not None:
                     self._seeded_default_admin = True

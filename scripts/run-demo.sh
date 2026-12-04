@@ -140,6 +140,10 @@ export AUTH_JWT_SECRET="${DEMO_JWT_SECRET}"
 export AUTH_COOKIE_SECURE="${TLSOC_AUTH_COOKIE_SECURE:-${AUTH_COOKIE_SECURE:-false}}"
 export SECURITY_HEADERS_ENABLED="${TLSOC_SECURITY_HEADERS_ENABLED:-${SECURITY_HEADERS_ENABLED:-true}}"
 
+# The one-command local demo signs in as the seeded admin directly. Every other
+# deployment forces that account to replace its public password first.
+export AUTH_SEED_ADMIN_MUST_CHANGE="${AUTH_SEED_ADMIN_MUST_CHANGE:-false}"
+
 ADMIN_USER="${AUTH_SEED_ADMIN_USERNAME:-Admin}"
 ADMIN_PASS="${AUTH_SEED_ADMIN_PASSWORD:-Admin@123}"
 

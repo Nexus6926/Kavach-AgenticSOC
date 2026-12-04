@@ -211,7 +211,7 @@ def test_route_source_logs_unknown_404(client):
 
 def test_route_source_logs_push_buffer(client):
     # A webhook (push) source returns the live-tail buffer; empty before ingest.
-    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook"}).status_code == 200
+    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
     r = client.get("/api/sources/wh/logs")
     assert r.status_code == 200
     data = r.json()
@@ -247,7 +247,7 @@ def test_route_sources_listing_advertises_can_browse(client):
         "id": "elk", "source_type": "elasticsearch", "is_primary": True,
         "config": {"data_view_pattern": INDEX}}).status_code == 200
     assert client.post("/api/sources", json={
-        "id": "wh", "source_type": "webhook"}).status_code == 200
+        "id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
 
     rows = client.get("/api/sources").json()["sources"]
     assert {r["id"] for r in rows} == {"elk", "wh"}
@@ -272,7 +272,7 @@ def test_route_sources_can_browse_tracks_the_manifest_capability(client, monkeyp
         "id": "elk", "source_type": "elasticsearch", "is_primary": True,
         "config": {"data_view_pattern": INDEX}}).status_code == 200
     assert client.post("/api/sources", json={
-        "id": "wh", "source_type": "webhook"}).status_code == 200
+        "id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
 
     reg = get_registry()
     real_manifest = reg.manifest
@@ -314,7 +314,7 @@ def test_route_source_logs_envelope_declares_its_bound(client):
     assert capped["limit"] == 200
 
     # A push buffer with fewer rows than the cap is not truncated.
-    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook"}).status_code == 200
+    assert client.post("/api/sources", json={"id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc).isoformat()
     assert client.post("/api/ingest/wh", json=[
@@ -360,7 +360,7 @@ def test_single_saturated_push_buffer_is_truncated_in_both_browse_routes(client)
     """The live-tail ring has no match total, so a saturated page is the only evidence
     of a cut — and both routes must read that evidence identically."""
     assert client.post("/api/sources", json={
-        "id": "wh", "source_type": "webhook"}).status_code == 200
+        "id": "wh", "source_type": "webhook", "config": {"auth_mode": "none"}}).status_code == 200
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc).isoformat()
     assert client.post("/api/ingest/wh", json=[

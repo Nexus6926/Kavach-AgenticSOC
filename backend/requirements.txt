@@ -4,7 +4,6 @@
 # --- Web framework / server ---
 fastapi==0.110.1
 uvicorn[standard]==0.29.0
-python-multipart==0.0.9
 
 # --- Data models / config ---
 pydantic==2.6.4
