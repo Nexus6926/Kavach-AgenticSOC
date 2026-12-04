@@ -21,6 +21,19 @@ import os
 # any Secrets is built.
 os.environ.setdefault("AUTH_SEED_ADMIN_MUST_CHANGE", "false")
 
+# Test speed: production hashes passwords with PBKDF2 at 310,000 iterations (OWASP), on
+# purpose about a tenth of a second per hash. The suite signs in, seeds admins and
+# hashes recovery codes thousands of times, so the default cost is lowered here, for
+# the test process only and BEFORE any app module is imported (``auth/service.py``
+# builds its timing-equaliser hash at import). Verification reads the count stored in
+# each hash, so it is equally fast. Production is untouched; the real default is pinned
+# by tests/test_auth_primitives.py::test_production_password_hashing_cost_is_owasp_strength.
+from app.auth import passwords as _passwords  # noqa: E402
+
+_TEST_PBKDF2_ITERATIONS = 1_000
+for _fn in (_passwords.hash_password, _passwords.ahash_password):
+    _fn.__kwdefaults__ = {**(_fn.__kwdefaults__ or {}), "iterations": _TEST_PBKDF2_ITERATIONS}
+
 import socket
 
 import pytest
