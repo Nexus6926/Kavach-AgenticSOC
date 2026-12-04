@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .. import elastic_alert_fields as alert_fields
 from ..config import Preferences
 from ..constants import (
     DEFAULT_SEVERITY_SCALE_MAX,
@@ -130,9 +131,17 @@ def ecs_to_ocsf(
     ts_raw = dotted_get(src, prefs.time_field)
     ts = parse_es_timestamp(ts_raw)
 
-    ip = _as_str(dotted_get(src, prefs.source_ip_field))
-    user = _as_str(dotted_get(src, prefs.user_field))
-    host = _as_str(dotted_get(src, prefs.host_field))
+    # Elastic Security alerts (kibana.alert.*) fill an empty mapped field, exactly as
+    # in RawEvent.from_hit (one definition: app/elastic_alert_fields.py).
+    ip = _as_str(dotted_get(src, prefs.source_ip_field)) or alert_fields.threshold_term(
+        src, prefs.source_ip_field
+    )
+    user = _as_str(dotted_get(src, prefs.user_field)) or alert_fields.threshold_term(
+        src, prefs.user_field
+    )
+    host = _as_str(dotted_get(src, prefs.host_field)) or alert_fields.threshold_term(
+        src, prefs.host_field
+    )
 
     fallback_rule = _as_str(dotted_get(src, prefs.rule_field))
     if prefs.rule_catalog:
@@ -140,11 +149,22 @@ def ecs_to_ocsf(
         rule = matched.name if matched is not None else fallback_rule
     else:
         rule = fallback_rule
-    rule_name = _as_str(dotted_get(src, prefs.rule_name_field))
+    rule_name = _as_str(dotted_get(src, prefs.rule_name_field)) or alert_fields.rule_name(src)
+    if not rule:
+        rule = alert_fields.rule_id(src) or rule_name
 
-    severity_score = coerce_float(dotted_get(src, prefs.severity_field), 0.0)
+    raw_severity = dotted_get(src, prefs.severity_field)
+    if raw_severity is None or raw_severity == "":
+        severity_score = alert_fields.severity(src)
+    else:
+        severity_score = coerce_float(raw_severity, 0.0)
     category_uid, class_uid = _classify(src)
-    message = _as_str(dotted_get(src, "message")) or _as_str(dotted_get(src, "event.original")) or ""
+    message = (
+        _as_str(dotted_get(src, "message"))
+        or _as_str(dotted_get(src, "event.original"))
+        or alert_fields.reason(src)
+        or ""
+    )
 
     return OCSFEvent(
         category_uid=category_uid,
@@ -178,13 +198,21 @@ def ecs_to_ocsf(
 _IP_ALIASES = ("source.ip", "src_endpoint.ip", "src_ip", "source_ip", "srcip", "ip", "client.ip")
 _USER_ALIASES = ("user.name", "actor.user.name", "user", "username", "user_name", "account")
 _HOST_ALIASES = ("host.name", "device.hostname", "host", "hostname", "computer", "agent.name")
-_RULE_ALIASES = ("rule.id", "rule.name", "signature_id", "rule", "signature", "alert.signature", "event.action")
-_RULENAME_ALIASES = ("rule.name", "rule.description", "alert.signature", "title", "name")
+_RULE_ALIASES = (
+    "rule.id", "rule.name", "signature_id", "rule", "signature", "alert.signature",
+    "kibana.alert.rule.uuid", "event.action",
+)
+_RULENAME_ALIASES = (
+    "rule.name", "rule.description", "alert.signature", "kibana.alert.rule.name", "title", "name",
+)
 _SEV_ALIASES = (
-    "event.severity", "severity_score", "severity", "risk_score", "score",
+    "event.severity", "severity_score", "severity", "risk_score", "kibana.alert.risk_score", "score",
     "priority", "alert.severity",
 )
-_MSG_ALIASES = ("message", "msg", "event.original", "description", "summary", "alert.signature")
+_MSG_ALIASES = (
+    "message", "msg", "event.original", "kibana.alert.reason", "description", "summary",
+    "alert.signature",
+)
 _TS_ALIASES = ("@timestamp", "timestamp", "time", "event.created", "eventTime", "_time")
 
 

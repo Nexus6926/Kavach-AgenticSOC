@@ -1764,6 +1764,8 @@ class JobRunner:
             # Source reset keeps environment-provided entries but drops live additions.
             boot = self.state._boot_runtime_secrets.get("connector_secrets", {})
             self.state.secrets.connector_secrets = dict(boot)
+            # The sealed copy follows, so a restart does not bring dropped keys back.
+            await self.state.persist_source_secrets()
         try:
             result = await reset_service(
                 self.state,

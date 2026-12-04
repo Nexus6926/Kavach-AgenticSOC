@@ -64,6 +64,10 @@ from .constants import (
     Verdict,
 )
 from .stored_text import USERNAME_MAX_CHARS, audit_actor_key, clean_tree, multi_line, single_line
+from .elastic_alert_fields import rule_id as _alert_rule_id
+from .elastic_alert_fields import rule_name as _alert_rule_name
+from .elastic_alert_fields import severity as _alert_severity
+from .elastic_alert_fields import threshold_term
 from .utils import coerce_float, dotted_get, iso_now, new_id, parse_es_timestamp, to_millis
 
 
@@ -165,24 +169,30 @@ class RawEvent(BaseModel):
         rule_name = _as_str(dotted_get(src, prefs.rule_name_field))
         # Elastic Security stores the detection on kibana.alert.* while the
         # default source mapping reads ECS log fields. Use the alert fields
-        # only when the mapped field is empty, so an ECS log is unchanged.
+        # only when the mapped field is empty, so an ECS log is unchanged
+        # (one definition: app/elastic_alert_fields.py).
         if not rule_name:
-            rule_name = _as_str(dotted_get(src, "kibana.alert.rule.name"))
+            rule_name = _alert_rule_name(src)
         if not rule:
-            rule = _as_str(dotted_get(src, "kibana.alert.rule.uuid")) or rule_name
+            rule = _alert_rule_id(src) or rule_name
         raw_severity = dotted_get(src, prefs.severity_field)
         if raw_severity is None or raw_severity == "":
-            severity = _kibana_alert_severity(src)
+            severity = _alert_severity(src)
         else:
             severity = coerce_float(raw_severity, 0.0)
+
+        def entity(field: str) -> str | None:
+            # A threshold alert carries what it grouped on in threshold_result.terms.
+            return _as_str(dotted_get(src, field)) or threshold_term(src, field)
+
         ev = cls(
             id=str(hit.get("_id", "")),
             index=str(hit.get("_index", "")),
             source=src,
             timestamp_millis=to_millis(ts) if ts else 0,
-            ip=_as_str(dotted_get(src, prefs.source_ip_field)),
-            user=_as_str(dotted_get(src, prefs.user_field)),
-            host=_as_str(dotted_get(src, prefs.host_field)),
+            ip=entity(prefs.source_ip_field),
+            user=entity(prefs.user_field),
+            host=entity(prefs.host_field),
             rule=rule,
             rule_name=rule_name,
             severity=severity,
@@ -291,28 +301,6 @@ def _as_str(value: Any) -> str | None:
 
 
 # Elastic Security's word severity, on the suite's 0–100 scale.
-_KIBANA_ALERT_SEVERITY = {
-    "info": 10.0,
-    "low": 25.0,
-    "medium": 50.0,
-    "high": 75.0,
-    "critical": 95.0,
-}
-
-
-def _kibana_alert_severity(src: dict[str, Any]) -> float:
-    """Numeric severity from ``kibana.alert.severity`` when the mapped field is empty."""
-    raw = dotted_get(src, "kibana.alert.severity")
-    if isinstance(raw, bool) or raw is None or raw == "":
-        return 0.0
-    if isinstance(raw, (int, float)):
-        return float(raw)
-    word = str(raw).strip().lower()
-    if word in _KIBANA_ALERT_SEVERITY:
-        return _KIBANA_ALERT_SEVERITY[word]
-    return coerce_float(word, 0.0)
-
-
 # --------------------------------------------------------------------------- #
 # Correlation / risk
 # --------------------------------------------------------------------------- #

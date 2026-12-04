@@ -69,12 +69,30 @@ def dotted_get(doc: dict[str, Any], path: str, default: Any = None) -> Any:
     if path in doc:  # flattened key present verbatim
         return doc[path]
     cur: Any = doc
-    for part in path.split("."):
+    parts = path.split(".")
+    for part in parts:
         if isinstance(cur, dict) and part in cur:
             cur = cur[part]
         else:
-            return default
-    return cur
+            break
+    else:
+        return cur
+    # Mixed shape: a flattened key prefix holding a nested remainder, e.g.
+    # {"kibana.alert.threshold_result": {"terms": [...]}} for
+    # "kibana.alert.threshold_result.terms" (Elastic Security alerts, and ingest
+    # pipelines that write some dotted keys). Only reached on a miss, so any value
+    # the two forms above already find is unchanged. Longest prefix first.
+    for split in range(len(parts) - 1, 0, -1):
+        head = ".".join(parts[:split])
+        nested = doc.get(head)
+        if isinstance(nested, dict):
+            found = dotted_get(nested, ".".join(parts[split:]), _MISSING)
+            if found is not _MISSING:
+                return found
+    return default
+
+
+_MISSING = object()
 
 
 def first_nonempty(*values: Any) -> Any:

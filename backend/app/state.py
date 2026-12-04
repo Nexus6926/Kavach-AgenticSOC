@@ -1400,6 +1400,12 @@ class AppState:
         from .stores.jobs import JobStore
 
         self._jobs = JobStore(self._kv)
+        # Runtime-entered source secrets, sealed at rest (item 7): survive a restart.
+        from .stores.source_secrets import SourceSecretStore
+
+        self.source_secret_store = SourceSecretStore(
+            self._kv, lambda: self.secrets.secret_store_key()
+        )
         if self._job_runner is None:
             self._job_runner = JobRunner(self, self._jobs)
         else:
@@ -3314,6 +3320,9 @@ class AppState:
             await self.run_runbook_migration(project_in_background=True)
         except Exception as exc:  # noqa: BLE001 - resumed at the next start
             logger.error("Runbook migration did not finish (%s); it resumes at the next start", exc)
+        # Restore the source secrets entered at runtime (sealed at rest) BEFORE the log
+        # surfaces are built, so a restarted backend reads with them straight away.
+        await self.restore_source_secrets()
         # Round 4: now that the PERSISTED prefs (incl. configured sources) are loaded,
         # re-point the primary log surface + (re)build the PollerManager fan-out so a
         # deployment that boots WITH multiple persisted PULL sources polls ALL of them,
@@ -3604,6 +3613,40 @@ class AppState:
         except Exception:  # noqa: BLE001
             pass
         return prefs
+
+    async def restore_source_secrets(self) -> None:
+        """Fold the persisted source secrets back into the secret tier at startup.
+
+        A persisted value wins over an environment-provided one for the same field
+        (it was entered later); a source that no longer exists is skipped. Best-effort:
+        a failure leaves the boot secrets in place and never blocks startup."""
+        try:
+            stored = await self.source_secret_store.load()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Restoring source secrets failed (%s); continuing", type(exc).__name__)
+            return
+        live = {s.id for s in self.prefs.sources}
+        restored = 0
+        for source_id, fields in stored.items():
+            if source_id not in live:
+                continue
+            for field, value in fields.items():
+                self.secrets.set_source_secret(source_id, field, value)
+                restored += 1
+        if restored:
+            logger.info("Restored %d persisted source secret(s)", restored)
+        elif not self.source_secret_store.available and self.secrets.connector_secrets == {}:
+            if any(getattr(s, "configured_secrets", None) for s in self.prefs.sources):
+                logger.warning(
+                    "Source secrets are not persisted: set AUTH_JWT_SECRET or "
+                    "MFA_OBFUSCATION_KEY so keys entered in the Console survive a restart",
+                )
+
+    async def persist_source_secrets(self) -> bool:
+        """Save the current source secrets (sealed). ``False`` when no key is configured
+        (they then stay in memory only). Raises on a store failure, so the caller's
+        audited write reports it."""
+        return await self.source_secret_store.save(self.secrets.connector_secrets)
 
     async def apply_secrets(self, updates: dict[str, str | bool | None]) -> None:
         """Wizard-driven runtime secret update (kept in memory only).

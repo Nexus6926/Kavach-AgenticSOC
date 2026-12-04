@@ -457,10 +457,24 @@ const FieldRow: React.FC<{
   manifest: ConnectorManifest;
   value: ConnectorFormValue;
   configuredSecrets: string[];
+  /** Secrets that were set but are no longer held (item 7): they must be re-entered. */
+  missingSecrets?: string[];
+  /** Whether a secret entered now survives a backend restart. Absent: an older backend. */
+  secretsPersisted?: boolean;
   showValidation: boolean;
   setConfig: (key: string, v: unknown) => void;
   setSecret: (key: string, v: string) => void;
-}> = ({ field: f, manifest, value, configuredSecrets, showValidation, setConfig, setSecret }) => {
+}> = ({
+  field: f,
+  manifest,
+  value,
+  configuredSecrets,
+  missingSecrets = [],
+  secretsPersisted,
+  showValidation,
+  setConfig,
+  setSecret,
+}) => {
   const id = `cf-${manifest.source_type}-${f.key}`;
   const invalid =
     showValidation &&
@@ -644,12 +658,19 @@ const FieldRow: React.FC<{
           <span className="inline-flex items-center gap-1 text-xs text-success-text">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> configured
           </span>
+        ) : f.secret && missingSecrets.includes(f.key) ? (
+          <span className="inline-flex items-center gap-1 text-xs text-warning-text">
+            <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> missing, enter it again
+          </span>
         ) : null}
       </Label>
       {control}
       {f.secret ? (
         <p className="text-xs text-muted-foreground">
-          {f.help ? `${f.help} ` : ''}Stored in the secret store; only ever shown as configured.
+          {f.help ? `${f.help} ` : ''}
+          {secretsPersisted === false
+            ? 'Kept in memory only: a restart loses it. Set AUTH_JWT_SECRET or MFA_OBFUSCATION_KEY to keep it.'
+            : 'Stored encrypted; only ever shown as configured.'}
         </p>
       ) : (
         help
@@ -1776,6 +1797,8 @@ export const SourceEditor: React.FC<SourceEditorProps> = ({
                 manifest={manifest}
                 value={value}
                 configuredSecrets={configuredSecrets}
+                missingSecrets={existing?.missing_secrets}
+                secretsPersisted={existing?.secrets_persisted}
                 showValidation={showValidation}
                 setConfig={setConfig}
                 setSecret={setSecret}
