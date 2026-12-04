@@ -19,6 +19,10 @@ choose one authentication mode:
 | `hmac` | Sender signs the exact request body with HMAC-SHA256 |
 | `none` | Only behind a trusted authenticating proxy and restricted network |
 
+A webhook or HEC source that never chose a mode is `bearer`, so it refuses every
+request until its token is set. Accepting unauthenticated requests needs an explicit
+`none`.
+
 Store the token or shared secret through the source secret control after saving the
 source. Post records to:
 

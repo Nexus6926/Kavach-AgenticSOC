@@ -314,6 +314,7 @@ def test_no_model_call_and_no_usage_doc(monkeypatch: pytest.MonkeyPatch) -> None
 # The per-caller cache
 # --------------------------------------------------------------------------- #
 def test_the_cache_holds_for_60_seconds_and_a_dismissal_shows_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    _no_timing_misses(monkeypatch)
     clock = [1000.0]
     monkeypatch.setattr(route_module, "_monotonic", lambda: clock[0])
     with _client() as client:
@@ -335,6 +336,9 @@ def test_the_cache_holds_for_60_seconds_and_a_dismissal_shows_at_once(monkeypatc
 
 
 def test_a_degraded_answer_is_served_but_never_cached(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The degraded build below fails by an exception, not a timeout, so the generous
+    # budgets keep only the healthy build's caching deterministic under load.
+    _no_timing_misses(monkeypatch)
     builds = [0]
     real = route_module.build_starters
 
@@ -360,7 +364,17 @@ def test_a_degraded_answer_is_served_but_never_cached(monkeypatch: pytest.Monkey
         assert builds[0] == 3 and "shift" in _families(healthy)  # a whole answer is cached
 
 
+def _no_timing_misses(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cache tests pin the cache KEYING, so a build must never miss the cache for a
+    timing reason: an overrun build is marked degraded and (by design) never cached,
+    and on a loaded parallel CI runner a build can exceed the 0.8 s / 1.5 s production
+    budgets. Generous budgets make those assertions deterministic."""
+    monkeypatch.setattr(cs, "FAMILY_TIMEOUT_S", 30.0)
+    monkeypatch.setattr(cs, "BUILD_TIMEOUT_S", 60.0)
+
+
 def _counting_builds(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    _no_timing_misses(monkeypatch)
     builds = [0]
     real = route_module.build_starters
 

@@ -181,7 +181,7 @@ Manage sources at runtime via the **Sources** screen or the API
 |---|---|---|
 | LLM keys (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY`) | Edit `.env` → recreate the backend | Wizard / `POST /api/setup/secrets` → **in-memory only, lost on restart** |
 | Enrichment / embedding keys | Edit `.env` → recreate | Wizard / `POST /api/setup/secrets` → in-memory only |
-| **Per-source** credentials (read-only source key, webhook token, HMAC secret, cloud creds) | Bake into source config env or re-set after restart | `POST /api/sources/{id}/secrets` → **secret tier, in-memory only, never persisted** |
+| **Per-source** credentials (read-only source key, webhook token, HMAC secret, cloud creds) | Bake into source config env, or set once in the Console with `AUTH_JWT_SECRET`/`MFA_OBFUSCATION_KEY` set | `POST /api/sources/{id}/secrets` → **sealed into the state store and restored at startup** (encrypt-then-MAC, key from `MFA_OBFUSCATION_KEY` else `AUTH_JWT_SECRET`); in-memory only when neither is set |
 | State-backend creds (`STATE_DB_URL` / ES mgmt key) | Edit `.env` → recreate | n/a |
 
 Per-source secrets live in the **secret tier** and are **never written to the

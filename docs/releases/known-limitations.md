@@ -165,6 +165,13 @@ new case. Add tests for retries of one incident, distinct rules on the same enti
 NAT/shared IPs, distant/reopened activity, legacy migration, and cross-source
 related-but-not-merged cases.
 
+**Partly addressed after 0.2.0:** a cluster from an `alerts` feed is now keyed by entity
+*and* detection rule, so distinct detections on one NAT or VPN address are separate
+cases while repeats of one detection coalesce; an open entity-keyed case from before the
+change keeps receiving only the rule it already carries. Events-feed clusters remain
+entity-centric (rule diversity is a risk input there), so the bounded-episode work above
+still applies to them.
+
 ## Version 0.2 constraints
 
 ### One-click updates support one deployment profile

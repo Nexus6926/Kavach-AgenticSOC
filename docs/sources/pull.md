@@ -31,10 +31,21 @@ credential is separate from the source read credential. Do not combine them.
 ## Configure the source
 
 1. In **Sources**, choose Elasticsearch, OpenSearch, or Wazuh.
-2. Enter the cluster/indexer URL and CA verification settings.
+2. Enter the cluster/indexer URL and CA verification settings. The CA certificate
+   field takes a **path inside the backend container** (mount the file, for example
+   `./certs/ca.crt:/certs/ca.crt:ro`, and enter `/certs/ca.crt`), not a path on your
+   own machine. The URL's host must be a name the server certificate covers: a
+   self-signed Elastic certificate often covers only its container name (such as
+   `ecp-elasticsearch`) and `localhost`, so an IP address fails verification with
+   "IP address mismatch". Use the covered name, resolved to the server's address
+   (Compose `extra_hosts`), or turn off **Verify TLS certificates** only on a
+   throwaway lab.
 3. Add the narrowest initial pattern or feed.
 4. Set source-level field paths when the records are not ECS-shaped.
-5. Store the read-only credential through the source secret control.
+5. Store the read-only credential through the source secret control. It is sealed
+   into the state store and survives a restart when `TLSOC_AUTH_JWT_SECRET` or
+   `TLSOC_MFA_OBFUSCATION_KEY` is set; otherwise it is kept in memory only, the form
+   says so, and after a restart the key shows as missing.
 6. Select **Test connection**.
 
 The draft connection test uses the supplied configuration and secrets only for that
@@ -52,6 +63,36 @@ frontier rather than skipping ahead.
 Overlapping feeds use deterministic ownership so a narrower pattern can own a record
 without causing the broader feed to stall. Delivery retries and inclusive timestamp
 boundaries are deduplicated with stable source-scoped identities.
+
+### Clock skew
+
+A record stamped more than ten minutes in the future (a sender with a wrong clock or
+time zone) is held back by the poller: it can never move the cursor ahead of the
+present, which would skip every correctly dated record after it. It is processed once
+its time arrives, a warning names the time field, and the Logs view marks such a row
+as clock ahead. Fix the sender's clock or time zone; Agentic SOC does not rewrite the
+stored timestamp.
+
+## Elastic Security alerts
+
+Detection alerts live in the hidden `.internal.alerts-security.alerts-*` indices. A
+pattern of `*` does not read hidden indices, so add a dedicated feed for that pattern
+with the `alerts` role, and give the API key `read` and `view_index_metadata` on
+`.alerts-security.alerts-*` and `.internal.alerts-security.alerts-*`.
+
+An alert keeps its meaning under `kibana.alert.*`. When a mapped field is empty,
+Agentic SOC reads:
+
+| Field | From |
+| --- | --- |
+| Rule identity and name | `kibana.alert.rule.uuid`, `kibana.alert.rule.name` |
+| Severity | the `kibana.alert.severity` word (low 25, medium 50, high 75, critical 95), else `kibana.alert.risk_score` |
+| Message | `kibana.alert.reason` |
+| IP, user, host (threshold rules) | `kibana.alert.threshold_result.terms` for the mapped field |
+
+A mapped field always wins, so ordinary ECS logs read exactly as before. Query-rule
+alerts carry the source document's ECS fields (`source.ip`, `host.name`, `user.name`)
+at the top level and need no extra mapping.
 
 ## Validate
 

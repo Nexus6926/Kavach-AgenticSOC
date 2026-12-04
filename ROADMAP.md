@@ -572,13 +572,17 @@ free agentic SOC, and §8.3 for the known limitations):**
 - ☐ **1. A free local-model path from install to the first verdict** (high, M).
 - ☐ **2. One-command install**, `doctor`, measured resource figures, a lite SQLite profile, a
   container demo and a devcontainer (high, M).
-- ☐ **3. Source presets for the free stacks** (Elastic Security alerts, Security Onion,
+- ◐ **3. Source presets for the free stacks** (Elastic Security alerts, Security Onion,
   OpenSearch Security Analytics, Graylog, Wazuh push, Suricata EVE, Zeek, osquery), the Wazuh
   Integrator push script, an inverted severity ladder, and a "free SOC stack in an afternoon"
-  guide (high, M).
-- ☐ **4. Restart-safe per-source secrets**: document and forward `CONNECTOR_SECRETS` with a
-  missing-secret banner, then opt-in sealed KV persistence after a security review (high, S then
-  M).
+  guide (high, M). *Partly done (2026-12-04): Elastic Security alerts are read natively
+  (`kibana.alert.*` rule, severity, reason and threshold terms, `app/elastic_alert_fields.py`);
+  the other stacks and the guide remain.*
+- ☑ **4. Restart-safe per-source secrets**: done 2026-12-04. Console-entered source secrets are
+  sealed (`app/secret_box.py`, encrypt-then-MAC) into one KV document and restored at startup,
+  keyed from `MFA_OBFUSCATION_KEY` else `AUTH_JWT_SECRET`; without a key the form says they are
+  in memory only and a lost key shows as missing (`missing_secrets`). Forwarding
+  `CONNECTOR_SECRETS` through Compose remains open (the base Compose file is integrity-pinned).
 - ☐ **5. No-loss push**: answer HTTP push before investigating, then a durable push receipt with
   a dead-letter ring (high, M then L).
 - ☐ **6. Teach the agent from a close**: pending, scoped, expiring memory with origin case and
@@ -641,6 +645,18 @@ explicit authorization.
 - ☑ AGENTS.md (with CLAUDE.md forwarder), Journal.md, docs/ENVIRONMENT.md, this ROADMAP.
 
 ## Progress (this cycle, newest first)
+- ◐ **Post-0.2.0 hardening on the Nexus6926 fork** (2026-12-03 to 04; one long-lived `Testing`
+  branch promoted to `main` through a single PR when CI is green). Done and in `main`: Elastic
+  pull source holds future-dated hits (cursor never moves into the future) and mutes IGNORE
+  feeds on every read; P0 security (PII masking in the LLM gateway for prompts, streamed text,
+  embeddings and Batch, with `UsageDoc.pii_masked`; enrichment never sends internal values;
+  webhook/HEC receivers default to `bearer`; the seeded Admin must change its password;
+  `python-multipart` removed); P1 (sealed restart-safe source secrets; Elastic Security alert
+  fields; the budget fails closed on an unreadable ledger; alerts correlate per detection rule;
+  a guardrail on the model's stored free text). In progress on `Testing`: the backend CI lane on
+  every runner core. Next (P2): a startup check that the log key is read-only, a
+  database-level append-only audit table, a hardened `.env` profile, no constant MFA-key
+  fallback, and the Batch path's spend through the gateway ledger.
 - ◐ **Round 16: visible AI work, a segregated Case Manager, a quiet sign-in, explainable
   numbers, reachable records, What's new and release 0.2.0** (branch `claude/round16`, PR to
   `Testing`). The AI run registry, `GET /api/investigations/active` and the header chip, queue

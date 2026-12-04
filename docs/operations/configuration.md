@@ -54,8 +54,12 @@ directory does not migrate existing artifacts.
 
 - **Global boot secrets:** model, database, authentication, enrichment, and similar
   credentials supplied as environment values.
-- **Connector secrets:** per-source tokens/keys. Environment JSON maps are restart-safe;
-  UI-entered values are memory-only.
+- **Connector secrets:** per-source tokens/keys. Environment JSON maps are restart-safe.
+  Values entered in the Console are sealed (authenticated encryption) into the
+  application's own state store and restored at startup, as long as
+  `TLSOC_AUTH_JWT_SECRET` or `TLSOC_MFA_OBFUSCATION_KEY` is set; that secret is the
+  sealing key, so keep it stable and back it up. Without either, they stay memory-only:
+  the source form says so, and a key lost on restart is shown as missing.
 - **SSO secrets:** provider client secrets, also environment or memory-only.
 - **Notification secrets:** SMTP passwords or webhook credentials, environment or
   memory-only.

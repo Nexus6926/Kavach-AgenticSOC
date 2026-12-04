@@ -449,7 +449,8 @@ on.*
 > [!NOTE]
 > If the first screen is the sign-in page with a **Demo credentials** hint for `Admin` /
 > `Admin@123` instead, `TLSOC_AUTH_ADMIN_PASSWORD` was empty and the backend seeded its demo super
-> administrator. Sign in with it and finish the setup wizard first
+> administrator. Sign in with it; it must choose a new password first (`Admin@123` is
+> refused), then finish the setup wizard
 > ([section 5.11](#511-run-the-setup-wizard)). You can choose **Skip for now** on the Data
 > sources and AI runtime stages and add them later. Settings
 > opens only after **Launch Agentic SOC**. Then create your named administrator in
@@ -542,8 +543,8 @@ expands a step-by-step guide. The **Enabled**, **Primary (the agent reads from t
 | --- | --- | --- |
 | 1 | Selected connector | Confirms the connector. **Choose a different connector** returns to the catalog |
 | 2 | **Display name** | A recognisable name shown across the Console, for example `Production SIEM` |
-| 3 | **Elasticsearch URL** (required) | The cluster's HTTP API as the backend container reaches it, for example `https://elasticsearch:9200` on a shared Docker network. `localhost` here means the backend container itself |
-| 4 | **API key (read-only)** | Paste a key that can only read your log indices ([how to mint one](#mint-a-read-only-key)). Never `elastic` or `kibana_system`. It is stored in the secret tier and only ever shown as configured. The capture leaves it empty because the example host does not exist. The source connection is the URL and this key |
+| 3 | **Elasticsearch URL** (required) | The cluster's HTTP API as the backend container reaches it, for example `https://elasticsearch:9200` on a shared Docker network. `localhost` here means the backend container itself. Use a host name the server certificate covers: a self-signed Elastic certificate often covers only its container name and `localhost`, so an IP address fails with "IP address mismatch" (map the name to the address with Compose `extra_hosts`). The **CA certificate** field takes a path inside the backend container, for example `/certs/ca.crt` after mounting `./certs/ca.crt:/certs/ca.crt:ro` |
+| 4 | **API key (read-only)** | Paste a key that can only read your log indices ([how to mint one](#mint-a-read-only-key)). Never `elastic` or `kibana_system`. It is sealed into the state store (when `TLSOC_AUTH_JWT_SECRET` or `TLSOC_MFA_OBFUSCATION_KEY` is set, otherwise kept in memory only) and only ever shown as configured. The capture leaves it empty because the example host does not exist. The source connection is the URL and this key |
 
 ![Elasticsearch source editor scrolled to the Field mapping fields, with the log index pattern all-logs-* outlined.](docs/assets/screenshots/install-04b-source-index-pattern.webp)
 
@@ -552,7 +553,7 @@ expands a step-by-step guide. The **Enabled**, **Primary (the agent reads from t
 
 | # | Field | What to do |
 | --- | --- | --- |
-| 1 | **Log index pattern** (required) | The index pattern or data view the agent reads, for example `all-logs-*`. Comma-separated patterns are allowed. Start with the narrowest pattern that holds your alerts |
+| 1 | **Log index pattern** (required) | The index pattern or data view the agent reads, for example `all-logs-*`. Comma-separated patterns are allowed. Start with the narrowest pattern that holds your alerts. `*` does not read hidden indices, so Elastic Security detections need `.internal.alerts-security.alerts-*` (as an `alerts` feed); keep `metrics-*` out or give it the `ignore` role |
 
 > [!WARNING]
 > **Known issue in 0.2.0:** the **Log index pattern** field shows `all-logs-*` before you type
@@ -1066,8 +1067,10 @@ read-only commands (`ps`, `logs`, `config`).
 ./scripts/agentic-soc-compose.sh up --detach              # recreate from the existing images and data (add your -f files)
 ```
 
-After a restart, re-enter any secret you typed into the Console (source keys, provider keys,
-notification and SSO secrets) that is not in `.env`. `down`, and any command that recreates the
+After a restart, re-enter any secret you typed into the Console (provider keys, notification
+and SSO secrets) that is not in `.env`. Source keys survive the restart when
+`TLSOC_AUTH_JWT_SECRET` or `TLSOC_MFA_OBFUSCATION_KEY` is set; the source form marks a key
+that was lost as missing. `down`, and any command that recreates the
 backend, also discards background-job files you have not downloaded yet, such as data and audit
 exports.
 
@@ -1285,7 +1288,7 @@ the stack with ([section 9](#9-stop-restart-and-uninstall)).
 | **Add source** fails: `Please complete required fields: Log index pattern` | Known 0.2.0 issue: the displayed default is not counted | Clear the field and type the pattern |
 | **Test connection** fails | Wrong URL (for example `localhost`, which is the backend container itself), wrong or under-scoped key, or an untrusted private CA | Use a URL the backend container can reach, a read-only key scoped to the pattern and, for a private CA, the container path of a mounted CA file ([5.3](#53-configure-the-environment-file)) |
 | Connection passes but no cases appear | Field mapping does not match the data, or the correlation threshold is not met | Check mapping against a real document; see [No cases appear](docs/project-notes/TROUBLESHOOTING.md#h-no-cases-appear) |
-| A source stops after a backend restart | Its key was typed into the Console and lived in memory | Enter it again after each restart. For one Elasticsearch, OpenSearch or Wazuh pull source, `TLSOC_ES_URL` and `TLSOC_ES_API_KEY` in `.env` are the restart-safe alternative ([5.3](#53-configure-the-environment-file)). The shipped Compose files have no `.env` variable for other sources' secrets |
+| A source stops after a backend restart | Its key was typed into the Console while neither `TLSOC_AUTH_JWT_SECRET` nor `TLSOC_MFA_OBFUSCATION_KEY` was set, so it lived in memory (the form marks it missing) | Set one of those secrets in `.env`, recreate the backend and enter the key once more: it is then sealed into the state store and survives restarts. For one Elasticsearch, OpenSearch or Wazuh pull source, `TLSOC_ES_URL` and `TLSOC_ES_API_KEY` in `.env` remain an alternative ([5.3](#53-configure-the-environment-file)) |
 | Setup will not leave **AI runtime** | A typed key could not be saved | Restore the backend connection and retry the same button |
 | New cases are **Needs human**, and their recommended action names a missing key (for example `OpenAI API key not configured`) | No provider key is configured. No investigation can call a model, so each cluster sent to investigation goes to a person and nothing is closed automatically. The `$0` mock model is used only by Demo Mode | Add `TLSOC_OPENAI_API_KEY` (or another provider) to `.env` and run `up --detach` |
 | The health pill reads **Degraded**, `Knowledge corpus empty` | The knowledge corpus is empty, often because the provider rejects the key | Fix the provider key first; see [Troubleshooting](docs/operations/troubleshooting.md#the-knowledge-corpus-is-empty-or-auto-close-has-stopped) |
@@ -1294,7 +1297,7 @@ the stack with ([section 9](#9-stop-restart-and-uninstall)).
 | `tlsoc-webui` keeps restarting and its log shows `host not found in upstream "tlsoc-backend:8088"` | No running container named `tlsoc-backend` is on the Console's network | Keep the backend service and container named `tlsoc-backend`, start it, then start `tlsoc-webui` again |
 | Syslog or socket receivers get nothing | The listener port is not published, the source's **Port** differs from the published container port, or a supervised update dropped your override | Publish the source's **Port** in an [override file](#use-an-override-file-for-local-changes), run `up --detach` with it again, and firewall it |
 | An `auditor` or analyst account can manage users, sources or settings | Role-based access is off, so every signed-in account counts as Super admin | Turn it on as in [Accounts and roles](#accounts-and-roles) step 1 |
-| A webhook sender gets `401` | The sender's credential does not match the receiver's bearer or HMAC setting | Match the token or HMAC secret; re-enter it after a restart |
+| A webhook sender gets `401` | The sender's credential does not match the receiver's bearer or HMAC setting, or the source never chose an auth mode (it now defaults to `bearer` with no token) | Match the token or HMAC secret, or set `auth_mode: none` explicitly behind a trusted proxy |
 | `a supervised update is active; mutating Compose commands are temporarily blocked` | An update job is running | Wait until it finishes; inspection commands still work |
 | `source builds are blocked while a signed release override is active` | The updater installed a signed release | Returning to a source build is a recovery operation. Make an application export (**Settings → Organization → Data export**) and a verified PostgreSQL backup, stop the stack through the wrapper, move `.agentic-soc-runtime/active-release.compose.yml` to a retained `.disabled` file, then build from source. Do not delete the updater state or backup volume, and run the updater bootstrap again before you use one-click updates. See [`updater/README.md`](updater/README.md) |
 

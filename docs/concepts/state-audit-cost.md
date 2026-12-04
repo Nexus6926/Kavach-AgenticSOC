@@ -178,8 +178,12 @@ recorded in the usage ledger. See
 ## Secrets are not state
 
 Persisted configuration stores secret presence, not secret values. Environment
-variables provide the durable boot-time secret path. Values entered through the UI
-or runtime secret endpoints are memory-only in Agentic SOC 0.2 and disappear on restart.
+variables provide the durable boot-time secret path. Source credentials entered in the
+Console are the one exception: they are sealed with authenticated encryption into a
+single state-store document and restored at startup, keyed from `TLSOC_MFA_OBFUSCATION_KEY`
+or `TLSOC_AUTH_JWT_SECRET` (the key is never stored with the data; without either, they
+stay memory-only). Other values entered through the UI or runtime secret endpoints (SSO,
+enrichment, notification) are memory-only and disappear on restart.
 
 Do not include `.env`, access tokens, API keys, or raw notification credentials in
 backups, support bundles, screenshots, or audit annotations.

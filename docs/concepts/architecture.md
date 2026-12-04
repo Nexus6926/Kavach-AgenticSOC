@@ -63,8 +63,9 @@ audit record, and a result the Console shows. See
 3. **Poll and ingest.** Pull sources are read on a durable cursor per source and feed,
    so nothing is skipped or duplicated. Push and queue batches join the same pipeline.
 4. **Correlate and score.** Deterministic code groups events into entity clusters. A
-   case signature keeps cases idempotent, so a repeat updates the existing case instead
-   of creating a copy. Each cluster gets a risk score from 0 to 100. Stages 1 to 4 never
+   detection from an `alerts` feed is scoped to its rule, so different detections on
+   one shared address become separate cases. A case signature keeps cases idempotent,
+   so a repeat updates the existing case instead of creating a copy. Each cluster gets a risk score from 0 to 100. Stages 1 to 4 never
    call a model.
 5. **Admission gates.** The routing risk gate sends event clusters on at risk 70 or more
    by default. Alert feeds go straight on. Anything below the floor stays a visible `$0`

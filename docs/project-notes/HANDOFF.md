@@ -6,6 +6,17 @@
 > source of truth for *where we are*, *how to run it*, *what's done*, and *what's next*.
 > Everything in here is verified against the repo as of the date below — not from memory.
 
+> **Current state (2026-12-04), the `Nexus6926/Kavach-AgenticSOC` fork.** Work happens on ONE
+> long-lived `Testing` branch and reaches `main` through a single pull request only when every
+> CI lane is green; never open per-feature branches. Since 0.2.0 `main` gained the Elastic
+> pull-source fixes (future-dated hits held back, IGNORE feeds muted on every read), the P0
+> security batch (PII masking in the LLM gateway, the enrichment egress guard, authenticated
+> receivers by default, the seeded Admin's forced password change, `python-multipart` removed)
+> and P1 (sealed restart-safe source secrets, Elastic Security alert fields, the budget failing
+> closed, alerts correlated per detection rule, a guardrail on the model's stored text). The
+> Journal entries of 2026-12-03 and 2026-12-04 and the "Post-0.2.0 hardening" bullet in
+> `AGENTS.md` §10 hold the detail. The rest of this file describes 0.2.0 as released upstream.
+
 - **Repo:** `ARYDESTROYER/Kavach-AgenticSOC`  ·  **Integration target:** `Testing`  ·  **Date:** 2026-11-26
 - **Round 16 (newest, 2026-11):** ten operator asks on `claude/round16` (from `3cfd5c0`),
   heading to `Testing` through a pull request and then to the 0.2.0 release. It is built as

@@ -36,7 +36,9 @@ At the end of the onboarding path:
 !!! note "Evaluation boundary"
 
     Agentic SOC 0.2 is designed for a single backend replica. Some runtime-entered
-    secrets and push-source evidence are memory-only. Keep the authoritative event
+    secrets (SSO, enrichment, notification) and push-source evidence are memory-only;
+    source keys entered in the Console survive a restart once `TLSOC_AUTH_JWT_SECRET`
+    or `TLSOC_MFA_OBFUSCATION_KEY` is set. Keep the authoritative event
     in its source and read the [known limitations](../releases/known-limitations.md)
     before connecting sensitive or production data.
 

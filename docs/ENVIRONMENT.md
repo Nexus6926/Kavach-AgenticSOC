@@ -296,9 +296,10 @@ GHCR packages must be public and anonymously pullable by exact digest. See
   only for the ES state backend).
 - **Per-source connector secrets** (a webhook bearer token, an HMAC secret, a
   Splunk API token, …) are set per source via the first-run wizard or
-  `POST /api/sources/{id}/secrets`. They live in the **in-memory secret tier**
-  keyed `<source_id>.<field>`; the UI sees only the configured field *names*
-  (`SourceInstance.configured_secrets`), never values.
+  `POST /api/sources/{id}/secrets`. They live in the secret tier keyed
+  `<source_id>.<field>` and are sealed into the state store and restored at startup when `TLSOC_AUTH_JWT_SECRET` or `TLSOC_MFA_OBFUSCATION_KEY` is set (in memory only otherwise); the UI sees
+  only the configured field *names* (`SourceInstance.configured_secrets`, plus
+  `missing_secrets` and `secrets_persisted`), never values.
 - The wizard can push global keys at runtime too, but `state.apply_secrets` keeps
   them **in process memory only — lost on backend restart.** `.env` is the durable
   path for global secrets. (Roadmap: optional persisted encrypted secret store.)

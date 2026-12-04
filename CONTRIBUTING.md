@@ -70,7 +70,13 @@ cd backend
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 python -m pytest -q          # MUST be green before every commit
+python -m pytest -q -n auto --dist loadfile   # the same suite on every core, as CI runs it
 ```
+
+The suite lowers the password-hashing cost for the test process only
+(`tests/conftest.py`); production keeps 310,000 PBKDF2 iterations, pinned by
+`tests/test_auth_primitives.py`. Parallel runs need enough memory for one worker per
+core (each worker is its own process).
 
 Tests run **fully offline** — fake ES + mock LLM provider, no network
 (`docs/ENVIRONMENT.md` §1.4). This is the primary correctness gate; keep it
@@ -284,7 +290,7 @@ diagnosable quality checks plus one fail-closed aggregate:
 | Status check | Contract |
 | --- | --- |
 | Repository & version contracts | Canonical SemVer, release-channel, package, image, Compose, OpenAPI, and documentation metadata agree. |
-| Backend tests (offline) | The complete fake-ES/mock-LLM/SQLite suite passes, including deny-by-default route authorization coverage. |
+| Backend tests (offline) | The complete fake-ES/mock-LLM/SQLite suite passes, including deny-by-default route authorization coverage. Runs on every runner core (`pytest -n auto --dist loadfile`: each test file on one worker). |
 | Verdict stability gate | A deterministic two-arm run of frozen fixtures through the real pipeline, with a declared sensitivity model and no key or network, fails when runbook guidance or prompt text moves the FALSE_POSITIVE-verdict or close-eligible rate more than 15 points between the guided and unguided arms or from the rates recorded on the fixtures. |
 | Backend package integrity | The sdist and wheel build, install, report the canonical version, and contain required runbooks, playbooks, model, and ATT&CK data. |
 | Backend startup smoke | Production dependencies import, feature routers discover, the ASGI lifespan starts on isolated SQLite state, and liveness reports the expected version. |

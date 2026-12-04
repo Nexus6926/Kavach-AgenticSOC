@@ -14,7 +14,7 @@ One pull source can have multiple feeds. Each feed has its own pattern and curso
 
 | Role | Behavior |
 | --- | --- |
-| `alerts` | Source-native detections are prioritized for investigation, subject to global caps and budget |
+| `alerts` | Source-native detections are prioritized for investigation, subject to global caps and budget. Each detection rule on an entity forms its own case; repeats of that detection attach to it |
 | `events` | Records are normalized, correlated, risk-scored, and admitted to investigation through deterministic routing |
 | `ignore` | The feed is muted and excluded from live processing |
 

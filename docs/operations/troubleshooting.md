@@ -15,6 +15,13 @@ Check `/api/health/ready` and `/api/health/build-info`. A 503 readiness response
 the selected state store failed its usable/write-path probe.
 
 - PostgreSQL: verify URL, DNS, TLS, credentials, database existence, and write rights.
+  Keep `TLSOC_PG_PASSWORD` to letters and digits: it is placed inside a connection URL,
+  so `@ : / # ? %` break it (a password ending `...@123` shows in the log as a host
+  `123@tlsoc-postgres` that does not resolve, `Name or service not known`).
+  `password authentication failed for user "tlsoc"` after editing `.env` means the
+  data volume still holds the password it was created with: set the new one with
+  `docker exec tlsoc-postgres psql -U tlsoc -d tlsoc -c "ALTER USER tlsoc WITH PASSWORD '<new>';"`
+  (keeps the data) or remove the volume to start empty.
 - SQLite: verify the directory is writable and the file is not on unsuitable shared
   storage.
 - Elasticsearch state: verify TLS/CA and the management key's rights to Agentic SOC-owned
@@ -39,10 +46,24 @@ unverified email or attempted unsafe link to a local account is expected to fail
 
 1. Inspect source health and coverage.
 2. Confirm it is enabled and its feed role is not `ignore`.
-3. Test the connector with the same endpoint/TLS settings.
-4. Re-enter runtime-only secrets after a backend restart.
+3. Test the connector with the same endpoint/TLS settings. `certificate verify failed:
+   IP address mismatch` means the server certificate does not cover the host in the
+   URL; use a name it covers (see [Pull sources](../sources/pull.md)). The CA field
+   takes a path inside the backend container.
+4. If the source form marks its key **missing**, the backend restarted without a
+   sealing key (`TLSOC_AUTH_JWT_SECRET` or `TLSOC_MFA_OBFUSCATION_KEY`): re-enter the
+   key, and set one of those secrets so it survives the next restart.
 5. Validate time field, field mappings, index/stream scope, and severity/entity fields.
-6. Check cursor lag, source retention, receiver acknowledgement, and per-tick caps.
+   A pattern of `*` does not read hidden indices, so Elastic Security alerts need a
+   `.internal.alerts-security.alerts-*` feed.
+6. Logs shown in the backend but not in the Console usually carry a timestamp in the
+   future (a sender's clock or time zone is wrong): such rows are marked **Clock
+   ahead** and the poller holds them until their time arrives. Compare `@timestamp`
+   with `event.ingested` and fix the sender's clock.
+7. A webhook or HEC source answering `401` after an upgrade never chose an auth mode:
+   it now defaults to `bearer`. Set its token, or set `auth_mode: none` explicitly
+   behind a trusted proxy.
+8. Check cursor lag, source retention, receiver acknowledgement, and per-tick caps.
 
 Do not reset a source as a first diagnostic step; preserve cursor and mapping evidence.
 
@@ -50,7 +71,10 @@ Do not reset a source as a first diagnostic step; preserve cursor and mapping ev
 
 Check provider configuration/test results, model routing, the daily/monthly budget,
 autopilot risk admission, per-tick caps, and whether the case is already queued/deferred.
-A budget block should produce human-review work rather than drop the case.
+A budget block should produce human-review work rather than drop the case. A block that
+reads "AI spend could not be read from the usage ledger" means the budget failed closed
+because the state store did not answer: `GET /api/budget/status` shows
+`spend_readable: false`; restore the store and calls resume.
 
 ## Notifications do not arrive
 
