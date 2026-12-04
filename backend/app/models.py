@@ -481,6 +481,9 @@ class Cluster(BaseModel):
     # Entity-only signature used by pre-source-scoping releases. It is retained for
     # one-way, in-place migration of an already-open legacy case.
     legacy_signature: str | None = None
+    # Item 10: the detection rule an ALERTS cluster is scoped to (one case per rule
+    # per entity); ``None`` for an entity-centric cluster. Part of the signature.
+    scope_rule: str | None = None
     # True when ANY member event came from an ``alerts``-role index pattern: such
     # clusters are SIEM-generated detections and are auto-forwarded to investigation
     # regardless of the auto-forward allowlist (see engine/ingest.handle_clusters).

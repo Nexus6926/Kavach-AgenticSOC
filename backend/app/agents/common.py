@@ -22,7 +22,11 @@ def coerce_verdict(obj: dict | None) -> VerdictResult:
     """Turn an arbitrary model-produced dict into a valid VerdictResult.
 
     Unknown/invalid verdicts fail safe to NEEDS_HUMAN; confidence is clamped;
-    evidence/mitre are normalised. Never raises."""
+    evidence/mitre are normalised; every free-text field passes the output guardrail
+    (secrets redacted, forged markers neutralised, length capped; item 11). The
+    verdict and confidence are never changed by the guardrail (#3). Never raises."""
+    from .output_guard import ACTION_MAX, EVIDENCE_MAX, QUERY_MAX, guard_model_text
+
     if not isinstance(obj, dict):
         return VerdictResult(verdict=Verdict.NEEDS_HUMAN)
 
@@ -36,13 +40,14 @@ def coerce_verdict(obj: dict | None) -> VerdictResult:
         if isinstance(item, dict):
             evidence.append(
                 EvidenceItem(
-                    summary=str(item.get("summary", "")),
+                    summary=guard_model_text(item.get("summary", ""), EVIDENCE_MAX),
                     event_ids=[str(x) for x in (item.get("event_ids") or [])],
-                    query=item.get("query"),
+                    query=(guard_model_text(item.get("query"), QUERY_MAX)
+                           if item.get("query") is not None else None),
                 )
             )
         elif isinstance(item, str):
-            evidence.append(EvidenceItem(summary=item))
+            evidence.append(EvidenceItem(summary=guard_model_text(item, EVIDENCE_MAX)))
 
     mitre = [str(x) for x in (obj.get("mitre") or []) if x]
 
@@ -51,8 +56,8 @@ def coerce_verdict(obj: dict | None) -> VerdictResult:
         confidence=_clamp01(obj.get("confidence", 0.0)),
         evidence=evidence,
         mitre=mitre,
-        recommended_action=str(obj.get("recommended_action", "")),
-        reproduce_query=str(obj.get("reproduce_query", "")),
+        recommended_action=guard_model_text(obj.get("recommended_action", ""), ACTION_MAX),
+        reproduce_query=guard_model_text(obj.get("reproduce_query", ""), QUERY_MAX),
     )
 
 

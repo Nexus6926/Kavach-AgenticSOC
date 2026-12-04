@@ -8,7 +8,7 @@ Covers:
             classification, and that the ONE ledger write is preserved (#6).
   TRACK B — BudgetGate pure pre-flight (daily/monthly ceilings, soft_warn_pct,
             warn vs block), block RAISES GatewayError (caller fails to NEEDS_HUMAN,
-            never closes #3), demo/mock bypass, fail-open on a ledger glitch.
+            never closes #3), demo/mock bypass, fail-closed on a ledger glitch.
 
 All offline (fake ES + mock providers). No network.
 """
@@ -329,12 +329,31 @@ async def test_budget_monthly_ceiling_independent():
     assert out["action"] == "block" and out["window"] == "monthly"
 
 
-async def test_budget_fail_open_on_ledger_glitch():
-    budget = BudgetConfig(enabled=True, daily_usd=0.01, on_exceed="block")
-    gate = _gate(budget, _FakeUsage(raise_on=True))
+async def test_budget_fails_closed_on_a_ledger_glitch():
+    # Item 6: an unreadable ledger used to count as $0 spent, so an outage silently
+    # removed the ceiling. An enforced ceiling now blocks (the alert goes to a human,
+    # exactly like an over-budget call); warn mode warns.
+    gate = _gate(BudgetConfig(enabled=True, daily_usd=10.0, on_exceed="block"), _FakeUsage(raise_on=True))
     out = await gate.check(prompt_chars=10, max_tokens=10, model="gpt-4o")
-    # a ledger read failure must NOT block triage (fail-open governance).
-    assert out["action"] == "allow"
+    assert out["action"] == "block" and "could not be read" in out["reason"]
+    gate = _gate(BudgetConfig(enabled=True, monthly_usd=50.0, on_exceed="warn"), _FakeUsage(raise_on=True))
+    out = await gate.check(prompt_chars=10, max_tokens=10, model="gpt-4o")
+    assert out["action"] == "warn" and "could not be read" in out["reason"]
+
+
+async def test_a_ledger_glitch_never_blocks_without_an_enforced_ceiling():
+    for budget in (
+        BudgetConfig(enabled=False, daily_usd=0.01, on_exceed="block"),
+        BudgetConfig(enabled=True, daily_usd=None, monthly_usd=None, on_exceed="block"),
+    ):
+        gate = _gate(budget, _FakeUsage(raise_on=True))
+        assert (await gate.check(prompt_chars=10, max_tokens=10, model="gpt-4o"))["action"] == "allow"
+
+
+async def test_budget_status_says_when_spend_could_not_be_read():
+    budget = BudgetConfig(enabled=True, daily_usd=10.0, on_exceed="block")
+    assert (await _gate(budget, _FakeUsage(raise_on=True)).status())["spend_readable"] is False
+    assert (await _gate(budget, _FakeUsage()).status())["spend_readable"] is True
 
 
 def test_estimate_cost_uses_resolved_price():

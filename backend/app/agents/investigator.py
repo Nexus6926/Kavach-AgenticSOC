@@ -38,6 +38,7 @@ from ..models import (
 )
 from ..tools.base import ToolRegistry
 from ..utils import extract_json, truncate
+from .output_guard import REASONING_MAX, guard_model_text
 from .common import coerce_verdict, entity_kql
 from .formatter import Formatter
 from .personas import AgentPersona
@@ -599,7 +600,8 @@ class Investigator:
 
                 action = obj.get("action")
                 if action == "final":
-                    reasoning = str(obj.get("reasoning", ""))
+                    # Item 11: the model's reasoning is stored and shown; guard it.
+                    reasoning = guard_model_text(obj.get("reasoning", ""), REASONING_MAX)
                     draft = coerce_verdict(obj.get("verdict") or {})
                     break
 
