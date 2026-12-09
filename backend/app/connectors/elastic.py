@@ -721,6 +721,37 @@ class ElasticConnector(PullConnector):
         kql.extend(mute_kql)
         return clauses, kql
 
+    def _rule_search_fields(self, prefs: Preferences) -> list[str]:
+        """Every field a union read's ``rule`` filter must match on.
+
+        Polling resolves an event's rule through its FEED's ``field_mapping``, but a
+        union search (the agent's ``es_query``, counts) only knew the source-level
+        ``rule_field``. On a multi-feed source whose feeds map the rule differently
+        (e.g. ``kibana.alert.rule.name`` on an alerts feed, ``event.action`` on a
+        raw-log feed) a rule value taken from a case then matched nothing on the other
+        feed's indices. The source-level field comes first; each live feed's own
+        ``rule_field`` is added once. A source without per-feed rule mappings yields
+        exactly ``[prefs.rule_field]`` (byte-identical filter)."""
+        fields = [prefs.rule_field]
+        for feed in self._poll_feeds():
+            mapped = (feed.field_mapping or {}).get("rule_field")
+            if isinstance(mapped, str) and mapped and mapped not in fields:
+                fields.append(mapped)
+        return fields
+
+    def _rule_term_filter(
+        self, prefs: Preferences, value: Any,
+    ) -> tuple[dict[str, Any], str]:
+        """The ``rule`` term filter + KQL over :meth:`_rule_search_fields`."""
+        fields = self._rule_search_fields(prefs)
+        if len(fields) == 1:
+            return {"term": {fields[0]: value}}, f'{fields[0]} : "{value}"'
+        return (
+            {"bool": {"should": [{"term": {f: value}} for f in fields],
+                      "minimum_should_match": 1}},
+            "(" + " or ".join(f'{f} : "{value}"' for f in fields) + ")",
+        )
+
     # --------------------------------------------------------------------- #
     # Wizard-facing self-description
     # --------------------------------------------------------------------- #
@@ -1310,11 +1341,14 @@ class ElasticConnector(PullConnector):
             (query.ip, prefs.source_ip_field),
             (query.user, prefs.user_field),
             (query.host, prefs.host_field),
-            (query.rule, prefs.rule_field),
         ):
             if val not in (None, ""):
                 filters.append({"term": {field: val}})
                 kql_parts.append(f'{field} : "{val}"')
+        if query.rule not in (None, ""):
+            rule_filter, rule_kql = self._rule_term_filter(prefs, query.rule)
+            filters.append(rule_filter)
+            kql_parts.append(rule_kql)
 
         sev = query.severity_gte
         if sev not in (None, ""):
@@ -1479,11 +1513,14 @@ class ElasticConnector(PullConnector):
             (query.ip, prefs.source_ip_field),
             (query.user, prefs.user_field),
             (query.host, prefs.host_field),
-            (query.rule, prefs.rule_field),
         ):
             if val not in (None, ""):
                 filters.append({"term": {fld: val}})
                 kql_parts.append(f'{fld} : "{val}"')
+        if query.rule not in (None, ""):
+            rule_filter, rule_kql = self._rule_term_filter(prefs, query.rule)
+            filters.append(rule_filter)
+            kql_parts.append(rule_kql)
         sev = query.severity_gte
         if sev not in (None, ""):
             filters.append({"range": {prefs.severity_field: {"gte": sev}}})

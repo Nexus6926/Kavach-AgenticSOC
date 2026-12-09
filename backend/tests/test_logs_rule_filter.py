@@ -1178,8 +1178,9 @@ def test_the_carve_out_clauses_mirror_the_longest_pattern_attribution() -> None:
 
 
 def test_only_a_filtered_read_carries_the_carve_out_clause() -> None:
-    """Every existing body (an ordinary ``StructuredQuery``) is unchanged; a
-    ``LogFilterQuery`` search and its aggregations carry the same mute."""
+    """Every read carries the IGNORE mute: an ordinary ``StructuredQuery`` search too
+    (Elastic source fix: a muted sub-index holding the newest hits must not leave a
+    browse page empty), and a ``LogFilterQuery`` search and its aggregations."""
     seen: list[dict[str, Any]] = []
 
     class _Spy(InMemoryESClient):
@@ -1192,7 +1193,7 @@ def test_only_a_filtered_read_carries_the_carve_out_clause() -> None:
     prefs = Preferences(rule_catalog=[])
     mute = conn.carve_out_clauses()[0][0]
     _run(conn.search(prefs, StructuredQuery(rule="r")))
-    assert mute not in seen[-1]["query"]["bool"]["filter"]
+    assert mute in seen[-1]["query"]["bool"]["filter"]
     _run(conn.search(prefs, LogFilterQuery(rule_any="r")))
     assert mute in seen[-1]["query"]["bool"]["filter"]
     _run(conn.aggregate(prefs, LogFilterQuery(rule_any="r"), ["ip"]))
