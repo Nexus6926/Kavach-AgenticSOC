@@ -535,6 +535,10 @@ async def _detail(state: AppState, viewer: _Viewer, runbook_id: str,
             # E3: whether the working version can start a trial, and why not, so the
             # Console explains a refusal before the click.
             out.trial_eligibility = trials.eligibility_for(state, record, runbook_id)
+            if out.trial_eligibility is None:
+                # POC: a published runbook with nothing newer offers Start trial on a
+                # copy of its live version; say before the click whether that copy could.
+                out.trial_eligibility = trials.live_copy_eligibility(state, record, runbook_id)
     if item is not None and viewer.can_publish:
         out.trial_eligibility = trials.eligibility_for(state, None, runbook_id)
     # Round 17: the limit in force, so every reader's meter and flag use it.

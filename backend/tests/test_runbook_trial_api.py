@@ -1159,3 +1159,47 @@ def test_the_preview_says_it_is_scoped_for_a_scoped_publisher(scoped_box) -> Non
     body = scoped.json()
     assert body["scoped"] is True and body["considered"] == 0 and body["matched"] == 0
     assert body["eligibility"]["eligible"] is True
+
+
+# --------------------------------------------------------------------------- #
+# POC: Start trial on a published runbook with nothing newer (a copy of live)
+# --------------------------------------------------------------------------- #
+def test_a_published_runbook_says_whether_a_copy_of_live_could_start_a_trial(box) -> None:
+    """The detail of a published runbook with no draft and nothing in review carries the
+    eligibility of a copy of its live version; restoring live as a draft and starting a
+    trial of that copy then succeeds."""
+    client = box["client"]
+    _in_review(client, "acme-live")
+    assert _publish(client, "acme-live").status_code == 200
+    detail = _detail(client, "acme-live")
+    assert detail["draft"] is None and detail["in_review"] is None and detail["live"]["version"] == 1
+    assert detail["trial_eligibility"] == {"eligible": True, "reason": None, "message": ""}
+
+    restored = client.post("/api/runbooks/acme-live/versions/1/restore",
+                           json={"expected_revision": detail["revision"]})
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["draft"]["version"] == 2
+    assert restored.json()["trial_eligibility"]["eligible"] is True
+    response = _start(client, "acme-live")
+    assert response.status_code == 200, response.text
+    assert response.json()["trial"]["version"] == 2
+
+
+def test_a_published_fallback_says_why_a_copy_of_live_cannot_start(box) -> None:
+    client = box["client"]
+    _in_review(client, "acme-live-fallback", applies_when=AppliesWhen(always=True))
+    assert _publish(client, "acme-live-fallback").status_code == 200
+    eligibility = _detail(client, "acme-live-fallback")["trial_eligibility"]
+    assert eligibility["eligible"] is False and eligibility["reason"] == "fallback"
+    assert eligibility["message"] == RT.INELIGIBLE_MESSAGES["fallback"]
+
+
+def test_no_copy_of_live_is_offered_while_a_distinct_approver_is_required(box) -> None:
+    """The person who makes the copy is its writer, so start_trial would refuse them."""
+    client, state = box["client"], box["state"]
+    _in_review(client, "acme-live-approver")
+    assert _publish(client, "acme-live-approver").status_code == 200
+    prefs = state.prefs
+    prefs = prefs.model_copy(update={"runbooks": prefs.runbooks.model_copy(update={"require_distinct_approver": True})})
+    client.portal.call(state.update_prefs, prefs)
+    assert _detail(client, "acme-live-approver")["trial_eligibility"] is None

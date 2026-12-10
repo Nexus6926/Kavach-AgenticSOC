@@ -227,6 +227,32 @@ def eligibility_for(state: AppState, record: Any | None, runbook_id: str) -> Any
                                 origin=getattr(doc, "origin", "operator"), prefs=prefs, state=working.state)
 
 
+def live_copy_eligibility(state: AppState, record: Any | None, runbook_id: str) -> Any:
+    """Whether a copy of the live version could start a trial, for a published runbook
+    with nothing newer (no draft, nothing in review). The Console's Start trial on such a
+    runbook copies the live text to a new draft (Restore as draft) and starts the trial
+    on that copy, so it says before the click whether that copy would be refused, with
+    the same reasons and sentences as a draft (E3).
+
+    ``None`` when there is no such copy to offer: a built-in, a runbook with a working
+    version (``eligibility_for`` answers), no live version (never published, or retired),
+    and while a distinct approver is required, because the person who makes the copy is
+    its writer and ``start_trial`` would refuse them (``runbook_distinct_approver``)."""
+    prefs = getattr(state, "execution_prefs", None) or state.prefs
+    if builtin_runbook(runbook_id) is not None:
+        return None
+    doc = getattr(record, "runbook", None)
+    if doc is None or catalog.working_version(doc) is not None:
+        return None
+    live = getattr(doc, "live", None)
+    if live is None:
+        return None
+    if bool(getattr(prefs.runbooks, "require_distinct_approver", False)):
+        return None
+    return RT.trial_eligibility(live.definition, runbook_id=runbook_id, version=int(doc.next_version_number()),
+                                origin=getattr(doc, "origin", "operator"), prefs=prefs, state="draft")
+
+
 async def _labels(state: AppState, case_ids: list[str], now: datetime, *,
                   complete: bool = False) -> dict[str, stats.CaseLabel]:
     """People's labels for the trial's cases, read now (a later or corrected

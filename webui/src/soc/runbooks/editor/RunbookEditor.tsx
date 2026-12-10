@@ -377,6 +377,15 @@ export function RunbookEditor({
   const [rejectReason, setRejectReason] = React.useState('');
   // Round 17: the trial dialogs (Start trial, Stop trial with or without editing after, Publish from a trial).
   const [startTrialOpen, setStartTrialOpen] = React.useState(false);
+  /**
+   * The draft Start trial copied from the live version of a published runbook (a trial runs
+   * a draft or a version in review, never the live one), with the revision that copy made.
+   * It is discarded again when the Start trial dialog closes without starting, as long as it
+   * is still that untouched copy; a started trial keeps it.
+   */
+  const trialCopy = React.useRef<{ version: number; revision: number; definition: RunbookDefinition } | null>(null);
+  /** Moves on every mount and leave of this page (see the effect beside trialLiveVersion). */
+  const trialSession = React.useRef(0);
   // The Stop trial dialog's open state and its mode are kept apart: the mode outlives the
   // close, so the closing dialog keeps its title and its focus goes back to the button that
   // opened it (Radix returns focus after the open state has already changed).
@@ -601,6 +610,14 @@ export function RunbookEditor({
   const hasDraft = !!detail?.draft;
   const inReview = !!detail?.in_review && !detail?.draft;
   const publishable = detail?.draft ?? detail?.in_review ?? null;
+  /**
+   * A published operator runbook with nothing newer: Start trial copies the live version to
+   * a new draft (Restore as draft) and opens the Start trial dialog on that copy. The detail's
+   * eligibility is then the copy's (the server leaves it out when the copy could never start,
+   * e.g. while a distinct approver is required), so a refusal is explained before the click.
+   */
+  const canTrialLive =
+    !isNew && !!detail?.live && !publishable && !activeTrial && !builtin && !retired && !demo && canManage && canPublish && !!trialEligibility;
   /** The version number the Markdown names: the one being written, or the retired one shown. */
   const sourceVersion = retired ? version?.version ?? null : publishable?.version ?? null;
 
@@ -1102,6 +1119,8 @@ export function RunbookEditor({
           ...settings,
         });
         applyDetail(next, `Trial of v${publishable.version.toLocaleString()} started. It samples new matching cases from now on.`);
+        // A copy made for this trial is the trial's version now: it stays.
+        trialCopy.current = null;
         started = true;
       } catch (err) {
         failed(err, 'Could not start the trial.');
@@ -1109,6 +1128,93 @@ export function RunbookEditor({
     });
     return started;
   };
+
+  /**
+   * Start trial on a published runbook with nothing newer: copy the live version to a new
+   * draft (the same write as History's Restore as draft), then open the Start trial dialog on
+   * that copy. The copy is remembered so closing the dialog without starting removes it.
+   */
+  const trialLiveVersion = () =>
+    run('start-trial', async () => {
+      const liveVersion = detail?.live;
+      if (!detail || !liveVersion) return;
+      // The working copy as the click found it: an edit typed while the copy is made turns
+      // the copy into the person's own draft, which they save rather than trial unseen.
+      const before = live.current.working;
+      const session = trialSession.current;
+      try {
+        const restored = await restoreRunbookVersionAsDraft(runbookId, liveVersion.version, {
+          expected_revision: detail.revision,
+        });
+        if (session !== trialSession.current) {
+          // The page went away while the copy was being made: nobody will trial it, so it is
+          // removed at once (bound to its revision), with no toast on whatever page is shown now.
+          if (restored.draft) void discardRunbookDraft(runbookId, restored.revision).catch(() => undefined);
+          return;
+        }
+        const next = await showable(restored);
+        const copy = next.draft;
+        applyDetail(
+          next,
+          copy
+            ? `Copied v${liveVersion.version.toLocaleString()} to draft v${copy.version.toLocaleString()} for the trial.`
+            : undefined,
+        );
+        if (!copy) return;
+        const now = live.current.working;
+        if (now !== before && !(now && before && sameDefinition(now, before))) return;
+        trialCopy.current = { version: copy.version, revision: next.revision, definition: copy.definition };
+        setStartTrialOpen(true);
+      } catch (err) {
+        failed(err, 'Could not copy this version for a trial.');
+      }
+    });
+
+  /**
+   * The Start trial dialog asks to close. While a start is in flight it stays open (Cancel,
+   * Escape and a click outside wait), so a start that then fails never leaves its copy
+   * unaccounted for. Once closed, a draft copied for it that is still untouched (same
+   * version, same revision) is discarded again, bound to that revision, so a cancelled trial
+   * leaves the runbook as it was. Anything else (a started trial, a later save, someone
+   * else's change) keeps the draft.
+   */
+  const startTrialOpenChange = (open: boolean) => {
+    if (!open && busy === 'start-trial') return;
+    setStartTrialOpen(open);
+    if (open) return;
+    const copy = trialCopy.current;
+    if (!copy) return;
+    trialCopy.current = null;
+    if (!detail || detail.revision !== copy.revision || detail.draft?.version !== copy.version) return;
+    if (busy) {
+      toast.error('Trial not started. The draft copy was kept; discard it from More.');
+      return;
+    }
+    void run('discard', async () => {
+      try {
+        const result = await discardRunbookDraft(runbookId, copy.revision);
+        // Bound to the copy's text, not 'force': an edit typed meanwhile stays as unsaved changes.
+        if (result.detail) applyDetail(await showable(result.detail), 'Trial not started. The draft copy was removed.', copy.definition);
+      } catch {
+        // The copy stays on the page as a draft; Discard draft (More) removes it.
+        toast.error('Trial not started. The draft copy could not be removed; discard it from More.');
+      }
+    });
+  };
+
+  // Leaving the page while the Start trial dialog still holds an untouched copy removes it
+  // too (bound to its revision, so a copy anyone changed since is kept). The session number
+  // moves on every mount and every leave, so a copy still being made when the page went
+  // away is recognised by trialLiveVersion and removed as soon as it arrives.
+  React.useEffect(() => {
+    trialSession.current += 1;
+    return () => {
+      trialSession.current += 1;
+      const copy = trialCopy.current;
+      trialCopy.current = null;
+      if (copy) void discardRunbookDraft(runbookId, copy.revision).catch(() => undefined);
+    };
+  }, [runbookId]);
 
   /** Stop the running trial; the version stays in review. `thenEdit` opens the Edit view after. */
   const stopTrial = async (reason: string, thenEdit: boolean): Promise<boolean> => {
@@ -1539,6 +1645,49 @@ export function RunbookEditor({
       </Button>,
     );
   }
+  if (canTrialLive && trialEligibility && !dirty) {
+    // A published runbook with nothing newer: a trial runs a draft or a version in review, so
+    // Start trial copies the live version to a new draft and opens the dialog on that copy. A
+    // copy that could not start says why before the click (the reason line). No trialButtonRef:
+    // it is the trial dialogs' return target, which this button must not take over once a
+    // Publish from a trial leaves the runbook with nothing newer (focus goes to the heading).
+    const copyOk = trialEligibility.eligible;
+    primaryActions.push(
+      <Button
+        key="start-trial"
+        type="button"
+        variant={copyOk ? 'default' : 'outline'}
+        onClick={() => {
+          if (copyOk && !writeBusy) void trialLiveVersion();
+        }}
+        aria-busy={busy === 'start-trial' || undefined}
+        aria-describedby={copyOk ? undefined : TRIAL_REASON_ID}
+        data-start-trial-action={copyOk ? 'copy-live' : trialEligibility.reason ?? 'ineligible'}
+        {...softDisabled(writeBusy || !copyOk)}
+      >
+        <FlaskConical aria-hidden />
+        Start trial
+      </Button>,
+    );
+  }
+  if (builtin && canManage && canPublish && !demo && trialEligibility && !trialEligibility.eligible) {
+    // A built-in is never trialled itself: Start trial says why before the click (the reason
+    // line names Duplicate to customise, which sits beside it under the same grants).
+    primaryActions.push(
+      <Button
+        key="start-trial"
+        type="button"
+        variant="outline"
+        onClick={() => undefined}
+        aria-describedby={TRIAL_REASON_ID}
+        data-start-trial-action={trialEligibility.reason ?? 'ineligible'}
+        {...softDisabled(true)}
+      >
+        <FlaskConical aria-hidden />
+        Start trial
+      </Button>,
+    );
+  }
   if (builtin && canManage) {
     primaryActions.push(
       <Button
@@ -1813,8 +1962,10 @@ export function RunbookEditor({
           </div>
         ) : null}
 
-        {/* Round 17 (E3): why the version cannot start a trial, said before the click. */}
-        {canPublish && !demo && !builtin && !retired && publishable && !activeTrial && trialEligibility && !trialEligibility.eligible ? (
+        {/* Round 17 (E3): why the version cannot start a trial, said before the click (a
+            built-in says so too: its Start trial is shown, held back, beside Duplicate; and
+            so does a published runbook whose live copy could not start one). */}
+        {canPublish && !demo && !retired && ((builtin && canManage) || !!publishable || canTrialLive) && !activeTrial && trialEligibility && !trialEligibility.eligible ? (
           <p id={TRIAL_REASON_ID} className="flex items-start gap-1.5 text-sm text-muted-foreground" data-trial-reason={trialEligibility.reason ?? ''}>
             <FlaskConical className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>{`Start trial is not available: ${trialEligibility.message}`}</span>
@@ -2039,7 +2190,7 @@ export function RunbookEditor({
           <>
             <StartTrialDialog
               open={startTrialOpen}
-              onOpenChange={setStartTrialOpen}
+              onOpenChange={startTrialOpenChange}
               runbookId={runbookId}
               version={publishable.version}
               onStart={startTrial}

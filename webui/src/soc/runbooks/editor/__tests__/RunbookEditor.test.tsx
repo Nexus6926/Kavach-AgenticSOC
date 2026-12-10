@@ -1839,3 +1839,226 @@ describe('runbook trials', () => {
     expect(dialog.querySelector('[data-publish-reason-help]')?.textContent).toMatch(/cannot read the trial's figures/);
   });
 });
+
+describe('Start trial on a published runbook with nothing newer (POC)', () => {
+  const ELIGIBLE = { eligible: true, reason: null, message: '' } as const;
+  const BUILTIN_MESSAGE = 'Built-in runbooks cannot be trialled directly. Duplicate it to customise, then trial your copy.';
+  // The server sends the eligibility of a copy of live for a published runbook with nothing newer.
+  const publishedOnly = (eligibility: RunbookDetail['trial_eligibility'] = ELIGIBLE) =>
+    makeDetail({
+      draft: null,
+      summary: makeSummary({ state: 'published', draft_version: null, in_review_version: null }),
+      trial_eligibility: eligibility,
+    });
+  const preview = () => ({
+    version: 2, considered: 400, matched: 120, days: 30, per_day: 4, at_least: false,
+    eligibility: ELIGIBLE,
+    settings: { target_pairs: 100, min_days: 14, max_days: 90, sample_rate: null, max_cases_per_day: 20, lookup_dry_run: true, disagreement_review: true },
+    max_shadow_runs_per_day: 100, daily_spend_usd: 1, budget_headroom: 0.8, headroom_daily: true, headroom_monthly: false, active_trials: 0, max_active_trials: 5, trials_enabled: true,
+  });
+
+  it('copies the live version to a new draft and opens the Start trial dialog on that copy', async () => {
+    mocks.getRunbookDetail.mockResolvedValue(publishedOnly());
+    mocks.restoreRunbookVersionAsDraft.mockResolvedValue(makeDetail({ revision: 8, trial_eligibility: ELIGIBLE }));
+    mocks.getRunbookTrialPreview.mockResolvedValue(preview());
+    mocks.startRunbookTrial.mockResolvedValue(makeDetail({ revision: 9 }));
+    renderEditor();
+    const start = await screen.findByRole('button', { name: 'Start trial' });
+    expect(start.getAttribute('data-start-trial-action')).toBe('copy-live');
+    expect(start.getAttribute('aria-disabled')).toBeNull();
+    await act(async () => {
+      fireEvent.click(start);
+    });
+    await waitFor(() => expect(mocks.restoreRunbookVersionAsDraft).toHaveBeenCalledWith('my-runbook', 1, { expected_revision: 7 }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Start a trial of v2')).toBeTruthy();
+    await waitFor(() => expect(dialog.querySelector('[data-trial-preview]')).toBeTruthy());
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Start trial' }));
+    });
+    await waitFor(() =>
+      expect(mocks.startRunbookTrial).toHaveBeenCalledWith('my-runbook', {
+        version: 2,
+        content_hash: 'hash-v2',
+        expected_revision: 8,
+        target_pairs: 100,
+        min_days: 14,
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // A started trial keeps its version: the copy is never discarded.
+    expect(mocks.discardRunbookDraft).not.toHaveBeenCalled();
+  });
+
+  it('removes the copy again when the dialog closes without starting', async () => {
+    mocks.getRunbookDetail.mockResolvedValue(publishedOnly());
+    mocks.restoreRunbookVersionAsDraft.mockResolvedValue(makeDetail({ revision: 8, trial_eligibility: ELIGIBLE }));
+    mocks.getRunbookTrialPreview.mockResolvedValue(preview());
+    mocks.discardRunbookDraft.mockResolvedValue({ id: 'my-runbook', removed: false, detail: { ...publishedOnly(), revision: 9 } });
+    renderEditor();
+    const start = await screen.findByRole('button', { name: 'Start trial' });
+    await act(async () => {
+      fireEvent.click(start);
+    });
+    const dialog = await screen.findByRole('dialog');
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    });
+    await waitFor(() => expect(mocks.discardRunbookDraft).toHaveBeenCalledWith('my-runbook', 8));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Start trial' }).getAttribute('data-start-trial-action')).toBe('copy-live'),
+    );
+    expect(mocks.startRunbookTrial).not.toHaveBeenCalled();
+  });
+
+  it('keeps a draft it did not copy when its Start trial dialog is cancelled', async () => {
+    mocks.getRunbookDetail.mockResolvedValue({ ...makeDetail(), trial_eligibility: ELIGIBLE });
+    mocks.getRunbookTrialPreview.mockResolvedValue(preview());
+    renderEditor();
+    const start = await screen.findByRole('button', { name: 'Start trial' });
+    expect(start.getAttribute('data-start-trial-action')).toBe('eligible');
+    fireEvent.click(start);
+    const dialog = await screen.findByRole('dialog');
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(mocks.restoreRunbookVersionAsDraft).not.toHaveBeenCalled();
+    expect(mocks.discardRunbookDraft).not.toHaveBeenCalled();
+  });
+
+  it('says before the click why a copy of live cannot start, and writes nothing', async () => {
+    const message = 'This runbook is the fallback (Applies when: always), so the investigator is never given it and a trial has nothing to compare.';
+    mocks.getRunbookDetail.mockResolvedValue(publishedOnly({ eligible: false, reason: 'fallback', message }));
+    renderEditor();
+    const start = await screen.findByRole('button', { name: 'Start trial' });
+    expect(start.getAttribute('aria-disabled')).toBe('true');
+    expect(start.getAttribute('data-start-trial-action')).toBe('fallback');
+    const reason = document.querySelector('[data-trial-reason="fallback"]') as HTMLElement;
+    expect(reason.textContent).toContain(message);
+    expect(start.getAttribute('aria-describedby')).toBe(reason.id);
+    fireEvent.click(start);
+    expect(mocks.restoreRunbookVersionAsDraft).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-start-trial-dialog]')).toBeNull();
+  });
+
+  it('is hidden when the server offers no copy (a distinct approver is required)', async () => {
+    mocks.getRunbookDetail.mockResolvedValue(publishedOnly(null));
+    renderEditor();
+    await screen.findByRole('button', { name: 'Save draft' });
+    expect(screen.queryByRole('button', { name: 'Start trial' })).toBeNull();
+    expect(document.querySelector('[data-trial-reason]')).toBeNull();
+  });
+
+  it('keeps the dialog open while a start is in flight, and removes the copy when a failed start is cancelled', async () => {
+    mocks.getRunbookDetail.mockResolvedValue(publishedOnly());
+    mocks.restoreRunbookVersionAsDraft.mockResolvedValue(makeDetail({ revision: 8, trial_eligibility: ELIGIBLE }));
+    mocks.getRunbookTrialPreview.mockResolvedValue(preview());
+    mocks.discardRunbookDraft.mockResolvedValue({ id: 'my-runbook', removed: false, detail: { ...publishedOnly(), revision: 9 } });
+    let refuse: (err: unknown) => void = () => undefined;
+    mocks.startRunbookTrial.mockReturnValue(new Promise((_resolve, reject) => { refuse = reject; }));
+    renderEditor();
+    const start = await screen.findByRole('button', { name: 'Start trial' });
+    await act(async () => {
+      fireEvent.click(start);
+    });
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(dialog.querySelector('[data-trial-preview]')).toBeTruthy());
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Start trial' }));
+    });
+    // The start is in flight: Cancel and Escape wait for it.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(mocks.discardRunbookDraft).not.toHaveBeenCalled();
+    const message = '5 trials are already running, the most Settings allows. Stop one first.';
+    await act(async () => {
+      refuse(new ApiError(409, message, { detail: { code: 'runbook_trial_limit', message } }));
+    });
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    });
+    await waitFor(() => expect(mocks.discardRunbookDraft).toHaveBeenCalledWith('my-runbook', 8));
+  });
+
+  it('removes an untouched copy when the page goes away with the dialog open', async () => {
+    mocks.getRunbookDetail.mockResolvedValue(publishedOnly());
+    mocks.restoreRunbookVersionAsDraft.mockResolvedValue(makeDetail({ revision: 8, trial_eligibility: ELIGIBLE }));
+    mocks.getRunbookTrialPreview.mockResolvedValue(preview());
+    mocks.discardRunbookDraft.mockResolvedValue({ id: 'my-runbook', removed: false, detail: { ...publishedOnly(), revision: 9 } });
+    const { unmount } = renderEditor();
+    const start = await screen.findByRole('button', { name: 'Start trial' });
+    await act(async () => {
+      fireEvent.click(start);
+    });
+    await screen.findByRole('dialog');
+    unmount();
+    expect(mocks.discardRunbookDraft).toHaveBeenCalledWith('my-runbook', 8);
+  });
+
+  it('does not take focus once a Publish from a trial leaves the runbook with nothing newer (review finding)', async () => {
+    const trial = { trial_id: 'trial-1', version: 2, phase: 'collecting', started_at: '2026-11-14T10:00:00Z', started_by: 'asha', paired: 41, reading: 'not_enough_evidence' };
+    mocks.getRunbookDetail.mockResolvedValue(
+      makeDetail({ draft: null, in_review: makeVersion(2, 'in_review'), summary: makeSummary({ state: 'published', draft_version: null, in_review_version: 2 }), trial }),
+    );
+    mocks.publishRunbook.mockResolvedValue({ ...publishedOnly(), revision: 9 });
+    renderEditor();
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish v2' }));
+    fireEvent.change(await screen.findByLabelText('Why publish now'), { target: { value: 'Ship it' } });
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publish v2' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const start = await screen.findByRole('button', { name: 'Start trial' });
+    expect(start.getAttribute('data-start-trial-action')).toBe('copy-live');
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    expect(document.activeElement).not.toBe(start);
+  });
+
+  it('removes a copy that arrives after the page went away, without opening anything (review finding)', async () => {
+    mocks.getRunbookDetail.mockResolvedValue(publishedOnly());
+    let deliver: (detail: RunbookDetail) => void = () => undefined;
+    mocks.restoreRunbookVersionAsDraft.mockReturnValue(new Promise((resolve) => { deliver = resolve; }));
+    mocks.discardRunbookDraft.mockResolvedValue({ id: 'my-runbook', removed: false, detail: { ...publishedOnly(), revision: 9 } });
+    const { unmount } = renderEditor();
+    const start = await screen.findByRole('button', { name: 'Start trial' });
+    await act(async () => {
+      fireEvent.click(start);
+    });
+    expect(mocks.restoreRunbookVersionAsDraft).toHaveBeenCalledWith('my-runbook', 1, { expected_revision: 7 });
+    unmount();
+    expect(mocks.discardRunbookDraft).not.toHaveBeenCalled();
+    await act(async () => {
+      deliver(makeDetail({ revision: 8, trial_eligibility: ELIGIBLE }));
+    });
+    await waitFor(() => expect(mocks.discardRunbookDraft).toHaveBeenCalledWith('my-runbook', 8));
+    expect(mocks.getRunbookTrialPreview).not.toHaveBeenCalled();
+  });
+
+  it('is not offered without permission to publish', async () => {
+    mocks.grants = new Set(DEFAULT_GRANTS.filter((g) => g !== 'runbooks:publish'));
+    mocks.getRunbookDetail.mockResolvedValue(publishedOnly());
+    renderEditor();
+    await screen.findByRole('button', { name: 'Save draft' });
+    expect(screen.queryByRole('button', { name: 'Start trial' })).toBeNull();
+  });
+
+  it('shows Start trial held back on a built-in, with the reason before the click', async () => {
+    mocks.getRunbookDetail.mockResolvedValue({
+      ...makeBuiltinDetail(),
+      trial_eligibility: { eligible: false, reason: 'builtin', message: BUILTIN_MESSAGE },
+    });
+    renderEditor({ runbookId: 'brute-force-password-spray' });
+    const start = await screen.findByRole('button', { name: 'Start trial' });
+    expect(start.getAttribute('aria-disabled')).toBe('true');
+    const reason = document.querySelector('[data-trial-reason="builtin"]') as HTMLElement;
+    expect(reason.textContent).toContain(BUILTIN_MESSAGE);
+    expect(start.getAttribute('aria-describedby')).toBe(reason.id);
+    expect(screen.getByRole('button', { name: 'Duplicate to customise' })).toBeTruthy();
+    fireEvent.click(start);
+    expect(document.querySelector('[data-start-trial-dialog]')).toBeNull();
+    expect(mocks.restoreRunbookVersionAsDraft).not.toHaveBeenCalled();
+  });
+});
