@@ -93,6 +93,8 @@ SEGMENT_SOURCE_NAMES: dict[str, str] = {
 SEGMENT_CATEGORIES: dict[str, str] = {"siem": "siem", "xdr": "xdr", "edr": "edr"}
 
 _MS_PER_HOUR = 3_600_000
+#: How many member events a seeded case's finding cites (``EvidenceItem.event_ids``).
+_CITED_EVENTS = 3
 _MS_PER_DAY = 86_400_000
 
 
@@ -1231,7 +1233,10 @@ def _hist_case(
         risk_breakdown=breakdown,
         verdict=verdict,
         confidence=confidence,
-        evidence=[EvidenceItem(summary=f"{tmpl['rname']} on {entity_val}.", event_ids=[])],
+        # The finding cites the first member events, as an investigation does, so the
+        # Summary's Key findings show their event chips (no seed draw: the stream holds).
+        evidence=[EvidenceItem(summary=f"{tmpl['rname']} on {entity_val}.",
+                               event_ids=list(member_ids[:_CITED_EVENTS]))],
         mitre=list(tmpl["mitre"]),
         recommended_action=("Escalate." if st == CaseStatus.ESCALATED
                             else "No action required." if verdict == Verdict.FALSE_POSITIVE
@@ -1491,7 +1496,8 @@ def generate_capability_seed_cases(
             risk_score=hitl_breakdown.total,
             risk_breakdown=hitl_breakdown,
             verdict=Verdict.NEEDS_HUMAN, confidence=0.55,
-            evidence=[EvidenceItem(summary="Impossible-travel sign-in for pnair.", event_ids=[])],
+            evidence=[EvidenceItem(summary="Impossible-travel sign-in for pnair.",
+                                   event_ids=list(hitl_members[:_CITED_EVENTS]))],
             mitre=["T1078"],
             recommended_action="Confirm with the user; approve/reject to see the HITL path.",
             status=CaseStatus.INVESTIGATING, disposition=Disposition.SUSPICIOUS,
@@ -1536,7 +1542,8 @@ def generate_capability_seed_cases(
             risk_score=tuner_breakdown.total,
             risk_breakdown=tuner_breakdown,
             verdict=Verdict.FALSE_POSITIVE, confidence=confidence,
-            evidence=[EvidenceItem(summary="Benign scanner noise (auto-closed).", event_ids=[])],
+            evidence=[EvidenceItem(summary="Benign scanner noise (auto-closed).",
+                                   event_ids=list(tuner_members[:_CITED_EVENTS]))],
             recommended_action="No action required.",
             status=CaseStatus.CLOSED, disposition=Disposition.FALSE_POSITIVE,
             decision_by=DecisionBy.AGENT,
@@ -2146,6 +2153,17 @@ _DEMO_TEAM_MOVES: dict[str, tuple[str, str]] = {
 _DEMO_ASSIGN_MINUTES = (1, 9)
 
 
+def demo_assignment_moment(case: Case, *, now_millis: int) -> datetime:
+    """When a seeded case's owner took it: a few minutes after the case was opened, the same
+    instant for the same case every time, never later than ``now_millis``. The Team activity
+    row of the assignment and the Demo inbox's assignment notice both read it. Pure."""
+    now = datetime.fromtimestamp(now_millis / 1000, tz=timezone.utc)
+    rng = random.Random(f"demo-assign:{getattr(case, 'case_id', '')}")
+    low, high = _DEMO_ASSIGN_MINUTES
+    return min(_demo_moment(getattr(case, "created_at", None), now_millis)
+               + timedelta(minutes=rng.randint(low, high)), now)
+
+
 def demo_team_activity_audit_rows(cases: Iterable[Case], *, now_millis: int) -> list[dict[str, Any]]:
     """The Demo audit rows of the seeded human work, oldest first, as keyword arguments
     of ``record_strict``: the rows the live routes write for the same work (SPEC
@@ -2220,9 +2238,7 @@ def demo_team_activity_audit_rows(cases: Iterable[Case], *, now_millis: int) -> 
             })
         owner = team.get(str(getattr(case, "assignee", "") or "").strip().lower())
         if owner is not None:
-            rng = random.Random(f"demo-assign:{case_id}")
-            low, high = _DEMO_ASSIGN_MINUTES
-            at = min(_demo_moment(case.created_at, now_millis) + timedelta(minutes=rng.randint(low, high)), now)
+            at = demo_assignment_moment(case, now_millis=now_millis)
             add(at, {
                 "ts": _demo_iso(at), "action_type": ActionType.COLLAB, "surface": "case",
                 "actor": owner, "actor_type": "human", "action": CASE_ASSIGNED_AUDIT_ACTION,

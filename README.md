@@ -15,10 +15,10 @@ The model recommends a verdict. Deterministic code makes the close or escalate d
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hero-overview-dark.webp">
-  <img alt="Agentic SOC Cyber Defence Center dashboard with case KPIs, a noise reduction flow from alerts to cases, and a human versus AI chart." src="docs/assets/screenshots/hero-overview-light.webp" width="960">
+  <img alt="Agentic SOC Cyber Defence Center dashboard with case KPIs, a noise reduction flow from ingested records to cases, and a human versus AI chart." src="docs/assets/screenshots/hero-overview-light.webp" width="960">
 </picture>
 
-<p align="center"><sub>The Cyber Defence Center, the landing dashboard, showing synthetic Demo Mode data. Partial coverage appears because the demo's durable alert counters started less than 24 hours before the capture.</sub></p>
+<p align="center"><sub>The Cyber Defence Center, the landing dashboard, showing synthetic Demo Mode data. Partial coverage appears because the demo's durable record counters started less than 24 hours before the capture.</sub></p>
 
 ## Contents
 
@@ -167,24 +167,24 @@ What it is not:
 
 ## Screenshots
 
-All images are real captures of the Console. The product views show version 0.2.0 (the
-Case Manager and Runbooks views 0.2.1) with synthetic Demo Mode data; the setup screens in [Installation](#installation) come from a
+All images are real captures of the Console. The product views show version 0.2.1 (the
+Workspace Chat, Settings and Help Center views 0.2.0) with synthetic Demo Mode data; the setup screens in [Installation](#installation) come from a
 fresh install. The captures use the light theme except where noted; a new Console opens in the
 dark theme by default. Select a thumbnail to open it full size.
 
 <table>
   <tr>
     <td width="33%" valign="top">
-      <a href="docs/assets/screenshots/case-manager.webp"><img src="docs/assets/screenshots/case-manager.webp" width="280" alt="Case Manager with an escalated case open on its Summary tab: the AI summary, labelled AI, with the model's reading and its recommended action, the runbook's next step, then the Decision, labelled Code, which records that the case policy sent it to an analyst, beside the Detection, the Context and the Timeline."></a><br>
-      <sub><b>Case Manager.</b> On the Summary tab, the AI's advisory reading (AI) leads and the code's decision (Code) follows.</sub>
+      <a href="docs/assets/screenshots/case-manager.webp"><img src="docs/assets/screenshots/case-manager.webp" width="280" alt="Case Manager with an escalated case open on its Summary tab beside the queue: the Situation band shows the AI verdict, True positive at 99% confidence, on a meter against the auto-close bar, with the Decision, labelled Code, recording that the case policy sent it to an analyst, then the risk score 20 drawn as its factors and the SLA clocks; below it the AI summary, labelled AI, with the model's reading, its recommended action and a key finding citing 3 events, and the case facts on the right."></a><br>
+      <sub><b>Case Manager.</b> The Summary tab draws the situation and the code's decision (Code) above the AI's advisory reading (AI).</sub>
     </td>
     <td width="33%" valign="top">
       <a href="docs/assets/screenshots/workspace-chat.webp"><img src="docs/assets/screenshots/workspace-chat.webp" width="280" alt="Workspace Chat at the end of an answer about new cases, showing a new-cases-by-severity table with top rules, the answer's lookups, time and simulated cost, and three suggested follow-up questions."></a><br>
       <sub><b>Workspace Chat.</b> A read-only answer with a severity breakdown, its cost and suggested follow-ups.</sub>
     </td>
     <td width="33%" valign="top">
-      <a href="docs/assets/screenshots/sources.webp"><img src="docs/assets/screenshots/sources.webp" width="280" alt="Sources page listing five connected demo sources, all ready and enabled, with source counts and alert totals above."></a><br>
-      <sub><b>Sources.</b> The demo's five synthetic sources, which arrive over push transports.</sub>
+      <a href="docs/assets/screenshots/sources.webp"><img src="docs/assets/screenshots/sources.webp" width="280" alt="Sources page listing six connected demo sources, all ready and enabled, each with its last event, its last 24 hours and its last test, where Elasticsearch (ECS logs) reads 6 warnings, below the figures 6 of 6 sources enabled, 434 events in 24 hours, 41 cases opened and 0 needing attention."></a><br>
+      <sub><b>Sources.</b> The demo's six synthetic sources, each with its status, its last 24 hours and its last test.</sub>
     </td>
   </tr>
   <tr>
@@ -193,8 +193,8 @@ dark theme by default. Select a thumbnail to open it full size.
       <sub><b>Dashboards.</b> Four built-in boards and your own.</sub>
     </td>
     <td width="33%" valign="top">
-      <a href="docs/assets/screenshots/runbooks.webp"><img src="docs/assets/screenshots/runbooks.webp" width="280" alt="Runbooks library with run statistics, Needs attention counting one runbook in trial, and a library of thirteen runbooks: the twelve published built-ins, such as Brute force and password spray, and one in trial."></a><br>
-      <sub><b>Runbooks.</b> The governed library with run statistics.</sub>
+      <a href="docs/assets/screenshots/runbooks.webp"><img src="docs/assets/screenshots/runbooks.webp" width="280" alt="Runbooks library with run statistics, 14 published runbooks of which 12 are built-in, and Needs attention counting one in trial; the Trials panel with that trial at 31 of 100 paired cases; and a library of 15 runbooks with Completed and Median to complete columns, starting with Brute force and password spray."></a><br>
+      <sub><b>Runbooks.</b> The governed library with run statistics and the running trials.</sub>
     </td>
     <td width="33%" valign="top">
       <a href="docs/assets/screenshots/audit-log.webp"><img src="docs/assets/screenshots/audit-log.webp" width="280" alt="Audit log page with time range, scope tabs, search and filters above a table of audited events with time, outcome, event, actor, target and summary."></a><br>

@@ -111,7 +111,10 @@ wider than its line, so one wider than the whole card line wraps inside it inste
 running past the card. A start card's question is `text-wrap: balance`, so its last word
 never stands alone.
 11px (`text-2xs`) is for badges, axis ticks and timestamps only; content text,
-legends, captions and stat context are 12px or larger.
+legends, captions and stat context are 12px or larger. A size comes from the type scale,
+never an arbitrary `text-[13px]` or `text-[0.8125rem]`: since Round 19 the console grammar
+guard counts every arbitrary text size in `soc/` and `ui/` (outside the badge primitive),
+with today's offenders on a ratchet.
 
 **Numerals.** A numeral never truncates and is never broken inside its digits: no
 ellipsis, no clip, no `break-words` split, because a cut number is a plausible wrong
@@ -130,7 +133,11 @@ least 10rem wide. `KpiTile size="fluid"` sizes the hero numeral from its own
 tile, never the viewport: the numeral row is a size container and the rungs are `cqi`
 clamps (25 / 20 / 15% of the row, 24–44px on the top rung) with −0.021em tracking.
 Use it inside a sized cell. Tile grids use `KpiTileGrid`, whose column count follows
-the tile count, so a grid never draws an empty track.
+the tile count, so a grid never draws an empty track. Every numeral in one `KpiStrip`
+shares one size (Round 19): each tile reports the step its ladder and fit guard chose, and
+every tile of the same scale shows the smallest size any of them needs, so a long figure
+never leaves the headline smaller than its neighbours (the Cost strip's "$0.4480" beside
+"149K").
 
 **Materials.** One translucent material, for floating chrome only: the top bar, sticky
 page/control/filter bars, a sticky table or record header. Use the `materialBar`
@@ -198,6 +205,30 @@ portals. Menus and select lists use `shadow-menu`; popovers, hover cards, toolti
 dialogs, sheets and the palette use `shadow-overlay`. No resting shadows on
 instruments; `hover-lift` only on genuinely clickable standalone tiles. Modal tasks dim
 the page with the shared scrim; a non-blocking side pane gets no scrim.
+
+**Side sheets (Round 19).** A right-hand sheet is one of two kinds (`SideSheet` from
+`@/ui/side-sheet`). An **inspector** reads a record (an audit row, an event, a rule, a
+person, a source): from 1280px it sits beside the list, non-modal, with no scrim, as a
+region named by its title; a click or focus on another row swaps the record and never
+closes it, and Escape in a text field beside it belongs to the field; below 1280px it is
+modal. A **task** edits or confirms: always modal, with the scrim and focus trapped.
+Widths are named, never arbitrary: `record` (560px) for an inspector, `wide` (736px) for a
+reader with charts, `default` (448px) or `lg` (672px) for a task, `full` for the case
+sheet. The Audit inspector is the reference behaviour. When either kind closes, focus goes
+back where it came from (WCAG 2.4.3): a sheet opened from a list row has no Radix trigger,
+so `SideSheet` remembers the element focused when it opened (beside the list, the last row
+focused while it was open) and hands focus back to it; a page that returns focus itself (the
+Audit inspector, to the row last shown) prevents the default in its own `onCloseAutoFocus`.
+
+**One event viewer (Round 19).** An event opens in `EventSheet`
+(`soc/components/logs/EventSheet.tsx`, an inspector at `record` width) wherever it is listed:
+Logs, a source's Events tab, a case's Evidence and a chat answer's matching events. No page keeps
+its own event sheet or JSON dialog; a host passes what it already holds (`initial`) or a
+reference the sheet reads again. **Keep the current record, dimmed.** When Previous or Next
+(or `[` and `]`) asks for another record, the sheet keeps the one on screen, dimmed and marked
+busy, until the next one lands, so the reader never sees an empty sheet and focus stays on the
+control they pressed; only when that control goes away does focus move to the record's
+heading. Any inspector that steps through records follows the same rule.
 
 **Motion.** One spring vocabulary (`components/motion/variants.ts`): `SPRING_UI`
 (critically damped, `bounce: 0`, 0.3s visual duration) is the default for tabs,
@@ -278,6 +309,10 @@ statement; `src/soc/__tests__/console-grammar.guard.test.ts` enforces its mechan
    sentence case). Panels in a row or grid are one gutter apart (`PANEL_GAP`). A panel's
    title is an `h2` under the page `h1`; a panel inside a titled group passes `level={3}`
    (`ChartCard` takes the same prop), so the heading outline keeps the group above it.
+   A link in the title row ("View all", "Detail") is a `PanelLink` (Round 18,
+   `@/design-system/panel-link`): 14px medium primary text, underlined on hover with no
+   fill, a decorative trailing arrow icon (never a typed arrow in the name) and a 24px
+   target; a link that must stay an `<a>` uses `PANEL_LINK_CLASS`.
 4. **No nested cards.** `Card` is for a selectable record, a contained editor or dialog
    content; never inside a panel (`Panel`, `ChartCard` or `KpiStrip`), and neither is a
    `StatCard` or a `chrome="framed"` `KpiTile` (the guard test fails on each). Charts use
@@ -306,7 +341,10 @@ statement; `src/soc/__tests__/console-grammar.guard.test.ts` enforces its mechan
    the column edge. The boxed rail is for an in-module view switch, and a value selector
    that is not navigation is a `SegmentedControl`.
 7. **Sentence case and shared primitives.** Labels and headings are sentence case, never
-   tracked capitals. Refresh is the `RefreshButton` (never a hand-rolled spinning
+   tracked capitals (since Round 19 the guard reads every shared component under `soc/` and
+   `ui/`, not only pages). Interface copy uses British spelling: `-ise` ("customise",
+   "summarise"), "normalised", "colour" in prose; CSS and token names are unchanged, and so
+   are existing proper names such as the "Cyber Defence Center" (Round 19 D26). Refresh is the `RefreshButton` (never a hand-rolled spinning
    `RefreshCw`); numbers are a `NumberField` (never a raw `type="number"` input); a live
    condition is a `Callout`, an explanation a help tip (never `Alert variant="info"` on a
    page); nothing is smaller than 11px except the badge primitive; a destructive icon
@@ -318,7 +356,15 @@ Durations, overages and case labels use the shared formatters in `@/lib/format`:
 `fmtDuration(minutes)` ("6d 21h", never "165h"), `fmtOverage(minutes)` ("12d 22h over",
 never "+18613m") and `caseLabel(case)` (always the case number, never the internal id).
 
-**The guard and its allow-list.** `console-grammar.guard.test.ts` fails on: `eyebrow=` or
+**The guard and its allow-list.** Round 19 (UIF) widened the tracked-capitals rule to every
+product file under `soc/` and `ui/` and added two rules: `arbitrary-text-size` (any numeric
+`text-[...]` size there, outside the badge primitive) and `direct-date-format`
+(`toLocaleDateString`, `toLocaleTimeString`, `Intl.DateTimeFormat`, or a `toLocaleString`
+that formats a date, its options naming a date or time part or its receiver a `new
+Date(...)`, in `soc/` and `lib/format.ts`; dates go through `@/lib/time`). Their offenders are exact entries in one allow file per Round 19
+package by file ownership (`UIX.json`, `EVT.json`, `SRC.json`, `TRIAL.json`, `EVR.json`,
+and `backlog.json` for unowned files such as the chat answer blocks); an entry only goes
+down. `console-grammar.guard.test.ts` fails on: `eyebrow=` or
 `breadcrumb=` in a page file; a page's `PageHeader` passing `icon`, `description` (unless
 `embedded`) or `variant="hero"`; tracked capitals in a page file; an arbitrary radius in a
 page file; a card (`Card`, `StatCard`, a framed `KpiTile`) inside a panel (`Panel`,
@@ -413,6 +459,21 @@ page.
   header, the `empty` row and the pager, so the reader can go back.
 - No pager for one page: the footer appears only when there is a second page, a page
   size that would change what is shown, or a selection to count.
+- A label read inside a sentence is sentence case there too: the table's loading status
+  reads "Loading cases" from `ariaLabel="Cases"` (`inSentence` in `DataTable.tsx`), and a
+  leading acronym keeps its capitals ("Loading RBAC roles"). Use `inSentence` wherever a
+  title is spliced into a sentence.
+
+**Event tables (Round 19).** `EventTable` (`soc/components/logs/EventTable.tsx`) is the one
+table of raw events (Logs, a source's Events tab, a case's Evidence), on `DataTable`'s grammar
+with fixed row heights (38px, 30px compact), so loading, dimming or a swap never moves a
+row; above 400 rows only the rows in view (and 20 either side) are drawn. It is **one tab
+stop** (a roving tab index): only the keyboard's row (the first drawn row until one is
+chosen) is in the tab order, so Tab leaves the table in one press. On a row, `j` or Down
+and `k` or Up move, `Enter` or `o` opens the event, Right and Left move between the row's
+time (its open button) and its rule link, and each move is announced ("Row 3 of 200:
+21:12:35, Splunk, web_access"). A long keyboard list of records follows the same rule
+rather than putting every row's controls in the tab order.
 
 **Filters.** `FilterBar` is the only filter layout: the search, at most three primary
 filters (the rest behind "More filters", whose button counts the active ones), the
@@ -439,12 +500,31 @@ auto-refresh cadences read "Off" and "Live" in sentence case. A section that ref
 on its own (Users, Sessions) uses the labelled `RefreshButton` in its actions. No other
 spinner exists.
 
+Since Round 19 the picker is the only time range control and draws one chrome: a quiet
+outline (transparent fill, the 3:1 input edge, foreground text) in the proportional face
+with tabular figures; `chrome="command"` only selects the short label form a page header
+uses ("Last 24h"; only a counted unit shortens, so "Last week" stays whole). The cadence
+trigger is led by its timer icon (the Live pulse replaces it). Two opt-in sections:
+`calendar` (Today, Yesterday, This week, Last week, This month, rounded in the viewer's
+zone; a week starts on Monday) and `custom` (From and To, each a date and a time field,
+under a line naming the zone, "Times in UTC" or "Times in Europe/London (UTC+0)",
+validated on Apply with the error tied to the fields; it emits ISO bounds and a
+`formatRange` label). A page that turns either on accepts any `from` and `to` and sends
+`resolveRange` bounds, never date math the server would round in UTC. A page-local range
+control (a `Select` of look-back windows, a team range control, a second Custom button)
+is replaced by these sections.
+
 **Record lists.** A list of records that are not a table (enrichment providers,
 runbooks, sessions, system workers) is `ListRows` of `ListRow`s on a panel: the title,
 one muted line, a status only for exceptions, an optional control (an on/off switch
 named for the record), one trailing action and the rest in the row menu. Rows are
 divided by hairlines, never boxed: a list of bordered cards is not a list. The row opens
 its record from one control named by its title, whose hit area covers the row.
+
+**A link standing alone.** A link that stands alone in a row or a list (a rule name in the
+Auto-tuning or rule sheet lists) is at least a 24px box (WCAG 2.5.8): `RuleLink
+target="block"` (`block px-0 py-1`, no horizontal padding, so the text keeps its column
+edge), or another 24px box. A link inside a sentence keeps its line height.
 
 **Links that navigate.** A row, row action or Settings row that opens another Console
 page is an `<a href>`, and a plain click on it goes through the router
@@ -454,6 +534,30 @@ new window). Only a safe href becomes a link (`safeRouteHref`: a hash route, a
 same-origin path or an http(s) URL); anything else renders the title as text, the row
 action disabled, or the Settings row without a link.
 
+**Case status.** A case's lifecycle status is `CaseStatus` everywhere it shows (Round 19):
+the status glyph and sentence-case words ("Investigating", "On hold", "Open · awaiting
+analyst"), no chip and no colour, `size="sm"` in a cell or row and `size="md"` in a record
+header. An ended case shows its outcome instead (the filled disposition badge); the AI
+verdict is an outline chip. `StatusBadge`, the tinted chip, has no page left (the chat
+tables and the case's WhyPanel moved at the Round 19 integration); it stays exported for one
+release.
+
+**Severity in rows (Round 19, D43).** A row on Cases, Logs, case Evidence or a chat table
+shows severity as `SeverityWord`: the band's glyph and word in the band's text colour, no
+tinted chip. A log row's level is `LogLevelBadge` (`soc/components/logs/LogLevelBadge.tsx`),
+which renders `SeverityWord` and keeps the source's own reading in its tooltip ("Severity 12
+on this source's 0 to 15 scale."), so a source's scale is never lost; the word, never the
+colour alone, carries the meaning.
+
+**Badges and disabled actions.** A dense badge (a table cell, a meta row, a panel title) is
+`Badge size="sm"` (`px-1.5 py-0 text-2xs`), never the padding by hand. A disabled primary
+button is neutral at full opacity: no fill, muted text and the decorative hairline edge, so
+an idle form's disabled action is never the loudest thing on it and never looks like an
+enabled secondary button (whose fill is the muted fill in both themes); other variants keep
+half opacity. Where a form is
+idle rather than invalid, prefer an enabled action that explains on press, or a disabled
+one with the reason beside it.
+
 **Status and actions.** A status is a `StatusDot`: a 6px dot and words, coloured only
 when it is not the healthy default ("Needs key", "Unsupported"); "Ready" and "Active"
 are the default and are not badged. Row actions are `RowActions`: neutral ghost icons
@@ -462,6 +566,12 @@ only on hover, keyboard focus and in their confirm dialog; the row menu is named
 its row ("More actions for CASE-000048") and lists destructive actions last. Row action
 targets are 44px on a phone, where they are the row's primary controls, and 32px from
 640px.
+
+**Demo mode.** A page says Demo mode is shaping what it shows with one `DemoNotice` (Round
+19): one quiet line under the page header (or at the top of the panel or sheet it
+concerns), the flask glyph, "Demo mode:" in the foreground ink and the page's own plain
+sentence. The spelling is "Demo mode" in interface copy. The top bar chip stays the only
+amber Demo signal; never an amber badge on a panel title or right-aligned header text.
 
 **Messages.** A `Callout` has three intents only: `warning` (a live condition), `error`,
 and `intro` (a first-run explanation the reader dismisses once, remembered per user in
@@ -522,7 +632,8 @@ record; opening and paging records replaces the hash, so J and K never flood the
 **Values.** Every value is a plain text node (#9): the prompt excerpt and tool output sit
 in code blocks labelled as untrusted log data, stored data is shown verbatim, and a secret
 is never shown, only that it changed. Times are UTC by default with a per-viewer local
-option. A filter change is a navigation, so Back returns to the previous view.
+option (the page's own switch, which moves to the Appearance time zone when the page
+adopts `@/lib/time`). A filter change is a navigation, so Back returns to the previous view.
 
 **Case activity.** A case's activity (`CaseActivityFeed`) is a timeline, not a log
 viewer: each row reads as one plain sentence, with internal actor tokens shown as names
@@ -567,7 +678,11 @@ unrelated cards. Pointer resizing and keyboard resizing are the same operation: 
 keys make a documented small step, Shift+Arrow a larger step, Home/End reach the safe
 bounds, and double-click resets. Clamp both panes to usable minimums, persist only a
 presentation preference locally, and remove the handle below the desktop breakpoint;
-compact layouts use an explicit back-to-list path.
+compact layouts use an explicit back-to-list path. A compact layout lands on the list
+(Material 3 list-detail: one pane at a time, the list until an item is chosen): a split
+may open its first record on arrival only where both panes show, and a deep link that
+names a record still opens it at any width (Round 18; the Case Manager opens its newest
+case on arrival only in the xl split).
 
 A routed split workspace may reclaim the shared shell gutter down to a consistent
 16px operational inset on every side, but it remains framed rather than touching the
@@ -583,9 +698,16 @@ page, pane, and panel padding into separate 32px gutters; the resizable detail p
 spend its width on evidence.
 
 Queue rows are a divided list, not boxed cards. A row has two lines: the title and its
-relative age, then the severity word, risk score, display id, and the status as
-sentence-case text with its glyph (a queue that has an outcome of record shows that
-instead, see below). A secondary fact that adds to the title stays in the row's
+relative age, then the severity word, risk score, the status as sentence-case text with
+its glyph (a queue that has an outcome of record shows that instead, see below) and the
+display id. The status comes before the id and truncates only when nothing else can give
+(Round 18): the id never truncates, and below a 26rem queue a case number shows only its
+trailing sequence ("000046"; `splitCaseNumber`, `CASE_NUMBER_PREFIX`), with the full number
+in the row's accessible name and hover title. The prefix hides only when every numbered row
+loaded in the queue shares it (`sharedCaseNumberPrefix`, at least two rows), so the digits
+left on screen still tell any two rows apart; a template with a date after the sequence, a
+yearly reset across years or a changed prefix keeps every number whole. A status lozenge cut to "Investigat..." hides
+the one word the row exists to show. A secondary fact that adds to the title stays in the row's
 accessible name. The word carries severity; a left rail only reinforces it (solid for
 critical and high, dashed for medium, none below). Hover, keyboard focus, selected (checked box and a
 light tint) and open (a stronger tint, a primary edge rail and `aria-current`) never
@@ -680,12 +802,16 @@ treated as an analyst's call.
 
 **Case header.** The header stays put above every tab and is the same height for every
 case: a 44px title row, a 24px meta strip and 36px underline tabs, 118px in all, with the
-same padding at the top of every tab body. The title row holds the title (one line at
-every width, truncating first, its full text on hover and in its accessible name), one
+same padding at the top of every tab body. The title row holds the title (from a 40rem
+pane one line, truncating first; below it, up to two lines clamped inside the 44px row;
+its full text on hover and in its accessible name at every width), one
 primary contextual action, the Take action menu (every other verb), Ask AI, a "More
 options" menu (copy link, open in new tab), the inspector toggle (`]`) and Back. Below a
-40rem pane the primary action and Take action show as icons, named for assistive
-technology. The meta strip never wraps: the case number with its copy control, severity,
+40rem pane (a phone) the primary action keeps a short visible word ("Close", "Acknowledge",
+"Resolve", "Reopen", "Resume", "Review") inside its full accessible name, never an icon
+alone; Take action shows as an icon named for assistive technology; and the header has one
+overflow menu: More options hides and Take action holds the case link (Copy link, Open in
+new tab) as its last group. The meta strip never wraps: the case number with its copy control, severity,
 the status while the case is open or its outcome once it ended, the Risk chip (its
 explanation on hover or click), the AI verdict (explained the same way) with the live AI
 run chip after it, the owner (its one editable home, opened with M), the SLA while open
@@ -696,7 +822,9 @@ verdict below 40rem (below 48rem while the AI run chip shows: below those widths
 the longest status words, it would sit at its floor), the owner's name and the review
 chip below 44rem, the SLA below 52rem. The owner's
 monogram never hides, and the case number never hides. On a short line the owner's name
-truncates first, then the verdict's words down to the chip's 5rem floor (its label and
+gives way first, whole: a name that would show cut is hidden (the monogram stays, with the
+full name as the owner button's hover title) and comes back on a new owner or once the
+strip has grown by the name's width; then the verdict's words down to the chip's 5rem floor (its label and
 confidence keep their width), then the start of a long case number, and the status words
 or the outcome give way last, only once the others are at their minimum: on a phone-width
 strip, where the owner's name and the verdict are already hidden, a long case number and
@@ -711,8 +839,9 @@ at any pane width (a long case number leaves the line short on a wide pane too),
 badge's words end in an ellipsis inside its whole border, and the whole outcome is its hover
 title. A review
 sample has no band in the header: its sentence is the review chip's hover and the
-Summary's first block. Tags, the campaign, the factor reading of the risk, Ask AI about the case
-and the Sample mark live in the inspector. The primary action follows the status: Acknowledge when new; Close case while open,
+Summary's first block. Tags, the campaign, Ask AI about the case and the Sample mark live
+in the inspector; the factor reading of the risk is the Summary's risk composition (the
+inspector's Signal keeps its digest and has no factor disclosure since Round 18). The primary action follows the status: Acknowledge when new; Close case while open,
 investigating or awaiting an analyst (Escalate is in Take action, and C opens the close
 dialog wherever a close is allowed); Resume when on hold; Mark resolved when escalated;
 Close case when resolved; Reopen when closed. A case the AI agent closed whose auto-close
@@ -743,61 +872,176 @@ one section (Threat context's MITRE techniques, indicator reputation, clustering
 context) are set apart by space under a smaller heading, never by a second hairline that
 would read as a sibling section. A link to a section holds it at the top of the pane while
 the content above it loads, and lets go when the analyst scrolls. A fact has one home: no
-tab shows the header meta strip's current values (severity, risk, the AI verdict and
-confidence, owner, SLA, and the current status or outcome). A tab may name what happened
-as an event: the Summary's Timeline rows say a decision, a classification or an assignment
-when it happened, and its Decision says who settled the case. The inspector is a digest
-beside the tabs, so a tab may name what it lists (the Summary's entity and related cases).
-The **Summary** (Round 17, the Brief before it) is the one case tab drawn as modules, in
-the manner of an incident overview: each module is the design system's `Panel` (the tinted
-borderless `.surface-panel`, a 14px semibold `h3` title, at most one provenance tag, and
-most with one quiet link, an arrow after muted words, to the tab or section that holds the
-whole of it), on a grid that follows the case pane through `@container/summary`: one
-column, two from a 36rem pane, three from 64rem, with a 16px gap (20px from 64rem). A
-module without a tag keeps the tag's 18px box, so titles side by side share one baseline.
-The order is fixed in the DOM: the review note and an investigation error as notices above
-the grid, then **AI summary** (ai: the hero and the Summary's only large text, the model's
-own reading in at most three sentences at 16px medium, clamped to five lines, and the
-recommended action while the case is open, under the reading or, when the hero is at least
-52rem wide, beside it; a case the AI has not assessed is titled "Summary", untagged, with
-its system summary; a queued or running run adds one muted line in the queue's words),
-**Next step** (the runbook's next required step on an open case, its title clamped to two
-lines over one muted line with the runbook's name, the phase and the step's number, and
-"Open step" as the title row's link), **Decision** (code, or analyst when a person settled
-it, named "Analyst policy" when an operator's declared-benign rule closed it: the decision
-line at body size, what the code did before a person's close, and the auto-close reading
-in one explain trigger, the authority sentence once under it, and "View record", with the
-automation count, which opens the Decision record sheet), **Detection** (source: one lead
-line on how the detection fired, from the trigger's fields ("Every occurrence is
-investigated · severity 90", "At least 5 events in 2 minutes · severity 50 to 75"), never
-the rule, the entity or the stored sentence, which Evidence keeps (an older trigger reads
-as its stored sentence); then the primary entity with its scope words, Copy and Ask AI, and
-the events with two recorded times, side by side when the module is wide; no lead line
-when the detection recorded none, and no rule or source rows, which the title and the
-inspector hold), **Context** (the MITRE techniques from the triage read, up to four, in two
-columns when wide, tagged ai, and the related cases, tagged code; absent when the case has
-neither) and **Timeline** (five rows at most, oldest first, each with an icon tag for the
-source, the code or a person; events that arrived together fold into one row, a decision
-row uses the Decision's words, the newest person row always shows, a replaced close says
-"The AI investigation then replaced the close.", one "{n} more in Activity" row sits in
-each gap where rows were folded, and "Times in UTC" sits at the module's foot). At two
-columns the hero and the next step each take the row; at three the next step sits beside
-the hero (the hero takes the row when there is none), and the other modules fill rows of
-three: one alone takes the row, two read narrow then wide, three sit side by side, and four
-read narrow and wide, then wide and narrow (Decision beside a wide Detection, a wide Context
-beside the Timeline), so no band is wide and sparse and no absence leaves a hole. The
-decision line is a sentence about who settled the case and how, never the `key=value`
-record, which the Decision record keeps word for word: "Sent to an analyst by the case
-policy." for every routing to a person (an escalation included), "Closed automatically by
-the case policy." for every close the code made (never "by the AI": the code closes against
-the operator's policy, #3), and on a person's close the person's own decision ("Closed by
-meera.pillai."), with what the policy recorded before them as the muted line under it
-("Before that: ..."). The reason the code recorded follows the route only when there is no
-auto-close reading to say why. The AI summary never falls back to the deterministic
-decision's text, which belongs to the code and is shown, attributed to the code, only in
-the Decision (G17). Every number on the Summary is a raw count, a recorded time, an id or
-quoted data (`data-summary-value`), or sits inside an explain trigger. A module's link to a
-tab gives the selected tab's trigger focus, and a section link focuses the section's
+tab repeats the header meta strip's current values (severity, risk, the AI verdict and
+confidence, owner, SLA, and the current status or outcome) as values. The header keeps the
+current values as chips, and the Summary's Situation band draws the instrument behind
+them (Round 18): the confidence against the auto-close bar, the risk's composition and the
+SLA clock, which a chip cannot show. A tab may name what happened as an event: the
+Summary's Activity clock marks a decision, an acknowledgement or a close when it happened,
+and its Situation band says who settled the case. The inspector is a digest beside the
+tabs, so a tab may name what it lists (the Summary's scope and related cases).
+The **Summary** (Round 17, the Brief before it; redrawn in Round 18 as a visual incident
+overview in the manner of Microsoft Sentinel, Defender XDR, Cortex XSIAM and CrowdStrike
+Falcon) is the one case tab drawn as modules, and every module but the AI summary carries
+one data graphic drawn from recorded data. Each module is the design system's `Panel` (the
+tinted borderless `.surface-panel`, a 14px semibold `h3` title, at most one provenance tag,
+and one title-row link to the tab or section that holds the whole of it, a `PanelLink` like
+every panel's (a module's in-body links, "+N more" and the sheet links at its foot, stay
+quiet muted words)), on a grid that follows the case pane through `@container/summary`: one column, two
+from a 36rem pane, three from 64rem, with a 16px gap (20px from 64rem). A module without a
+tag keeps the tag's 18px box, so titles side by side share one baseline, and a module with
+nothing to draw does not render. The order is fixed in the DOM: the review note and an
+investigation error as notices above the grid, then:
+
+- **Situation** (a band, the row at every width, before the AI summary: D5): three
+  instruments side by side from a 48rem band; from 34rem the verdict and the risk side by
+  side with the SLA under them. The band has no visible title: a visually hidden `h3`
+  "Situation" names it, and each instrument's label is an `h4`, so heading navigation
+  reaches it like every other module. *AI verdict*: the verdict word with its icon, the
+  confidence as the band's large figure inside the decision explainer, a gate meter (the
+  confidence as a solid fill and a dot on a 0 to 100 track at most 28rem long, the
+  auto-close bar of today's policy as a labelled tick, the part past the confidence
+  hatched when that verdict's auto-close is off, never the confidence itself) and ONE
+  caption line against **today's policy** ("Meets bar 85% and ceiling 30 · today's
+  policy", "Auto-close off for true positives", "Never auto-closes") inside the decision
+  explainer, which holds the whole two-condition sentence and reads the gate recorded at
+  decision time beside it; then ONE decision row (who settled the case, below, with
+  "agrees with AI" as a small check mark on a person's classification that agrees) and
+  "View record", which opens the Decision record. The band is a picture, not a
+  paragraph: it never repeats the policy fact in a second sentence, and never says "a
+  person decides" once someone has. *Risk*: the score over 100 inside the risk explainer, a
+  stacked bar of the recorded factors (each segment its contribution to the score, its
+  value times its weight over the weights in force, coloured from the chart ramp and
+  never told by colour alone: the legend names each factor with its points, each in its
+  own explainer), each part placed at the sum of the parts before it with its separator
+  painted inside it, so the fill ends exactly at the score and a score under the ceiling
+  never crosses its tick, the auto-close ceiling as a tick, and one lead line ("Mostly
+  reputation", "Led by volume and velocity"); a case scored before the weights were
+  recorded says "The weights in force were not recorded, so the parts cannot be drawn.",
+  draws the score alone and lists the five stored factor values (0 to 100), each in its
+  own explainer. *SLA* (only under an enabled SLA policy): the server's SLA reading as a
+  headline and one row per clock (response, resolve), each a bar of the time used against
+  its target, broken past four times the target so an overrun never flattens the rest,
+  with its words ("Met in 10m of 2h", "1h 53m left of 2h", "Overdue by 42h") in an
+  explainer. Every track (gate, risk, SLA, the case clock, the Scope bars) is the muted
+  fill with a 1px `--border-strong` outline, 3:1 against the panel in both themes (the
+  contrast gate's "Summary track outline" pair), so an empty track never disappears; a
+  threshold tick's 11px label keeps 4px clear of the next line. Every fill the graphics use
+  as a cue is 3:1 against the panel in both themes (the contrast gate's "Summary graphic"
+  fills): where the light theme's own fill is under it (medium, warning) the graphic takes
+  that colour's panel text step. Under forced colours every drawn part keeps a system
+  colour (a fill CanvasText, Highlight or GrayText, a hatch its stripes, a separator
+  Canvas) through its `data-summary-fill`, `data-summary-hatch` or `data-summary-sep`
+  marker, and a track draws a real outline in place of its ring.
+- **AI summary** (ai, two columns at three with the Response beside it, else the row: the
+  model's own reading in at most three sentences at 16px medium, clamped to five lines;
+  the recommended action as one pill, "Recommended action: ...", while the case is open,
+  wrapping to two lines rather than cut; one muted line naming the logs the investigation
+  queried; and **Key findings**, up to four rows from the rationale's evidence, with an
+  event-count chip that opens those events on Evidence. One finding sits under the
+  reading; two or more sit beside it from a 48rem module. A finding's mark follows the
+  verdict, never an alarm on a benign case: "Found" in the high tone on a true positive,
+  "Found" in the foreground on needs-human, otherwise a neutral "Finding"; a ruled-out
+  check reads "Clear". A case the AI has not assessed is titled
+  "Summary", untagged, with its system summary; a queued or running run adds one muted line
+  in the queue's words).
+- **Response** (the runbook run as a phase strip: one cell per step in phase order, every
+  cell the same width, done, skipped (hatched in the full muted ink, 3:1), waiting or
+  current, the steps not yet done outlined at 3:1, grouped by phase with the phase's name
+  at 12px under its group, or its short form ("Invest.", "Recov.") with the whole name as
+  its title when the group is narrow, never a lone letter or a cut word; when even the
+  short form does not fit (a one-step phase on a phone), one row per phase with the whole
+  name first; a one-line key of the cell states the run shows; bars when the run has more
+  than 30 steps; the runbook's name as one muted line; the next required step on an open
+  case with "Open step"; its link reads "Open runbook").
+- **Attack chain** (ai: the MITRE techniques from the triage read on the ATT&CK tactics in
+  kill-chain order, `lib/attack-tactics.ts`. The reading counts TECHNIQUES, never tactics:
+  ATT&CK files one technique under several tactics, so each technique is drawn once, at
+  its home tactic (the first of its tactics in kill-chain order) with "+3 tactics" in
+  muted words, and the caption says "1 technique, listed under 4 tactics". Under the chips
+  a 15-tick strip: a home tactic filled, a tactic a technique is only also listed under
+  outlined, the rest a thin rail at 3:1, and one bracket labelled with its id over a
+  multi-tactic technique's tactics. A module narrower than 48rem lines the chips up with an
+  arrow between different home tactics, never between the tactics of one technique; a
+  wider one stands each chip over its home tactic. "+N more" opens Threat context).
+- **Activity** (two lanes with their own scales, so a ten-minute burst beside a four-day
+  hold reads correctly: the *detection window*, the case's events as ticks, or a 24-bucket
+  histogram past 40 events, coloured by the case's severity band at full ink (a higher
+  source severity is a taller tick, never a fainter one), with its span as a
+  bracket under the axis ("span 9m") and the first and last time; when the case holds more
+  events than the read returned, the header says so ("500 events · first 50 shown") and
+  the window runs to the last event at scoring when that is later; or without the events
+  read a muted span band with severity caps "at scoring"; fewer than two distinct times
+  draw one point and words ("1 event at 21:19 UTC"), never an empty axis; the trigger reads
+  "source severity 90" (the source's scale, not the case's band). A dashed connector runs
+  from the window's end to the case's opening with "16m to detect · 2m after the last
+  event". The *case clock* runs from the opening to now or the close, with every marker at
+  its REAL time (opened, decided, a person's acknowledgement, assignment and status moves,
+  closed), markers of one moment merged into one ("1-2") and never moved along the axis,
+  braces in words ("10m to first response" ending on the acknowledgement, "3h 52m to
+  resolve"), the SLA's due times inside the lane as ticks ("Response due") with the
+  overdue stretch of a running clock hatched, and a numbered legend. The close time is the
+  recorded one, never padded: a case closed within a minute of opening draws one combined
+  marker, "Opened and closed automatically at 01:34 UTC", headed "Closed at opening" or
+  "Closed in under 1m", and no lane. "How this case was built" sits under the legend and
+  opens the six-stage story; times in the viewer's zone, named in the caption, "Times in
+  UTC" or "Times in Asia/Kolkata (UTC+5:30)", as on Evidence).
+- **Scope** (source: who touched what. With the Summary's own events read (a viewer who
+  holds `sources:read`), a small flow from the events' sources (source IPs, else users; a
+  user case starts at the user) to their targets (destinations, else hosts), each node a
+  value with its role words, Internal or External, Copy and Ask AI, one connector with the
+  events between them; then the other values the events name. The flow is a group, never
+  an image (its nodes hold buttons); the connector is its graphic, named with the whole
+  reading. Each Copy button names the role and the value it copies ("Copy host vpn01"). When every value is in
+  every event the caption says it once ("Each value in all 9 events read") and no bar is
+  drawn; bars show only when the counts differ, beside the value in a wide module and
+  under it in a narrow one, so a value is never cut to make room. The primary IP carries
+  its reputation as recorded at scoring, a small meter and its words ("Malicious, at
+  scoring"), never a fresh lookup. Without the read, the primary entity and the rule's
+  values with one muted line saying why ("The events need access to read sources. Showing
+  what the case recorded.")).
+- **Related cases** (code: the triage read's `related` cases, with one dot per case up to
+  three and a verdict mix bar from four, their counts in words, and one row each, at most
+  five, with its number (a hover card), title, short verdict and the relationship in words
+  ("Same IP · linked by correlation", "Same user"), under the title in a narrow module; a
+  linked case the read did not resolve is "not read", its own outlined class, never "not
+  assessed"; "+N more in Related cases" opens the rest on Evidence.
+  The campaign the case belongs to is one chip above them, named by its name or, without
+  one, by what ties it together ("Campaign of 2 cases: user vpatel, T1566 and T1078"),
+  never an unnamed control; the link reads "All related").
+
+The packing is `summarySpans`: at two columns every module takes the row except a short
+Scope (no events read) and the Related cases, which sit side by side; at three the Situation band takes the row, the AI
+summary takes two columns with Response beside it, the Attack chain takes the row (its
+strip is the kill chain's rail across the pane), Activity takes two columns with Scope
+beside it, and Related cases take the row. A short Scope (no events read) sits beside the
+Related cases instead and the Activity takes the row, so a short panel never stands beside
+a tall one. A row is packed so no cell is left empty. Each graphic is hand-built SVG or CSS
+(no chart library in the case pane), marked `data-summary-graphic`, with `role="img"`, a
+name that reads the whole graphic, and a visually hidden list of the same values; content
+text, legends and captions are 12px or larger (11px only for axis times, threshold tick
+labels and marker numbers); motion is limited to state-change cues and is static under
+reduced motion. The
+Summary's own reads come after first paint: the case's events
+(`/api/cases/{id}/events?limit=50`, one coalesced audit row) only for a viewer who holds
+`sources:read`, never the threat context (which can call enrichment providers); the
+techniques and related cases ride on the triage read, and the trace and the stages load
+only when their sheets open. The span the Summary names is the first event plus the span
+recorded at scoring, labelled "at scoring", or the events read's last time once loaded
+(the case records no last-seen time). The decision line is a sentence about who settled
+the case and how, never the `key=value` record, which the Decision record keeps word for
+word: "Sent to an analyst by the case policy" for every routing to a person (an
+escalation included), "Closed automatically by the case policy" for every close the code
+made (never "by the AI": the code closes against the operator's policy, #3), and on a
+person's close the person's own decision ("Resolved by asha.iyer"); what the policy
+recorded before them is the Decision record's (and the row's title), never a second
+paragraph on the band. The AI summary never
+falls back to the deterministic decision's text, which belongs to the code and is shown,
+attributed to the code, only in the Situation band's decision line (G17). Every number on
+the Summary is a raw count, a recorded time or span, an id, quoted data, a threshold of
+today's policy, or a visually hidden mirror of a graphic (`data-summary-value`: `count`,
+`time`, `span`, `id`, `quoted`, `policy`, `mirror`), or sits inside an explain trigger.
+A module's link to a tab gives the selected tab's trigger focus, and a section link focuses the section's
 heading. The Decision record and "How this case was built" (the six-stage story) open
 beside the case in non-modal right sheets (34rem), one right-edge sheet at a time: either
 closes the other, the facts sheet and the review, and a tab change or a case switch closes
@@ -831,7 +1075,7 @@ for a viewer who may read runbooks and the case's tasks for everyone. **Activity
 Discussion and Files in the main column with History in a side column from a 52rem pane
 (a container query, never the viewport); it has no owner control and no tasks. History is the case's own lifecycle,
 newest first, with who, when and the actions taken. A decision entry gives the reason
-the code recorded, in the Decision module's words; a status move gives the reason its
+the code recorded, in the Summary decision line's words; a status move gives the reason its
 dialog collected (Hold, De-escalate) when it differs from the note, and the resolution
 it recorded. A note longer than three lines is clamped with "Show more", so the whole
 note is one press away, and the list shows eight entries with "Show N earlier" below
@@ -1688,6 +1932,14 @@ own page instead.
   launcher should offer one calm first decision, then reveal precision on demand.
   Because the palette has wide, compact, and keyboard openers outside its Dialog,
   remember the exact opener and restore focus to it on Escape, selection, or close.
+  Enter opens the first row on screen (Round 18): pages whose name is the query, starts
+  with it, or has a word that starts with it lead under "Go to page" (at most five, exact
+  names first), and when the remote case and source hits render above the local rows cmdk
+  already selected, the palette moves its controlled selection back to the first row and
+  keeps it in view, unless the person moved it with the keys or the pointer since the
+  query changed. Each time the palette opens, the selection starts afresh on the first
+  row once the list and its Recent rows have rendered, never on a row kept from the
+  previous jump.
 - The top bar compacts by its OWN width (`@container/topbar`; the tiers are
   `TOP_BAR_TIERS` in `soc/AppShell.tsx`), never the viewport, because the rail decides
   its width as much as the window does. The current page name has priority: it never
@@ -1697,14 +1949,15 @@ own page instead.
   inside). Below `sm` the bar's gaps are 6px, so "Workspace" stays whole beside
   "v0.2.0 · Testing" on a 360px phone. The search field shrinks first, down to 11rem,
   and becomes its icon opener below 46rem of bar; below 62rem the chips
-  (Demo mode, platform health, update, source notice, account name) go icon-only, each
+  (Demo mode, platform health, update, account name) go icon-only, each
   with a tooltip and its full accessible name; below 72rem the product name leaves the
-  breadcrumb (the rail carries the logo); below 40rem appearance, the account menu and a
-  source notice move into the Console controls sheet. Width tiers cannot know which
+  breadcrumb (the rail carries the logo); below 40rem appearance and the account menu move
+  into the Console controls sheet. Since Round 19 a source notice is not a chip: it is a
+  "Source available" section of the release badge's popover, marked by a dot on the badge. Width tiers cannot know which
   chips are present, so the bar also measures itself (`useTopBarFold`,
   `soc/top-bar-fold.ts`): while the field would get less than 11rem, labels fold one at
-  a time, least important first (product name, account name, source, update, health,
-  Demo mode), and only when every label has folded may the field narrow further. The
+  a time, least important first (product name, account name, update, health, Demo
+  mode), and only when every label has folded may the field narrow further. The
   field reads by its own width (its own size container): the full placeholder from
   19rem, "Search…" and the shortcut from 9.5rem, below that only its icon, never a
   clipped word. Nothing in the bar wraps or squeezes:
@@ -1746,6 +1999,19 @@ canvas, only the word “Loading”, a page-local spinner, or several competing 
 animations. Keep usable content mounted during refresh and use the existing
 `LoadingBar`; do not add another animation dependency. Button-level progress remains
 local to the button it disables.
+
+**A first load keeps the page's geometry (Round 19).** A page draws its header, its KPI strip
+and each panel's frame before the data arrives, so nothing moves when it lands. A header count
+reads "Loading {noun}" until it has a number, never a zero. A KPI tile on a first load shows
+`LoadingNumeral` (`soc/components/LoadingNumeral.tsx`, a quiet bar the size of a numeral) with
+"Loading" under it; a tile whose figure is being replaced keeps KpiTile `pending`. A panel
+frame waiting for its data uses `DelayedLoadingState` (`soc/components/DelayedLoadingState.tsx`):
+the shared `LoadingState`, geometry kept but invisible and unannounced for its first 200ms
+(`useDelayedFlag`), so a fast load never flashes a ring and a slow one still says what it waits
+for. **Hold the height until the first answer.** A region whose height depends on the answer
+(the Logs source strip, the field lists beside the results) keeps its last known height, or
+one line, until the first answer arrives, then draws in one frame, rather than drawing empty
+and pushing the content below it down.
 
 Manual page and queue reloads use the shared `RefreshButton`. Keep its visible action
 label and fixed icon slot mounted while the request runs; indicate progress with the
@@ -2024,10 +2290,10 @@ are authoritative:
 
 - Preserve the familiar left-to-right lifecycle order and the current selected-window
   scope. Do not invent, relabel, or hide volume to make a branch look fuller.
-- **Alerts ingested**, **After clustering**, and **Cases opened** change unit. In Simple,
+- **Records ingested**, **After clustering**, and **Cases opened** change unit. In Simple,
   draw both transitions as real filled, tapered ribbons so the complete path is visible.
   Use the documented square-root display scale to keep later stages legible, disclose that
-  compression beside the graph, and keep exact counts plus alert/cluster/case units in the
+  compression beside the graph, and keep exact counts plus record/cluster/case units in the
   labels. Never present those mixed-unit ribbons as mathematically conserved.
 - In Simple, treat **Auto-cleared by AI**, optional **Closed by analyst policy**, and
   **Escalated** as the conserved split of opened cases. Split Escalated again into
@@ -2037,9 +2303,9 @@ are authoritative:
   authoritative arithmetic.
 - Every Simple stage label carries its exact count **and** a percentage; the count stays
   primary and the share is rendered quietly beside it. Simple uses exactly one share rule:
-  each stage's share of the stage it came from—clusters of alerts ingested, cases of
+  each stage's share of the stage it came from (clusters of records ingested, cases of
   clusters, the conserved case split of cases opened, and human closure of escalated
-  cases. That one rule governs **every surface Simple can render**. The flow band and the
+  cases). That one rule governs **every surface Simple can render**. The flow band and the
   narrow-width evidence rail are alternative presentations of the same flow and are never
   on screen together, so the rail repeats the graph's parent-relative shares—including the
   em-dash baseline—rather than Detailed's funnel-top arithmetic. That denominator must be
@@ -2105,6 +2371,24 @@ baseline, direction, sample, and formula. A measured value may remain visible be
 an **Insufficient** state, but missing evidence renders as an em dash—never zero.
 Loading, unavailable, collecting, insufficient, and not-applicable are different
 operator states and must not be collapsed into one neutral card.
+
+A trend of bucketed values (spend per day, cases per hour) is drawn as it is (Round 18,
+`TrendArea`): a straight line between buckets (`linear`, never a smoothed curve that bulges
+between days and shows values no bucket had), each bucket marked as a point when there are
+14 or fewer, a Y axis sized to its widest label, and a tooltip that names the series
+("Spend", never "Value").
+
+A chart's slices are told apart by colour as well as by their legend (Round 18). Where a
+semantic palette maps two categories to one token, a categorical chart gives them distinct
+steps of the colour-blind-safe chart ramp instead, and a label keeps one colour across the
+charts on a page: the Metrics disposition donut keeps True positive red, Suspicious orange
+and False positive the blue-grey `info` (the Verdict mix donut beside it draws them the
+same) and draws Benign, Duplicate and Undetermined as `chart-5`, `chart-4` and the dark
+yellow `chart-7` (`DISPOSITION_DONUT_TOKEN`), where the verdict palette had given four of the
+six two near-identical greys. A neutral grey is not used beside `info`: the two read as one
+slice. Each such mixed set is its own group in `gate-cvd.mjs` (`CATEGORICAL_SETS`), measured
+apart under normal vision and the three dichromacies in both themes, and the legend still
+names every slice with its count and share.
 
 Agent Effectiveness is aggregate-only and deliberately has no composite score.
 Analyst agreement and correction share one graded-case quality domain; human review
@@ -2177,6 +2461,40 @@ select it for the full arithmetic. The Explain kit renders it and computes nothi
   fails if it reaches the entry.
 
 ## Theme and appearance
+
+**Times (Round 19).** Every instant goes through `@/lib/time` (import it from there; `@/lib/format`
+re-exports only `formatTimestamp`), in one British order with the zone always printed, in
+the value ("12 Dec 2026, 21:26 UTC", "2026-12-12 21:26:31 UTC+1") or in the column header a
+clock cell sits under ("Time (UTC)"). The zone is the viewer's Appearance choice (local by
+default): React code reads it through `useViewerZone()` or `useTimeFormat()`, and
+`formatTimestamp` (a stored time to the minute, "12 Dec 2026, 21:26 UTC") reads it from
+`<html data-viewer-zone>`, which the prefs provider stamps. A relative reading ("5m ago")
+carries its full instant for a screen reader (`TimeText`), never in a native `title`; with
+`detail` the shared tooltip shows it and the same instant in the other zone, on hover and
+keyboard focus. Relative times use `formatRelative` (past and future: "5m ago", "in 3h");
+`humanizeUntil` is only for a deadline, where a past one reads "expired" (an approval's
+expiry). Never `toLocaleDateString`, `toLocaleTimeString`, `Intl.DateTimeFormat` or a
+date's `toLocaleString` on a page: they drift with the browser locale and print no zone (the
+guard counts them). A day offset in date math (`now-1d`, `now-1w`) moves by calendar days in
+the zone, so Yesterday and Last week stay whole across a daylight saving change.
+`@/lib/time` is **lazy only**: the entry path never imports it (the entry chunk budget), so an
+entry module reaches a time through `@/lib/format`'s `formatTimestamp` re-export at most. A
+page whose times follow the viewer's zone reads and writes the zone only through
+`@/lib/time` and `soc/appearance.ts`; it never keeps a zone key or switch of its own.
+
+**Appearance choices (Round 19, D24).** Settings, Account, Appearance holds the viewer's
+personal presentation choices beside Theme and Reduce transparency: **Table density**
+(Default, or Compact, which steps every `DataTable` one rung tighter; the Case Manager
+queue, the Logs table and the audit log are not `DataTable`s and keep their spacing until
+their owners adopt `useTableDensity()`, so their copy never names them) and **Time zone**
+(Local, the device zone named with its offset, or UTC). Both live in `UserPrefs.misc`
+(`table_density`, `time_zone`; absent means the default), apply at once, follow the user
+across devices, and are read only through `soc/appearance.ts`, so an unknown stored value
+reads as the default. Round 19 adds no colour themes.
+
+**Bars.** A bar in a `BarList` is a solid fill on the muted track (the first chart colour,
+or the row's semantic colour), never the old primary-to-accent gradient, which faded every
+bar's end and weakened the length reading.
 
 System, Light, and Dark are the three supported modes. Signed-in appearance entry points
 use `PrefsProvider.setThemeMode`; the pre-auth Login delegates directly to the same
@@ -2308,7 +2626,7 @@ telemetry or repeated security claims.
   48px; the setup and forced-change submits are the ordinary primary `Button` at the same
   size. Credential fields keep password-manager `autocomplete` and paste. Every phone
   target is at least 44px tall: the text links (`min-h-11`, natural height from the small
-  breakpoint up), **Back** and the demo **Use** (44px, 32px from the small breakpoint up,
+  breakpoint up), **Back** and the demo **Use these** (44px, 32px from the small breakpoint up,
   with `-mr-2` so their text ends on the content edge), the appearance buttons (44px, 28px
   from the small breakpoint up) and the password reveal toggle. **Continue**, **Sign in**,
   "Verify and continue" and "Set password & continue" stay enabled while their field is
@@ -2394,7 +2712,7 @@ telemetry or repeated security claims.
   inside the Console, after the hand-off.
 - **Footer.** The support link (it says it opens a new tab), operator notes and
   `footer_text` as one muted 12px line under the form, all plain text. Seeded demo
-  credentials label the username and password under the form; their **Use** action fills
+  credentials label the username and password under the form; their **Use these** action fills
   the form and moves to the password step, and never submits it.
 
 Legacy `split`, `centered` and `full` branding values remain readable and round-trip for
@@ -2592,7 +2910,24 @@ scroll inside that frame.
 ## Accessibility and verification
 
 - Keyboard focus is always visible; use the shared focus ring.
+- The highlighted row of a menu, a select list and the command palette (keyboard or
+  pointer, Radix `data-highlighted` or cmdk `data-selected="true"`) keeps the `bg-accent`
+  wash and adds a 2px leading rule in `--ring` (Round 18: the `.menu-highlight` class in
+  `theme.css`, applied through `menuHighlight` in `lib/ui-recipes.ts` by the `DropdownMenu`,
+  `Select` and `Command` items and the `menuItem` recipe). The wash alone
+  is 1.27:1 against the popover in light and 1.09:1 in dark, which likely fails WCAG 1.4.11
+  focus indicator contrast; the rule measures at least 3:1 against both colours it touches
+  (`--ring` on `--accent` and on `--popover`, bar 7 of `gate-contrast.mjs`: 3.72:1 and
+  4.74:1 in light, 6.52:1 and 7.14:1 in dark). The rule is a border on the row's
+  `::before`, drawn only while the row is highlighted, so forced colours keep it and a
+  resting row draws nothing. A hand-built list with its own highlight uses the recipe too.
 - Icon-only controls have an accessible name and a target of at least 24×24 CSS pixels.
+  So does a selection checkbox, whose box stays 16px (Round 18): in a `DataTable` the whole
+  leading cell toggles its row and the header cell selects every selectable row (never the
+  row's own click; keyboard users still reach the checkbox itself); a checkbox outside a
+  table gets an invisible `::before` 6px around its 14px padding box (`before:-inset-1.5`,
+  26px; a 4px inset measures only 22px), as the Case Manager row and "Select all visible
+  cases" checkboxes do.
 - Radix primitives provide menu, dialog, radio, tabs, tooltip, and focus behavior.
 - Render source/log/user text as plain text. Truncation has an accessible full-value
   path (hover/focus detail, title, or expanded view).

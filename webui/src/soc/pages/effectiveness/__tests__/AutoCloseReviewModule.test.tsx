@@ -111,7 +111,10 @@ describe('AutoCloseReviewBody', () => {
 
   it('says when the review is off and when counts are lower bounds', () => {
     render(<AutoCloseReviewBody data={metrics({ enabled: false, ledger_complete: false, eligible: { count: 3, complete: false } })} />);
-    expect(screen.getByTestId('review-module-off')).toHaveTextContent('Auto-close review is off.');
+    // The same sentence as the Case Manager's Review lane, naming the section by its title.
+    expect(screen.getByTestId('review-module-off')).toHaveTextContent(
+      'Auto-close review is off. Turn it on in Settings → Correlation, risk, auto-close → Auto-close review.',
+    );
     expect(screen.getByTestId('review-eligible')).toHaveTextContent('at least');
   });
 });
@@ -122,6 +125,12 @@ describe('AutoCloseReviewModule', () => {
     render(<AutoCloseReviewModule hours={720} />);
     await waitFor(() => expect(screen.getByText('Not enough reviews yet')).toBeInTheDocument());
     expect(metricsMock).toHaveBeenCalledWith('now-30d', expect.anything());
+  });
+
+  it('holds about its settled height while the first read is out (Round 19 UIX, no jump below)', () => {
+    metricsMock.mockReturnValueOnce(new Promise(() => {}));
+    render(<AutoCloseReviewModule hours={24} />);
+    expect(screen.getByRole('status', { name: 'Loading the auto-close review' })).toHaveClass('min-h-96');
   });
 
   it('maps hours to tokens and words durations', () => {
