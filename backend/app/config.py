@@ -1402,6 +1402,7 @@ _RUNBOOK_SWITCH_DEFAULTS: dict[str, bool] = {
     "ai_step_drafts": True,
     "require_distinct_approver": False,
     "step_approvals": False,
+    "auto_execute": False,
 }
 
 
@@ -1594,6 +1595,12 @@ class RunbookConfig(BaseModel):
     auto_attach: bool = True
     fallback: bool = True
     investigator_guidance: bool = True
+    # Round 20 (POC): the agent auto-runs an attached per-case runbook's READ-ONLY
+    # investigative steps (Lookup, Check) during triage, stopping at the first
+    # Decision/Action/Record or approval step. Off by default; see
+    # runbook_runs.autorun_attached_run.
+    auto_execute: bool = False
+    auto_execute_max_steps: int = Field(default=40, ge=1, le=400)
     rag_corpus: bool = True
     ai_suggest: bool = True
     ai_step_drafts: bool = True

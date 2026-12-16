@@ -1203,6 +1203,8 @@ async def _reevaluate(state: Any, case: Any, *, trigger: str, actor: str) -> Run
             result_summary=f"Runbook {plan.entry.title} v{plan.entry.version} attached. {summary}",
             tool_input={"trigger": trigger, "tier": plan.tier}, admit=admit,
         )
+    if not already and run is not None and plan.tier >= 1 and getattr(cfg, "auto_execute", False):
+        schedule_autorun(state, case, run, trigger=trigger)
     return None if already else run
 
 
@@ -1723,7 +1725,8 @@ def _performed_at(value: str | None, now: str) -> str:
 
 async def update_step(
     state: Any, case: Any, run_id: str, step_id: str, body: RunbookStepUpdate, *,
-    actor: str, context: Any, allows: Callable[[str, str], bool] | None = None,
+    actor: str, context: Any, actor_type: str = "human",
+    allows: Callable[[str, str], bool] | None = None,
 ) -> RunbookRunUpdate:
     """``PATCH .../steps/{step_id}``: status, assignee, note, reason, a decision, a
     recorded action or an evidence link. ``body.expected_revision`` is the STEP's
@@ -1743,7 +1746,7 @@ async def update_step(
         return (None if outcome.action == "none" else new_runs), outcome
 
     outcome, case_runs, written = await _audited_runs_write(
-        stack, case=case, action=lambda res: res.action, actor=actor, actor_type="human",
+        stack, case=case, action=lambda res: res.action, actor=actor, actor_type=actor_type,
         context=context, change=change, changes=lambda res: res.changes,
         result_summary=lambda res: res.summary,
         tool_input={"run_id": run_id, "step_id": step_id},
@@ -2755,6 +2758,163 @@ def schedule_on_attach_lookups(state: Any, stack: _Stack, case: Any, run: Runboo
     return task
 
 
+# --------------------------------------------------------------------------- #
+# Agent auto-execution of an attached runbook's investigative steps (Round 20 POC).
+#
+# When ``runbooks.auto_execute`` is on, after the matcher attaches a per-case runbook
+# (tier >= 1, never the fallback) to a case that needs a person, the agent runs the
+# runbook's READ-ONLY / investigative steps automatically: every Lookup (already $0
+# and read-only) is run and its step marked Done, and every Check question is answered
+# by one AI draft (#6, the same ``ai_step_drafts`` path a person uses) confirmed as the
+# step's note. It STOPS, leaving the rest for a person, at the first Decision, Action
+# or Record step (consequential), at an approval-gated step, when the daily AI budget
+# or a lookup is unavailable, or after ``auto_execute_max_steps`` steps. It runs in the
+# background as the system actor (``agentic_soc``), never blocks the caller, and is
+# dropped if Demo Mode switches. It never reads or writes ``case_manager.decide()`` or
+# the verdict (#3): completing a run never changes the case, exactly as a person's run.
+# --------------------------------------------------------------------------- #
+
+#: Step kinds the agent completes on its own: read-only / informational only. A
+#: Decision, Action or Record is a person's call, so the agent stops when it reaches one.
+AUTORUN_KINDS = frozenset({"lookup", "check"})
+
+#: Error codes that end an autorun cleanly (not a failure): the daily AI budget is
+#: spent, a draft/lookup was unavailable or drafts are turned off.
+_AUTORUN_STOP_CODES = frozenset({
+    "runbook_ai_budget", "runbook_ai_timeout", "runbook_ai_unavailable",
+    "runbook_ai_invalid", "runbook_ai_disabled", "lookup_unavailable",
+})
+
+#: Fallback step budget when the setting is missing or malformed.
+_AUTORUN_MAX_STEPS_FALLBACK = 40
+
+
+def _autorun_max_steps(prefs: Any) -> int:
+    cfg = getattr(prefs, "runbooks", None)
+    try:
+        value = int(getattr(cfg, "auto_execute_max_steps", _AUTORUN_MAX_STEPS_FALLBACK))
+    except (TypeError, ValueError):
+        return _AUTORUN_MAX_STEPS_FALLBACK
+    return value if value > 0 else _AUTORUN_MAX_STEPS_FALLBACK
+
+
+async def _autorun_complete_lookup(state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep) -> None:
+    """Make sure the step's lookup has run, then mark the step Done as the system."""
+    if step.lookup is not None and step.lookup.run != "on_attach":
+        await run_lookup_now(state, case, run_id, step.id, actor=RUNBOOK_SYSTEM_RUNNER, context=None)
+    else:
+        await wait_for_background_lookups()
+    current = await stack.runs.get(str(case.case_id))
+    run = current.run(run_id)
+    if run is None:
+        return
+    st = run.steps.get(step.id)
+    if st is not None and st.status in _FINISHED_STEP:
+        return
+    rev = st.revision if st is not None else 0
+    body = RunbookStepUpdate(expected_revision=rev, status="done",
+                             note="Auto-run by the agent: lookup executed; evidence attached.")
+    await update_step(state, case, run_id, step.id, body,
+                      actor=RUNBOOK_SYSTEM_RUNNER, context=None, actor_type="system")
+
+
+async def _autorun_complete_check(state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep) -> None:
+    """Answer a Check question with one AI draft, then confirm it as the note (Done)."""
+    await draft_step(state, case, run_id, step.id, actor=RUNBOOK_SYSTEM_RUNNER, context=None,
+                     dry_run=False, can_see_cost=False, actor_type="system")
+    current = await stack.runs.get(str(case.case_id))
+    run = current.run(run_id)
+    st = run.steps.get(step.id) if run is not None else None
+    text = str(st.ai_draft.get("text") or "") if (st is not None and isinstance(st.ai_draft, dict)) else ""
+    if not text.strip():
+        return
+    await confirm_draft(state, case, run_id, step.id, text,
+                        actor=RUNBOOK_SYSTEM_RUNNER, context=None, actor_type="system")
+
+
+async def autorun_attached_run(state: Any, case: Any, run: RunbookRun, *, trigger: str) -> int:
+    """Complete the attached run's investigative steps as the agent. Returns how many
+    were finished. Never raises; stops cleanly at the first step a person must do."""
+    stack = _bind_stack(state)
+    cfg = getattr(stack.prefs, "runbooks", None)
+    if cfg is None or not getattr(cfg, "auto_execute", False):
+        return 0
+    budget = _autorun_max_steps(stack.prefs)
+    done = 0
+    for step in ordered_steps(run.snapshot):
+        if done >= budget:
+            logger.info("autorun run %s: step budget %d reached", run.run_id[:80], budget)
+            break
+        try:
+            current = await stack.runs.get(str(case.case_id))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("autorun run %s: store read failed: %s", run.run_id[:80], exc)
+            break
+        live = current.run(run.run_id)
+        if live is None or live.status == "abandoned":
+            break
+        st = live.steps.get(step.id)
+        if st is not None and st.status in _FINISHED_STEP:
+            continue
+        if step.kind not in AUTORUN_KINDS:
+            logger.info("autorun run %s: stopped at %s step '%s' for a person",
+                        run.run_id[:80], step.kind, step.id[:64])
+            break
+        if _approval_needed(step, stack.prefs):
+            logger.info("autorun run %s: stopped at approval-gated step '%s'", run.run_id[:80], step.id[:64])
+            break
+        try:
+            if step.kind == "lookup":
+                await _autorun_complete_lookup(state, stack, case, run.run_id, step)
+            else:
+                await _autorun_complete_check(state, stack, case, run.run_id, step)
+            done += 1
+        except RunbookRunError as exc:
+            if exc.code in _AUTORUN_STOP_CODES:
+                logger.info("autorun run %s: stopped (%s)", run.run_id[:80], exc.code)
+                break
+            logger.warning("autorun run %s: step '%s' skipped (%s)", run.run_id[:80], step.id[:64], exc.code)
+            continue
+        except Exception as exc:  # noqa: BLE001 (one bad step never fails the rest)
+            logger.warning("autorun run %s: step '%s' error: %s", run.run_id[:80], step.id[:64], exc)
+            continue
+    if done:
+        logger.info("autorun run %s: completed %d investigative step(s) (%s)", run.run_id[:80], done, trigger)
+    return done
+
+
+def schedule_autorun(state: Any, case: Any, run: RunbookRun, *, trigger: str) -> "asyncio.Task[Any] | None":
+    """Background the autorun so no caller blocks on AI drafts; dropped on a Demo
+    switch. Mirrors :func:`schedule_on_attach_lookups`. Returns the task, or ``None``
+    when auto-execute is off or no task could be started."""
+    stack = _bind_stack(state)
+    cfg = getattr(stack.prefs, "runbooks", None)
+    if cfg is None or not getattr(cfg, "auto_execute", False):
+        return None
+    snapshot = case.model_copy(deep=True) if hasattr(case, "model_copy") else case
+    identity = _demo_identity(state)
+
+    async def _go() -> None:
+        async with _background_gate():
+            if _demo_identity(state) != identity:
+                logger.info("autorun for run %s dropped: Demo Mode switched", run.run_id[:80])
+                return
+            try:
+                await autorun_attached_run(state, snapshot, run, trigger=trigger)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("autorun for run %s not completed: %s", run.run_id[:80], exc)
+
+    try:
+        spawn = getattr(state, "spawn_mutation_task", None)
+        task = spawn(_go(), name=f"runbook-autorun:{run.run_id}") if callable(spawn) else asyncio.ensure_future(_go())
+    except Exception as exc:  # noqa: BLE001 (the mutation fence is closed during a reset)
+        logger.info("autorun for run %s not started: %s", run.run_id[:80], exc)
+        return None
+    _BACKGROUND.add(task)
+    task.add_done_callback(_BACKGROUND.discard)
+    return task
+
+
 async def wait_for_background_lookups(timeout: float = 30.0) -> None:
     """Wait for every background lookup started in this process (tests, shutdown)."""
     pending = [t for t in list(_BACKGROUND) if not t.done()]
@@ -3163,7 +3323,7 @@ def _draft_evidence(
 
 async def draft_step(
     state: Any, case: Any, run_id: str, step_id: str, *, actor: str, context: Any, dry_run: bool,
-    can_see_cost: bool, allows: Callable[[str, str], bool] | None = None,
+    can_see_cost: bool, allows: Callable[[str, str], bool] | None = None, actor_type: str = "human",
 ) -> RunbookStepDraftResult:
     """"Draft note" on a Check step: ONE gateway call over the step's published text
     (trusted) and the run's lookup results reduced by code and fenced (#7, #9). The
@@ -3228,7 +3388,7 @@ async def draft_step(
         return runs, None
 
     _res, case_runs, _w = await _audited_runs_write(
-        stack, case=case, action="step.ai_drafted", actor=actor, actor_type="human", context=context,
+        stack, case=case, action="step.ai_drafted", actor=actor, actor_type=actor_type, context=context,
         change=change, result_summary=f"The AI drafted a note for runbook step {step_name(step, step_id)}.",
         tool_input={"run_id": run_id, "step_id": step_id, "model": model, "chars": len(draft_text)},
         frame_runs=lambda res, cr: [r for r in cr.runs if r.run_id == run_id],
@@ -3238,7 +3398,7 @@ async def draft_step(
 
 async def confirm_draft(
     state: Any, case: Any, run_id: str, step_id: str, text: str, *, actor: str, context: Any,
-    allows: Callable[[str, str], bool] | None = None,
+    actor_type: str = "human", allows: Callable[[str, str], bool] | None = None,
 ) -> RunbookRunUpdate:
     """"Confirm note and mark done": the draft as the person edited it becomes the
     step's note and the step is Done. Only a person does this; the draft is marked
@@ -3291,7 +3451,7 @@ async def confirm_draft(
                                   summary=summary, step_name=name, step_id=step_id)
 
     outcome, case_runs, written = await _audited_runs_write(
-        stack, case=case, action="step.ai_draft_confirmed", actor=actor, actor_type="human",
+        stack, case=case, action="step.ai_draft_confirmed", actor=actor, actor_type=actor_type,
         context=context, change=change, changes=lambda res: res.changes,
         result_summary=lambda res: res.summary,
         tool_input={"run_id": run_id, "step_id": step_id, "chars": len(clean)},
