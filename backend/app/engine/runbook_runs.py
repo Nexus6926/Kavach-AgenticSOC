@@ -2768,7 +2768,9 @@ def schedule_on_attach_lookups(state: Any, stack: _Stack, case: Any, run: Runboo
 # by one AI draft (#6, the same ``ai_step_drafts`` path a person uses) confirmed as the
 # step's note. It STOPS, leaving the rest for a person, at the first Decision, Action
 # or Record step (consequential), at an approval-gated step, when the daily AI budget
-# or a lookup is unavailable, or after ``auto_execute_max_steps`` steps. It runs in the
+# or a lookup is unavailable, or after ``auto_execute_max_steps`` steps. ANY step
+# failure also stops it and hands the run (that step and the rest, still To do) to the
+# human analyst, exactly as the current manual flow. It runs in the
 # background as the system actor (``agentic_soc``), never blocks the caller, and is
 # dropped if Demo Mode switches. It never reads or writes ``case_manager.decide()`` or
 # the verdict (#3): completing a run never changes the case, exactly as a person's run.
@@ -2870,14 +2872,18 @@ async def autorun_attached_run(state: Any, case: Any, run: RunbookRun, *, trigge
                 await _autorun_complete_check(state, stack, case, run.run_id, step)
             done += 1
         except RunbookRunError as exc:
-            if exc.code in _AUTORUN_STOP_CODES:
-                logger.info("autorun run %s: stopped (%s)", run.run_id[:80], exc.code)
-                break
-            logger.warning("autorun run %s: step '%s' skipped (%s)", run.run_id[:80], step.id[:64], exc.code)
-            continue
-        except Exception as exc:  # noqa: BLE001 (one bad step never fails the rest)
-            logger.warning("autorun run %s: step '%s' error: %s", run.run_id[:80], step.id[:64], exc)
-            continue
+            # Any failure hands the run off to the human analyst: stop and leave this
+            # step and the rest To do, exactly as when the run is only attached (the
+            # current manual flow). A stop-code (budget/timeout/unavailable/off) is a
+            # clean pause; anything else is logged as a warning.
+            level = logging.INFO if exc.code in _AUTORUN_STOP_CODES else logging.WARNING
+            logger.log(level, "autorun run %s: handed step '%s' to a person (%s)",
+                       run.run_id[:80], step.id[:64], exc.code)
+            break
+        except Exception as exc:  # noqa: BLE001 (a failed step never fails the pipeline)
+            logger.warning("autorun run %s: handed step '%s' to a person after an error: %s",
+                           run.run_id[:80], step.id[:64], exc)
+            break
     if done:
         logger.info("autorun run %s: completed %d investigative step(s) (%s)", run.run_id[:80], done, trigger)
     return done

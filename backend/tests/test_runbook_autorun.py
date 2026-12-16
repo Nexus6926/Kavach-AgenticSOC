@@ -102,3 +102,26 @@ async def test_autorun_honours_step_budget(monkeypatch):
     done = await R.autorun_attached_run(object(), SimpleNamespace(case_id="case-1"), run, trigger="test")
     assert done == 2
     assert all(c[1] != "c3" for c in calls)
+
+
+async def test_autorun_hands_off_to_human_on_step_failure(monkeypatch):
+    """A failing step stops the run and leaves the rest for the analyst (no skip)."""
+    steps = [_step("l1", "lookup", lookup_run="on_demand"), _step("c1", "check"), _step("c2", "check")]
+    run, calls = _wire(monkeypatch, steps)
+
+    async def _boom(state, case, run_id, step_id, *, actor, context, dry_run, can_see_cost,
+                    actor_type="human", allows=None):
+        calls.append(("draft", step_id, actor, actor_type))
+        raise R.RunbookRunError(409, "runbook_conflict", "step changed")
+
+    monkeypatch.setattr(R, "draft_step", _boom)
+    done = await R.autorun_attached_run(object(), SimpleNamespace(case_id="case-1"), run, trigger="test")
+
+    # The lookup completed; the first check failed and stopped the run; c2 never ran.
+    assert done == 1
+    assert ("lookup", "l1", R.RUNBOOK_SYSTEM_RUNNER) in calls
+    assert any(c[0] == "draft" and c[1] == "c1" for c in calls)
+    assert all(c[1] != "c2" for c in calls)
+    # The run is untouched beyond what completed: left attached with open steps, exactly
+    # as the current manual flow (the test's fake run still holds c1/c2 as To do).
+    assert "c2" not in run.steps
