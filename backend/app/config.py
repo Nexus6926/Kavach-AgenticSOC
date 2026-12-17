@@ -1403,6 +1403,7 @@ _RUNBOOK_SWITCH_DEFAULTS: dict[str, bool] = {
     "require_distinct_approver": False,
     "step_approvals": False,
     "auto_execute": False,
+    "auto_execute_decide": False,
 }
 
 
@@ -1601,6 +1602,12 @@ class RunbookConfig(BaseModel):
     # runbook_runs.autorun_attached_run.
     auto_execute: bool = False
     auto_execute_max_steps: int = Field(default=40, ge=1, le=400)
+    # Round 20 (POC): when auto_execute is on, also let the agent complete DECISION and
+    # RECORD steps with the AI (choose a decision's option; write the triage note),
+    # driving the run to a recommended disposition. It still stops at ACTION steps
+    # (a real-world response) and approval-gated steps, and on any failure. Off by
+    # default; the AI never sets the case verdict (#3).
+    auto_execute_decide: bool = False
     rag_corpus: bool = True
     ai_suggest: bool = True
     ai_step_drafts: bool = True

@@ -95,6 +95,8 @@ from ..models import (
     RunbookStepsOpen,
     RunbookStepUpdate,
     RunbookSuggestion,
+    StepActionRecordInput,
+    StepDecisionInput,
     StepEvidence,
     StepState,
 )
@@ -2770,7 +2772,10 @@ def schedule_on_attach_lookups(state: Any, stack: _Stack, case: Any, run: Runboo
 # or Record step (consequential), at an approval-gated step, when the daily AI budget
 # or a lookup is unavailable, or after ``auto_execute_max_steps`` steps. ANY step
 # failure also stops it and hands the run (that step and the rest, still To do) to the
-# human analyst, exactly as the current manual flow. It runs in the
+# human analyst, exactly as the current manual flow. When ``auto_execute_decide`` is
+# also on, it additionally CHOOSES each Decision's option and WRITES the Record step's
+# triage note with the AI (never an Action step, which is a real-world response), driving
+# the run to a recommended disposition for a person to review. It runs in the
 # background as the system actor (``agentic_soc``), never blocks the caller, and is
 # dropped if Demo Mode switches. It never reads or writes ``case_manager.decide()`` or
 # the verdict (#3): completing a run never changes the case, exactly as a person's run.
@@ -2779,6 +2784,12 @@ def schedule_on_attach_lookups(state: Any, stack: _Stack, case: Any, run: Runboo
 #: Step kinds the agent completes on its own: read-only / informational only. A
 #: Decision, Action or Record is a person's call, so the agent stops when it reaches one.
 AUTORUN_KINDS = frozenset({"lookup", "check"})
+
+#: Additional step kinds the agent completes with the AI when ``auto_execute_decide``
+#: is on: it CHOOSES a Decision's option and WRITES a Record step's triage note,
+#: driving the run to a recommended disposition. It still stops at an Action step (a
+#: real-world response), an approval-gated step, and on any step failure.
+_AUTORUN_DECIDE_KINDS = frozenset({"decision", "record"})
 
 #: Error codes that end an autorun cleanly (not a failure): the daily AI budget is
 #: spent, a draft/lookup was unavailable or drafts are turned off.
@@ -2834,6 +2845,17 @@ async def _autorun_complete_check(state: Any, stack: _Stack, case: Any, run_id: 
                         actor=RUNBOOK_SYSTEM_RUNNER, context=None, actor_type="system")
 
 
+async def _autorun_complete_decision(state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep) -> None:
+    """Choose one option on a Decision step with the AI and record it (marks it Done)."""
+    await decide_step(state, case, run_id, step.id, actor=RUNBOOK_SYSTEM_RUNNER, context=None, actor_type="system")
+
+
+async def _autorun_complete_record(state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep) -> None:
+    """Write a Record step's triage note with the AI and record it (marks it Done)."""
+    await generate_triage_note(state, case, run_id, step.id, actor=RUNBOOK_SYSTEM_RUNNER, context=None,
+                               actor_type="system")
+
+
 async def autorun_attached_run(state: Any, case: Any, run: RunbookRun, *, trigger: str) -> int:
     """Complete the attached run's investigative steps as the agent. Returns how many
     were finished. Never raises; stops cleanly at the first step a person must do."""
@@ -2842,6 +2864,8 @@ async def autorun_attached_run(state: Any, case: Any, run: RunbookRun, *, trigge
     if cfg is None or not getattr(cfg, "auto_execute", False):
         return 0
     budget = _autorun_max_steps(stack.prefs)
+    kinds = (AUTORUN_KINDS | _AUTORUN_DECIDE_KINDS
+             if getattr(cfg, "auto_execute_decide", False) else AUTORUN_KINDS)
     done = 0
     for step in ordered_steps(run.snapshot):
         if done >= budget:
@@ -2858,7 +2882,7 @@ async def autorun_attached_run(state: Any, case: Any, run: RunbookRun, *, trigge
         st = live.steps.get(step.id)
         if st is not None and st.status in _FINISHED_STEP:
             continue
-        if step.kind not in AUTORUN_KINDS:
+        if step.kind not in kinds:
             logger.info("autorun run %s: stopped at %s step '%s' for a person",
                         run.run_id[:80], step.kind, step.id[:64])
             break
@@ -2868,8 +2892,12 @@ async def autorun_attached_run(state: Any, case: Any, run: RunbookRun, *, trigge
         try:
             if step.kind == "lookup":
                 await _autorun_complete_lookup(state, stack, case, run.run_id, step)
-            else:
+            elif step.kind == "check":
                 await _autorun_complete_check(state, stack, case, run.run_id, step)
+            elif step.kind == "decision":
+                await _autorun_complete_decision(state, stack, case, run.run_id, step)
+            else:
+                await _autorun_complete_record(state, stack, case, run.run_id, step)
             done += 1
         except RunbookRunError as exc:
             # Any failure hands the run off to the human analyst: stop and leave this
@@ -3466,6 +3494,135 @@ async def confirm_draft(
     if written:
         await _after_step_write(stack, case, case_runs, outcome, actor=actor, context=context)
     return _update_payload(case_runs, run_id, allows)
+
+
+def _run_progress(run: RunbookRun) -> list[dict[str, Any]]:
+    """The steps finished so far on a run, for an agent decision/note prompt: each
+    done/skipped step's title, kind and what it concluded (a decision's option label, a
+    note). Untrusted (fenced by the caller): notes hold AI text and lookup-derived
+    values."""
+    out: list[dict[str, Any]] = []
+    for step in ordered_steps(run.snapshot):
+        st = _step_state(run, step.id)
+        if st.status not in _FINISHED_STEP:
+            continue
+        row: dict[str, Any] = {"step": step.title, "kind": step.kind, "status": st.status}
+        if isinstance(st.decision, dict) and st.decision.get("label"):
+            row["decision"] = str(st.decision.get("label"))[:200]
+        if st.note:
+            row["note"] = str(st.note)[:1000]
+        out.append(row)
+    return out[: DRAFT_MAX_EVIDENCE * 5]
+
+
+async def decide_step(
+    state: Any, case: Any, run_id: str, step_id: str, *, actor: str, context: Any,
+    actor_type: str = "human", allows: Callable[[str, str], bool] | None = None,
+) -> RunbookRunUpdate:
+    """Agent decision on a Decision step: ONE gateway call over the step's published
+    options and guidance (trusted) and the case, the steps done so far and the run's
+    lookup results (reduced, fenced, #7/#9). The model chooses one option by id; a
+    choice that is not one of the step's options is a refusal that records nothing (a
+    person decides). Records the option (with the model's one-line rationale as the
+    note), which marks the step Done and applies the option's branching, exactly as a
+    person's decision. Never sets the case verdict (#3)."""
+    from ..agents.prompts import build_runbook_step_decision_messages
+
+    stack = _bind_stack(state)
+    _require_enabled(stack.prefs)
+    if not getattr(stack.prefs.runbooks, "ai_step_drafts", True):
+        raise RunbookRunError(409, "runbook_ai_disabled", "AI drafts are turned off in Settings.")
+    try:
+        current = await stack.runs.get(str(case.case_id))
+    except _STORE_ERRORS as exc:
+        raise map_store_error(exc) from exc
+    run = current.run(run_id)
+    if run is None:
+        raise map_store_error(RunNotFound(run_id))
+    if run.status == "abandoned":
+        raise _state_error("This runbook was abandoned, so its steps cannot change.")
+    try:
+        step = _find_step(run, step_id)
+    except StepNotFound as exc:
+        raise map_store_error(exc) from exc
+    if step.kind != "decision":
+        raise _step_error("A decision is recorded only on a Decision step.")
+    if not step.options:
+        raise _step_error("This decision has no options.")
+    st_now = _step_state(run, step_id)
+    if st_now.status in _FINISHED_STEP:
+        raise _step_error("This step is already finished.")
+    messages = build_runbook_step_decision_messages(
+        guidance=_step_guidance(step),
+        options=[{"id": o.id, "label": o.label} for o in step.options],
+        runbook_title=run.title, progress=_run_progress(run),
+        evidence=_draft_evidence(run, step_id, allows), case_context=_case_context(case, stack.prefs),
+    )
+    model_cfg = _model_cfg(stack.prefs)
+    text, _model = await _ai_call(state, messages, model_cfg, case_id=str(case.case_id), actor=actor,
+                                  purpose="step decision")
+    parsed = extract_json(text) or {}
+    chosen = str(parsed.get("option_id") or "").strip()
+    option = next((o for o in step.options if o.id == chosen), None)
+    if option is None:
+        raise RunbookRunError(502, "runbook_ai_invalid",
+                              "The AI did not choose a valid option. A person decides this step.")
+    rationale = _plain(str(parsed.get("rationale") or ""), RUNBOOK_STEP_MAX_REASON_CHARS).replace("\n", " ")
+    note = ("Auto-run by the agent: " + (rationale or f"chose '{option.label}'."))[:RUNBOOK_STEP_MAX_REASON_CHARS]
+    body = RunbookStepUpdate(expected_revision=st_now.revision, note=note,
+                             decision=StepDecisionInput(option_id=option.id))
+    return await update_step(state, case, run_id, step_id, body,
+                             actor=actor, context=context, actor_type=actor_type, allows=allows)
+
+
+async def generate_triage_note(
+    state: Any, case: Any, run_id: str, step_id: str, *, actor: str, context: Any,
+    actor_type: str = "human", allows: Callable[[str, str], bool] | None = None,
+) -> RunbookRunUpdate:
+    """Agent write of a Record step's triage note: ONE gateway call over the case, the
+    steps done so far and the run's lookup results (reduced, fenced, #7/#9). Records it
+    as the step's action outcome, which marks the step Done. Only a Record step (never
+    an Action step, a real-world response a person owns). Never sets the verdict (#3)."""
+    from ..agents.prompts import build_runbook_triage_note_messages
+
+    stack = _bind_stack(state)
+    _require_enabled(stack.prefs)
+    if not getattr(stack.prefs.runbooks, "ai_step_drafts", True):
+        raise RunbookRunError(409, "runbook_ai_disabled", "AI drafts are turned off in Settings.")
+    try:
+        current = await stack.runs.get(str(case.case_id))
+    except _STORE_ERRORS as exc:
+        raise map_store_error(exc) from exc
+    run = current.run(run_id)
+    if run is None:
+        raise map_store_error(RunNotFound(run_id))
+    if run.status == "abandoned":
+        raise _state_error("This runbook was abandoned, so its steps cannot change.")
+    try:
+        step = _find_step(run, step_id)
+    except StepNotFound as exc:
+        raise map_store_error(exc) from exc
+    if step.kind != "record":
+        raise _step_error("The agent writes a note only on a Record step.")
+    st_now = _step_state(run, step_id)
+    if st_now.status in _FINISHED_STEP:
+        raise _step_error("This step is already finished.")
+    messages = build_runbook_triage_note_messages(
+        runbook_title=run.title, progress=_run_progress(run),
+        evidence=_draft_evidence(run, step_id, allows), case_context=_case_context(case, stack.prefs),
+    )
+    model_cfg = _model_cfg(stack.prefs)
+    text, _model = await _ai_call(state, messages, model_cfg, case_id=str(case.case_id), actor=actor,
+                                  purpose="triage note")
+    note = _plain(text, RUNBOOK_STEP_MAX_REASON_CHARS)
+    if not note:
+        raise RunbookRunError(502, "runbook_ai_invalid", "The AI returned no note. A person writes it.")
+    body = RunbookStepUpdate(
+        expected_revision=st_now.revision,
+        action_record=StepActionRecordInput(where="Agent auto-run", outcome=note),
+    )
+    return await update_step(state, case, run_id, step_id, body,
+                             actor=actor, context=context, actor_type=actor_type, allows=allows)
 
 
 async def suggest_runbook(
