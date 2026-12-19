@@ -4,8 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
+import threading
 import uuid
+from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -342,3 +347,55 @@ def relative_to_iso_utc_strict(expr: Any, now: datetime | None = None) -> str | 
     clamps an out-of-range instant to the representable range (Round 16 B02)."""
     millis = relative_to_millis_strict(expr, now=now)
     return None if millis is None else millis_to_iso_utc(millis)
+
+
+# --------------------------------------------------------------------------- #
+# Fail-open instrumentation
+# --------------------------------------------------------------------------- #
+# Many best-effort blocks in the backend swallow exceptions so an enrichment can
+# never break a decision. Swallowing SILENTLY, though, is how latent bugs hide:
+# an enrichment that quietly produces nothing looks identical to one that worked.
+# `fail_open` keeps the fail-open guarantee but leaves a trace -- every suppressed
+# exception is logged AND counted under a stable event name -- and `note_fail_open`
+# records the non-exception case (a degraded/empty result). Counts are readable via
+# `fail_open_counts()`, so silent degradation becomes an observable metric.
+# BaseException (e.g. asyncio cancellation) is never caught.
+_fail_open_counts: "Counter[str]" = Counter()
+_fail_open_lock = threading.Lock()
+
+
+def _render_ctx(context: dict[str, Any]) -> str:
+    detail = " ".join(f"{k}={v}" for k, v in context.items() if v not in (None, ""))
+    return (" (" + detail + ")") if detail else ""
+
+
+@contextmanager
+def fail_open(event: str, *, logger: logging.Logger,
+              level: int = logging.DEBUG, **context: Any) -> Iterator[None]:
+    """Run a best-effort block that must never break its caller. Any Exception is
+    logged and counted under ``event``, then suppressed; BaseException propagates.
+    ``context`` values are rendered into the log line (e.g. ``case=<id>``)."""
+    try:
+        yield
+    except Exception as exc:  # noqa: BLE001 -- suppressing is the whole point here
+        with _fail_open_lock:
+            _fail_open_counts[event] += 1
+        logger.log(level, "fail-open [%s] suppressed %s: %s%s",
+                   event, type(exc).__name__, exc, _render_ctx(context))
+
+
+def note_fail_open(event: str, logger: logging.Logger,
+                   level: int = logging.DEBUG, **context: Any) -> None:
+    """Record a NON-exception degradation on a fail-open path (an enrichment that
+    produced nothing when it should have), so a silently-empty result is as visible
+    as a raised error. Counts under ``event`` and logs once."""
+    with _fail_open_lock:
+        _fail_open_counts[event] += 1
+    logger.log(level, "fail-open [%s] degraded%s", event, _render_ctx(context))
+
+
+def fail_open_counts() -> dict[str, int]:
+    """A process-lifetime snapshot of how often each fail-open path has degraded.
+    Exposed via diagnostics so silent degradation is monitorable."""
+    with _fail_open_lock:
+        return dict(_fail_open_counts)

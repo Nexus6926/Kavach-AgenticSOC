@@ -83,7 +83,8 @@ from ..engine.precedent import (
     unavailable_distribution,
 )
 from ..state import AppState
-from ..utils import iso_now
+from ..utils import fail_open_counts, iso_now, now_utc, to_millis
+from ..engine.source_health import silent_hosts
 from .deps import get_state, require_permission
 from .metrics_shared import fetch_case_population
 
@@ -1594,6 +1595,52 @@ def _provider_health_block(state: AppState) -> dict[str, Any]:
     return {"available": True, **snapshot}
 
 
+# --------------------------------------------------------------------------- #
+# Host telemetry freshness
+# --------------------------------------------------------------------------- #
+# A host that stopped sending telemetry (its newest event is older than the
+# threshold) is an endpoint gone dark: an attack on it would raise no alert, so the
+# silence itself must be surfaced. Mirrors ``_provider_health_block`` -- soft-failing,
+# read-only (a size:0 aggregation), advisory (#3). Host NAMES are operational
+# inventory, not secrets, and no event body, field value or credential is read (#9).
+_HOST_FRESHNESS_INDEX = "logs-*"
+_HOST_FRESHNESS_THRESHOLD_HOURS = 24
+_HOST_FRESHNESS_MAX_HOSTS = 500
+
+
+async def _host_freshness_block(state: AppState) -> dict[str, Any]:
+    es = getattr(state, "es", None)
+    if es is None:
+        return {"available": False, "reason": "no log client configured",
+                "threshold_hours": _HOST_FRESHNESS_THRESHOLD_HOURS,
+                "index": _HOST_FRESHNESS_INDEX, "silent_hosts": [], "silent_count": 0}
+    threshold_ms = _HOST_FRESHNESS_THRESHOLD_HOURS * 3_600_000
+    try:
+        rows = await silent_hosts(
+            es, index=_HOST_FRESHNESS_INDEX, threshold_ms=threshold_ms,
+            now_ms=to_millis(now_utc()), max_hosts=_HOST_FRESHNESS_MAX_HOSTS,
+        )
+    except Exception as exc:  # noqa: BLE001 -- diagnostics degrade, never 500
+        logger.warning("host-freshness check soft-failed: %s", exc)
+        return {"available": False, "reason": "telemetry index could not be read",
+                "threshold_hours": _HOST_FRESHNESS_THRESHOLD_HOURS,
+                "index": _HOST_FRESHNESS_INDEX, "silent_hosts": [], "silent_count": 0}
+    silent = [
+        {"host": r["host"], "last_event": r["last_event_iso"],
+         "age_hours": round(r["age_seconds"] / 3600, 1)}
+        for r in rows
+    ]
+    return {
+        "available": True,
+        "checked_at": iso_now(),
+        "threshold_hours": _HOST_FRESHNESS_THRESHOLD_HOURS,
+        "index": _HOST_FRESHNESS_INDEX,
+        "silent_hosts": silent,
+        "silent_count": len(silent),
+        "reason": "",
+    }
+
+
 def _build_alerts(
     precedent: dict[str, Any],
     migration: dict[str, Any],
@@ -1602,6 +1649,7 @@ def _build_alerts(
     provider_health: dict[str, Any] | None = None,
     composition: dict[str, Any] | None = None,
     embedding_space: dict[str, Any] | None = None,
+    host_freshness: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     """Turn the three blocks into an operator-readable ``(alerts, unknowns)`` pair.
 
@@ -2049,6 +2097,31 @@ def _build_alerts(
             )
         )
 
+    if host_freshness is not None:
+        if not host_freshness.get("available"):
+            unknowns.append(
+                _alert(
+                    "unknown", "host_telemetry_unreadable",
+                    "Host telemetry freshness could not be read",
+                    str(host_freshness.get("reason") or "the telemetry index could not be read"),
+                    "Check the log-source connectivity and the telemetry index pattern.",
+                )
+            )
+        elif host_freshness.get("silent_count"):
+            hosts = host_freshness.get("silent_hosts") or []
+            names = ", ".join(str(h.get("host")) for h in hosts[:10])
+            more = "" if len(hosts) <= 10 else f" (+{len(hosts) - 10} more)"
+            alerts.append(
+                _alert(
+                    "warning", "hosts_silent",
+                    f"{host_freshness.get('silent_count')} host(s) have stopped sending telemetry",
+                    f"No new events for over {host_freshness.get('threshold_hours')}h from: "
+                    f"{names}{more}. An attack on a silent host would raise no alert.",
+                    "Confirm each host is intentionally offline or decommissioned; otherwise "
+                    "check its agent/forwarder -- a killed agent is a common post-compromise step.",
+                )
+            )
+
     return alerts, unknowns
 
 
@@ -2150,6 +2223,7 @@ async def diagnostics_health(
         store_total=store_total,
     )
     provider_health = _provider_health_block(state)
+    host_freshness = await _host_freshness_block(state)
     # Corpus COMPOSITION (the cross-tab a size guard cannot see) and the EMBEDDING
     # SPACE (what a reprojection stranded). Both are read-only and both degrade to an
     # explicit "could not be measured" rather than to a healthy-looking zero.
@@ -2161,7 +2235,7 @@ async def diagnostics_health(
     )
     alerts, unknowns = _build_alerts(
         precedent, migration, auto_close, effectiveness, provider_health,
-        composition, embedding_space,
+        composition, embedding_space, host_freshness,
     )
     return {
         "generated_at": iso_now(),
@@ -2198,6 +2272,13 @@ async def diagnostics_health(
         # Aggregate model-provider health (consecutive auth/quota/transport failures).
         "llm_provider": provider_health,
         "auto_close": auto_close,
+        # Hosts that stopped sending telemetry past the freshness threshold -- an
+        # endpoint gone dark, where an attack would raise no alert. Advisory (#3).
+        "host_freshness": host_freshness,
+        # How often each best-effort/fail-open path has degraded this process's
+        # lifetime (suppressed exception or empty-when-expected result). A silent
+        # fallback is now a countable one. MEASURED COUNTS ONLY; feeds no verdict.
+        "fail_open": fail_open_counts(),
         "alerts": alerts,
         "unknowns": unknowns,
         # Plain counts, deliberately NOT a composite health score: "no alerts" and

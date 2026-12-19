@@ -55,6 +55,21 @@ read-only and never trigger a projection or an embedding spend.
   measurement, never an alert. Sustained values of hundreds of milliseconds mean
   CPU-bound work is delaying chat streams, live updates and receivers.
 
+`/api/diagnostics/health` also surfaces two conditions that used to fail silently:
+
+- `host_freshness` lists any host whose newest telemetry event is older than the
+  freshness threshold (24 hours by default). A host gone dark is one an attack could
+  hit without raising a detection, so each silent host becomes a `hosts_silent` alert
+  (severity `warning`) in the `alerts` list, naming the host and how long it has been
+  quiet. If the telemetry index cannot be read, the condition is reported as a
+  `host_telemetry_unreadable` unknown rather than as a clean zero.
+- `fail_open` counts how often each best-effort (fail-open) code path has degraded
+  over the process's lifetime: a suppressed exception, or an enrichment that produced
+  nothing when it should have. A silent fallback is now a countable one, and a rising
+  counter points at an enrichment that is quietly doing nothing.
+
+Both are read-only and read no event body, field value or credential.
+
 It also reports the SQL schema migration (`state` of `ok`, `failed` or `not_applicable`,
 with the statements to run when it failed); see
 [Upgrades](upgrades.md#the-audit-id-column).

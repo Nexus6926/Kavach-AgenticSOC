@@ -26,6 +26,7 @@ from .log_rows import source_can_browse
 __all__ = [
     "coverage_rollup",
     "cursor_millis",
+    "silent_hosts",
     "sources_health_rows",
     "wallclock_last_event_millis",
 ]
@@ -207,3 +208,49 @@ def coverage_rollup(rows: Iterable[dict[str, Any]], now_ms: int) -> dict[str, An
         "events_per_min": events_per_min,
         "worst_last_event_seconds": int(max(0, worst)),
     }
+
+
+async def silent_hosts(
+    es: Any,
+    *,
+    index: str,
+    threshold_ms: int,
+    now_ms: int,
+    max_hosts: int = 200,
+    host_field: str = "host.name",
+    time_field: str = "@timestamp",
+) -> list[dict[str, Any]]:
+    """Hosts whose NEWEST telemetry event is older than ``threshold_ms`` -- an endpoint
+    that has gone dark, so an attack on it would raise no alert. One row per silent host
+    (``host``, ``last_event_ms``, ``last_event_iso``, ``age_seconds``), oldest first.
+
+    Read-only: a single ``size:0`` terms aggregation over ``index``. Raises on a query
+    error so the caller can report "could not be evaluated" rather than a clean zero
+    (an empty list here means "all hosts are fresh", which is a different answer)."""
+    body = {
+        "size": 0,
+        "aggs": {
+            "hosts": {
+                "terms": {"field": host_field, "size": int(max_hosts)},
+                "aggs": {"last": {"max": {"field": time_field}}},
+            }
+        },
+    }
+    resp = await es.search_logs(index, body)
+    buckets = (((resp or {}).get("aggregations") or {}).get("hosts") or {}).get("buckets") or []
+    out: list[dict[str, Any]] = []
+    for b in buckets:
+        host = b.get("key")
+        last_ms = int((b.get("last") or {}).get("value") or 0)
+        if not host or last_ms <= 0:
+            continue
+        age = int(now_ms) - last_ms
+        if age > int(threshold_ms):
+            out.append({
+                "host": str(host),
+                "last_event_ms": last_ms,
+                "last_event_iso": str((b.get("last") or {}).get("value_as_string") or ""),
+                "age_seconds": int(age / 1000),
+            })
+    out.sort(key=lambda r: r["last_event_ms"])
+    return out
