@@ -75,19 +75,21 @@ undo the change.
 1. Open **Overview** and inspect source coverage, the Human-vs-AI close
    attribution, and the Noise-Reduction flow.
 2. Open **Case Manager**, compare the Summary, Evidence, AI investigation, Response,
-   Activity and Chat tabs, then try queue selection. The legacy **Cases**
-   table remains available for comparison.
-3. Open **Workspace Chat**: the start screen says what changed in the demo data since
+   Activity and Chat tabs, then try queue selection. Open **Event activity** when that
+   scope is offered. The legacy **Cases** table remains available for comparison.
+3. Open **Triage → Logs** and search the Demo Elasticsearch source. Open one event and
+   the events around it.
+4. Open **Workspace Chat**: the start screen says what changed in the demo data since
    your last visit and suggests questions about it, such as your shift brief or a case
    that needs a person. Pick one and watch each lookup run; add a chart to a report and
    generate its summary. Demo answers and summaries are deterministic and cost nothing.
-4. Open **Sources** and inspect the six sources (the five simulated source types and the
-   read-only Elasticsearch source) and their recent activity.
-5. Open **Detection & Rules**, Campaigns, Baseline, and Tuning to see the advisory
+5. Open **Sources**, inspect the six sources (the five simulated source types and the
+   read-only Elasticsearch source), and open one source's **Test** tab.
+6. Open **Detection & Rules**, Campaigns, Baseline, and Tuning to see the advisory
    automation loop.
-6. Open **Cost**. Every Demo figure there is simulated spend, and nothing is billed.
+7. Open **Cost**. Every Demo figure there is simulated spend, and nothing is billed.
    A case's investigation cost matches its rows in the cost ledger.
-7. Open **Audit** and trace the demo actions.
+8. Open **Audit** and trace the demo actions.
 
 Use **Generate incident** in the Demo settings for an on-demand, cooldown-aware
 five-source storyline. A successful request emits exactly eight native records:

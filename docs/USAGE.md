@@ -1547,7 +1547,11 @@ runs one read-only query with values from the case, under the caller's own grant
 result is labelled "Collected automatically" and shown as untrusted data. **Start runbook**
 attaches another Published runbook by hand (`POST /api/cases/{case_id}/runbooks` with
 `{ "runbook_id": "...", "note": "..." }`), and the AI can suggest one or draft a step's note
-(each one gateway call, labelled "AI draft" until a person confirms it). Working a run needs
+(each one gateway call, labelled "AI draft" until a person confirms it). On a fresh run the
+Response tab offers **Triage manually** or **Auto-run with AI**
+(`POST /api/cases/{case_id}/runbooks/{run_id}/autorun`): the agent runs Lookup and Check
+steps, decides and writes the triage note where it can, and stops at Action, approval or
+failure. It never changes the case verdict. Working a run needs
 `runbooks:run`; reading it needs `runbooks:read`.
 
 **Trials.** A version in review can run **In trial** beside the normal investigation on a
@@ -2519,7 +2523,7 @@ router, and the Cmd-K "jump to a setting" search all derive from):
 | **General** | Data scope · Models · Discounted inference (§22) · Chat assistant (§5) · Correlation, risk, auto-close · Detection & rules (§14) · Cases (case-ID format, below) · SLA, priority & suppression · Automation (master switch, §14) · Standup |
 | **Integrations** | Alerting & notifications (§23) · Enrichment (§19) · Knowledge & threat context (§9, §12) · Runbooks (§12: runbooks on cases, publishing and review) |
 | **Security & access** | Users · Roles & permissions (§24's custom roles) · Single sign-on & policy (§24) · Active sessions (§27) · Secret keys |
-| **Organization** | Branding · Updates & releases (read-only Stable/Testing observations plus supervised one-click Stable updates for a bootstrapped, supported Compose/PostgreSQL deployment) · Advanced (caps, kill switch, background-scan/auto-forward allowlist, the autopilot dial + risk floor + budget backstop, §33, read-only lock) · All settings (a schema-generated long tail) · Experimental & Demo (§28) · Storage & retention · Data export · Danger zone (§28's tiered reset) |
+| **Organization** | Branding · Updates & releases (read-only Stable/Testing observations plus supervised one-click Stable updates for a bootstrapped, supported Compose/PostgreSQL deployment) · Advanced (caps, kill switch, background scans, Event routing, auto-forward allowlist, the autopilot dial + risk floor + budget backstop, §33, read-only lock) · All settings (a schema-generated long tail) · Experimental & Demo (§28) · Storage & retention · Data export · Danger zone (§28's tiered reset) |
 
 The page uses one searchable section rail, one active-section heading, and flat
 divider-led setting groups. It deliberately avoids a card around the whole page and
@@ -3416,6 +3420,7 @@ curl -s "localhost:8088/api/standup/report?window_hours=24"
 curl -s "localhost:8088/api/metrics/trends?window_hours=24"   # dashboard hover-trendline buckets (§0)
 curl -s "localhost:8088/api/metrics/agent-improvement"
 curl -s "localhost:8088/api/diagnostics/health?window_hours=24"
+#   host_freshness.silent_hosts and alerts[].code == hosts_silent name hosts quiet for 24h
 curl -s "localhost:8088/api/metrics/auto-close-health?window_hours=24"
 curl -s "localhost:8088/api/usage/summary?window_hours=24"
 

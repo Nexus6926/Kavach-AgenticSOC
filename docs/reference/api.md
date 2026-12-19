@@ -338,6 +338,7 @@ calls are on the `runbook_trial` usage surface.
 | `POST .../steps/{step_id}/draft/confirm` | `{text}`: confirm the draft, which marks the step done |
 | `POST /api/cases/{case_id}/runbooks/{run_id}/switch-version` | `{version, reason}`: move the run to a newer Published version |
 | `POST /api/cases/{case_id}/runbooks/{run_id}/abandon` | `{reason}`: abandon the run |
+| `POST /api/cases/{case_id}/runbooks/{run_id}/autorun` | Person-initiated **Auto-run with AI** (`runbooks:run`). The agent runs the run's read-only Lookup and Check steps and, on this route, AI-decides Decision steps and writes the Record triage note. It stops at a real-world Action step, an approval-gated step and on any failure, and never changes the case verdict. Runs even when `runbooks.auto_execute` is off |
 | `POST /api/runbooks/progress` | `{case_ids}` (at most 100): progress per case for the queue chips (`cases:read`). It sums every run of a case that was not abandoned; a case with no such run, or whose runs cannot be read, is absent |
 | `POST /api/runbooks/lookup-test` | `{lookup, case_id}`: run a draft lookup once against one case for the editor's **Test with a case**. Needs `runbooks:manage`, `sources:read`, `cases:read` and the lookup's own grant; stores nothing |
 

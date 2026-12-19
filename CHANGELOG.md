@@ -14,6 +14,18 @@ History is reconstructed from `git log`.
 
 ### Added
 
+- **Auto-run with AI on a case runbook.** On a fresh run the Response tab asks how to
+  work the runbook. **Auto-run with AI** runs the read-only Lookup and Check steps,
+  chooses Decision options and writes the Record triage note where it can, and stops at
+  a real-world Action step, an approval-gated step or any failure. It never changes the
+  case verdict. `POST /api/cases/{case_id}/runbooks/{run_id}/autorun` is the
+  person-initiated route. The preferences `runbooks.auto_execute`,
+  `runbooks.auto_execute_max_steps` and `runbooks.auto_execute_decide` (automatic start
+  off by default) are listed in the configuration reference.
+- **Silent-host and fail-open diagnostics.** `GET /api/diagnostics/health` reports
+  `host_freshness` and raises a `hosts_silent` warning when a host in `logs-*` has sent
+  nothing for 24 hours, or `host_telemetry_unreadable` when that index cannot be read.
+  `fail_open` counts best-effort paths that degraded. See Health, backup, and restore.
 - **The Logs explorer and its query language** (Round 19, EVT). **Triage → Logs** searches
   every enabled source that can be browsed with one query language close to KQL
   (`field:value`, quoted phrases, value lists, `AND`, `OR`, `NOT`, comparisons, ranges,

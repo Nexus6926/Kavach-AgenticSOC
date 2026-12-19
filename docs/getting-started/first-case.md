@@ -48,7 +48,7 @@ delivery retries safer.
 ## 2. Verify source receipt
 
 Open **Sources**, locate the source, and check its latest event or poll state. Then
-open its log view or **Unified logs** and confirm:
+open **Triage → Logs** (or the source's **Events** tab) and confirm:
 
 - source identity and connector provenance;
 - the UTC timestamp;
@@ -86,9 +86,11 @@ stored score factors, and it ends at **Decision**. The Evidence tab carries **Wh
 happened** and, in its **Threat context** section, the intelligence; the AI
 investigation tab carries the AI assessment and the trace.
 
-An event-feed candidate can remain visible without a model call when it does not
-cross the investigation gate. That is expected and costs `$0`. An alert feed is
-prioritized for investigation, subject to the global budget and safety controls.
+A cluster from a feed declared as **Events** stays in Case Manager's **Event
+activity** scope, with no model call, when no routing signal fires. That is expected
+and costs `$0`. See [Event activity](../analyst/case-manager.md#event-activity). An
+alert feed is prioritized for investigation, subject to the global budget and safety
+controls. A feed that declares no role still uses the routing score gate.
 
 ## 4. Verify audit and cost
 

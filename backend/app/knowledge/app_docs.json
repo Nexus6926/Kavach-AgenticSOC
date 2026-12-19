@@ -213,7 +213,7 @@
   },
   "automation/index.md": {
    "title": "Automation and autopilot",
-   "description": "Understand which v0.1 automation is on, what remains opt-in, and where human authority is enforced.",
+   "description": "Understand which Agentic SOC 0.2 automation is on, what remains opt-in, and where human authority is enforced.",
    "nav": [
     "Use the product",
     "Automation",
@@ -677,7 +677,7 @@
   },
   "releases/0.2.1.md": {
    "title": "Agentic SOC 0.2.1",
-   "description": "Testing candidate for the first patch of the 0.2 line, with event logs beside alerts, a Logs explorer, a page and a fuller Test connection for each source, runbook trial telemetry, entity investigations from chat on Elasticsearch, a visual case Summary, runbook trials, the restored sign-in page, longer runbooks and interface fixes.",
+   "description": "Testing candidate for the first patch of the 0.2 line, with event logs beside alerts, a Logs explorer, a page and a fuller Test connection for each source, runbook trial telemetry, entity investigations from chat on Elasticsearch, a visual case Summary, runbook trials, Auto-run with AI on a case runbook, silent-host diagnostics, the restored sign-in page, longer runbooks and interface fixes.",
    "nav": [
     "Releases and versions",
     "Agentic SOC 0.2.1"
@@ -1212,8 +1212,10 @@
    "page": "getting-started/demo.md",
    "anchor": "suggested-tour",
    "heading": "Suggested tour",
-   "text": "1. Open **Overview** and inspect source coverage, the Human-vs-AI close\n   attribution, and the Noise-Reduction flow.\n2. Open **Case Manager**, compare the Summary, Evidence, AI investigation, Response,\n   Activity and Chat tabs, then try queue selection. The legacy **Cases**\n   table remains available for comparison.\n3. Open **Workspace Chat**: the start screen says what changed in the demo data since\n   your last visit and suggests questions about it, such as your shift brief or a case\n   that needs a person. Pick one and watch each lookup run; add a chart to a report and\n   generate its summary. Demo answers and summaries are deterministic and cost nothing.\n4. Open **Sources** and inspect the six sources (the five simulated source types and the\n   read-only Elasticsearch source) and their recent activity.\n5. Open **Detection & Rules**, Campaigns, Baseline, and Tuning to see the advisory\n   automation loop.\n6. Open **Cost**. Every Demo figure there is simulated spend, and nothing is billed.\n   A case's investigation cost matches its rows in the cost ledger.\n7. Open **Audit** and trace the demo actions.",
-   "console": []
+   "text": "1. Open **Overview** and inspect source coverage, the Human-vs-AI close\n   attribution, and the Noise-Reduction flow.\n2. Open **Case Manager**, compare the Summary, Evidence, AI investigation, Response,\n   Activity and Chat tabs, then try queue selection. Open **Event activity** when that\n   scope is offered. The legacy **Cases** table remains available for comparison.\n3. Open **Triage → Logs** and search the Demo Elasticsearch source. Open one event and\n   the events around it.\n4. Open **Workspace Chat**: the start screen says what changed in the demo data since\n   your last visit and suggests questions about it, such as your shift brief or a case\n   that needs a person. Pick one and watch each lookup run; add a chart to a report and\n   generate its summary. Demo answers and summaries are deterministic and cost nothing.\n5. Open **Sources**, inspect the six sources (the five simulated source types and the\n   read-only Elasticsearch source), and open one source's **Test** tab.\n6. Open **Detection & Rules**, Campaigns, Baseline, and Tuning to see the advisory\n   automation loop.\n7. Open **Cost**. Every Demo figure there is simulated spend, and nothing is billed.\n   A case's investigation cost matches its rows in the cost ledger.\n8. Open **Audit** and trace the demo actions.",
+   "console": [
+    "page:logs"
+   ]
   },
   {
    "id": "getting-started/demo#suggested-tour:1",
@@ -1221,7 +1223,9 @@
    "anchor": "suggested-tour",
    "heading": "Suggested tour",
    "text": "Use **Generate incident** in the Demo settings for an on-demand, cooldown-aware\nfive-source storyline. A successful request emits exactly eight native records:\nfour source-native alerts from Splunk, QRadar, Wazuh, and Entra plus four syslog\nevents that produce at least one Agentic SOC correlation detection. The response\nattributes records, native alerts, and system detections per source.",
-   "console": []
+   "console": [
+    "page:logs"
+   ]
   },
   {
    "id": "getting-started/demo#reset-the-demo:0",
@@ -1270,8 +1274,10 @@
    "page": "getting-started/first-case.md",
    "anchor": "2-verify-source-receipt",
    "heading": "2. Verify source receipt",
-   "text": "Open **Sources**, locate the source, and check its latest event or poll state. Then\nopen its log view or **Unified logs** and confirm:\n\n- source identity and connector provenance;\n- the UTC timestamp;\n- rule ID and name;\n- severity;\n- source address and host; and\n- the original message.\n\nIf fields are missing or misplaced, correct the mapping before continuing. See\nFeeds and field mapping.",
-   "console": []
+   "text": "Open **Sources**, locate the source, and check its latest event or poll state. Then\nopen **Triage → Logs** (or the source's **Events** tab) and confirm:\n\n- source identity and connector provenance;\n- the UTC timestamp;\n- rule ID and name;\n- severity;\n- source address and host; and\n- the original message.\n\nIf fields are missing or misplaced, correct the mapping before continuing. See\nFeeds and field mapping.",
+   "console": [
+    "page:logs"
+   ]
   },
   {
    "id": "getting-started/first-case#3-inspect-the-case:0",
@@ -1286,7 +1292,15 @@
    "page": "getting-started/first-case.md",
    "anchor": "3-inspect-the-case",
    "heading": "3. Inspect the case",
-   "text": "In Case Manager, the Summary keeps them apart, each tagged with where it comes from. The\n**Situation** band draws the AI verdict and confidence against the auto-close bar of\ntoday's policy, the risk as its recorded factors and the SLA clock, with the deterministic\ndecision line (tagged Code, with its policy inputs under **View record**) under the\nverdict. Then come the AI summary (tagged AI) with its key findings, the runbook's\n**Response**, the **Attack chain** (each MITRE technique once, at the first of its tactics,\nso one technique filed under four tactics reads as one technique), the **Activity** (the\ndetection window and the case clock, every marker at its recorded time), the **Scope**\n(tagged SIEM: who touched what in the case's events, with counts) and the **Related\ncases**. The Activity's **How this case was built** opens the stored story\nbeside the case: **Risk Assigned** expands into the\nstored score factors, and it ends at **Decision**. The Evidence tab carries **What\nhappened** and, in its **Threat context** section, the intelligence; the AI\ninvestigation tab carries the AI assessment and the trace.\n\nAn event-feed candidate can remain visible without a model call when it does not\ncross the investigation gate. That is expected and costs `$0`. An alert feed is\nprioritized for investigation, subject to the global budget and safety controls.",
+   "text": "In Case Manager, the Summary keeps them apart, each tagged with where it comes from. The\n**Situation** band draws the AI verdict and confidence against the auto-close bar of\ntoday's policy, the risk as its recorded factors and the SLA clock, with the deterministic\ndecision line (tagged Code, with its policy inputs under **View record**) under the\nverdict. Then come the AI summary (tagged AI) with its key findings, the runbook's\n**Response**, the **Attack chain** (each MITRE technique once, at the first of its tactics,\nso one technique filed under four tactics reads as one technique), the **Activity** (the\ndetection window and the case clock, every marker at its recorded time), the **Scope**\n(tagged SIEM: who touched what in the case's events, with counts) and the **Related\ncases**. The Activity's **How this case was built** opens the stored story\nbeside the case: **Risk Assigned** expands into the\nstored score factors, and it ends at **Decision**. The Evidence tab carries **What\nhappened** and, in its **Threat context** section, the intelligence; the AI\ninvestigation tab carries the AI assessment and the trace.",
+   "console": []
+  },
+  {
+   "id": "getting-started/first-case#3-inspect-the-case:2",
+   "page": "getting-started/first-case.md",
+   "anchor": "3-inspect-the-case",
+   "heading": "3. Inspect the case",
+   "text": "A cluster from a feed declared as **Events** stays in Case Manager's **Event\nactivity** scope, with no model call, when no routing signal fires. That is expected\nand costs `$0`. See Event activity. An\nalert feed is prioritized for investigation, subject to the global budget and safety\ncontrols. A feed that declares no role still uses the routing score gate.",
    "console": []
   },
   {
@@ -2107,13 +2121,23 @@
    "page": "analyst/case-manager.md",
    "anchor": "work-the-runbook",
    "heading": "Work the runbook",
-   "text": "**Lookups** read logs, enrichment, related cases, campaigns, or ATT&CK under your own\npermissions. Their results are evidence shown as untrusted data, never as instructions;\na lookup whose data you cannot read says so instead of showing it. A lookup that runs\non attachment fills in on its own; one that runs on demand offers **Run lookup**. **Run\nagain** replaces the earlier result, and the step says so (\"Ran again at 14:31 UTC; the\nearlier result was replaced\").\n\n**Decisions** mark only the later steps still to do as Not applicable, with the reason\n\"Skipped by the decision 'Benign'\". A recorded action keeps its record.\n\n**Approvals**: when step approvals are on, an action waits for a person with the step's\napproval role. The person who recorded the action cannot approve it, and someone without\nthe role sees \"Only a SOC manager can approve this step.\" in place of a working\n**Approve**; the step says so in both cases.\n\n**The AI**, when it is on, can draft a step's note from its lookup results (**Draft\nnote**) and suggest a runbook in **Start runbook** when nothing but the fallback\nmatched. Each is one metered call with a dry-run estimate on hover; a draft is labelled\n\"AI draft · not part of the case until you confirm it\", and the AI never marks a step\ndone, approves anything, or attaches a runbook by itself.",
+   "text": "**Lookups** read logs, enrichment, related cases, campaigns, or ATT&CK under your own\npermissions. Their results are evidence shown as untrusted data, never as instructions;\na lookup whose data you cannot read says so instead of showing it. A lookup that runs\non attachment fills in on its own; one that runs on demand offers **Run lookup**. **Run\nagain** replaces the earlier result, and the step says so (\"Ran again at 14:31 UTC; the\nearlier result was replaced\").\n\n**Decisions** mark only the later steps still to do as Not applicable, with the reason\n\"Skipped by the decision 'Benign'\". A recorded action keeps its record.\n\n**Approvals**: when step approvals are on, an action waits for a person with the step's\napproval role. The person who recorded the action cannot approve it, and someone without\nthe role sees \"Only a SOC manager can approve this step.\" in place of a working\n**Approve**; the step says so in both cases.\n\n**The AI**, when it is on, can draft a step's note from its lookup results (**Draft\nnote**) and suggest a runbook in **Start runbook** when nothing but the fallback\nmatched. Each is one metered call with a dry-run estimate on hover; a draft is labelled\n\"AI draft · not part of the case until you confirm it\". **Draft note** never marks a\nstep done by itself.",
    "console": [
     "page:case_manager"
    ]
   },
   {
    "id": "analyst/case-manager#work-the-runbook:4",
+   "page": "analyst/case-manager.md",
+   "anchor": "work-the-runbook",
+   "heading": "Work the runbook",
+   "text": "**Auto-run with AI.** On a fresh run with nothing done yet, the Response tab asks\n**How do you want to work this runbook?** Choose **Triage manually** to work the steps\nyourself, or **Auto-run with AI**. The agent then runs the read-only Lookup and Check\nsteps, chooses Decision options and writes the Record triage note where it can, and\nstops at a real-world Action step, an approval-gated step, or any failure. It never\nruns a real-world action and never changes the case verdict. Review the completed\nsteps and the triage conclusion, then finish any remaining Action or approval steps\nyourself. This Console action runs when you ask for it, even when the automatic\n`runbooks.auto_execute` setting is off.",
+   "console": [
+    "page:case_manager"
+   ]
+  },
+  {
+   "id": "analyst/case-manager#work-the-runbook:5",
    "page": "analyst/case-manager.md",
    "anchor": "work-the-runbook",
    "heading": "Work the runbook",
@@ -3356,7 +3380,7 @@
    "page": "analyst/logs-search.md",
    "anchor": "pivot-on-an-entity",
    "heading": "Pivot on an entity",
-   "text": "**Search this IP in any role** (from the event sheet) and the Round 18 chat links write\nan entity condition such as `@ip:\"10.40.1.42\"`. An entity band then appears above the\nchart: the value and its role, when it was first and last seen in the range, and\n**Matched as** (how many events hold the value in each role field: source, destination,\nclient, server, host or related). An event can hold the value in several roles, so these\ncounts overlap and do not add up. **Remove** takes the condition out of the query;\n**Ask AI** asks chat about the value.",
+   "text": "**Search this IP in any role** (from the event sheet) and chat's **Open in Logs** links write\nan entity condition such as `@ip:\"10.40.1.42\"`. An entity band then appears above the\nchart: the value and its role, when it was first and last seen in the range, and\n**Matched as** (how many events hold the value in each role field: source, destination,\nclient, server, host or related). An event can hold the value in several roles, so these\ncounts overlap and do not add up. **Remove** takes the condition out of the query;\n**Ask AI** asks chat about the value.",
    "console": []
   },
   {
@@ -4391,7 +4415,7 @@
    "page": "automation/index.md",
    "anchor": "",
    "heading": "",
-   "text": "Agentic SOC v0.1 starts in the **balanced** autopilot profile. It performs broad,\nlow-cost deterministic processing and admits selected candidates to metered\ninvestigation. Autopilot is not permission for a model to close or act outside the\nconfigured deterministic policy.",
+   "text": "Agentic SOC 0.2 starts in the **balanced** autopilot profile. It performs broad,\nlow-cost deterministic processing and admits selected candidates to metered\ninvestigation. Autopilot is not permission for a model to close or act outside the\nconfigured deterministic policy.",
    "console": []
   },
   {
@@ -4399,7 +4423,7 @@
    "page": "automation/index.md",
    "anchor": "default-posture",
    "heading": "Default posture",
-   "text": "Fresh v0.1 preferences enable:\n\n- polling and background scanning;\n- event correlation and risk scoring;\n- a risk-gated automatic investigation path for event feeds;\n- cross-source related-case linking;\n- threshold tuning with shadow evaluation;\n- baselines, campaign correlation, SLA, and priority policy;\n- realtime updates;\n- a random review sample of automatic closes (5%, at most 10 a day and 3 per rule),\n  queued for a person to classify and never changing the case (see\n  Auto-close review); and\n- the case-automation engine with an empty rule set.\n\nBatch inference is off by default. Notifications and case-automation rules (including\nrules that attach a runbook) are operator choices rather than hidden defaults. Attaching\nthe matching runbook to cases that need a person is on by default; a runbook is a\nchecklist and never decides a case.",
+   "text": "Fresh 0.2 preferences enable:\n\n- polling and background scanning;\n- event correlation and risk scoring;\n- signal-based investigation of clusters from feeds declared as **Events** (see\n  Event routing);\n- cross-source related-case linking;\n- threshold tuning with shadow evaluation;\n- baselines, campaign correlation, SLA, and priority policy;\n- realtime updates;\n- a random review sample of automatic closes (5%, at most 10 a day and 3 per rule),\n  queued for a person to classify and never changing the case (see\n  Auto-close review); and\n- the case-automation engine with an empty rule set.\n\nBatch inference is off by default. Notifications and case-automation rules (including\nrules that attach a runbook) are operator choices rather than hidden defaults. Attaching\nthe matching runbook to cases that need a person is on by default; a runbook is a\nchecklist and never decides a case.",
    "console": []
   },
   {
@@ -4914,7 +4938,7 @@
    "page": "intelligence/runbooks.md",
    "anchor": "",
    "heading": "",
-   "text": "Runbooks are your team's step-by-step response procedures. The matching runbook is\nattached to each case that needs a person. Analysts work through it as a checklist; the AI\nruns the read-only lookups and can draft notes. A runbook never closes a case; your case\npolicy does that.\n\nOpen **Intelligence → Runbooks** to see the library. Every runbook is used in three places:\n\n- **The library and the editor**, where your team writes, reviews and publishes runbooks.\n- **The case**, where the matching runbook appears on the Response tab of Case detail and\n  Case Manager (the runbook and the case's tasks), with a Response module on the Summary tab.\n- **The investigator**, which reads the published runbook that specifically matches a\n  cluster as trusted guidance before it investigates, and the knowledge search, which\n  indexes published runbooks. The Generic incident fallback is never given to the\n  investigator as guidance.",
+   "text": "Runbooks are your team's step-by-step response procedures. The matching runbook is\nattached to each case that needs a person. Analysts work through it as a checklist; the AI\nruns the read-only lookups and can draft notes. On a fresh run the Response tab can also\noffer **Auto-run with AI** (see Auto-run with AI). A runbook never\ncloses a case; your case policy does that.\n\nOpen **Intelligence → Runbooks** to see the library. Every runbook is used in three places:\n\n- **The library and the editor**, where your team writes, reviews and publishes runbooks.\n- **The case**, where the matching runbook appears on the Response tab of Case detail and\n  Case Manager (the runbook and the case's tasks), with a Response module on the Summary tab.\n- **The investigator**, which reads the published runbook that specifically matches a\n  cluster as trusted guidance before it investigates, and the knowledge search, which\n  indexes published runbooks. The Generic incident fallback is never given to the\n  investigator as guidance.",
    "console": [
     "page:runbooks"
    ]
@@ -5323,6 +5347,14 @@
    "console": []
   },
   {
+   "id": "intelligence/runbooks#auto-run-with-ai:0",
+   "page": "intelligence/runbooks.md",
+   "anchor": "auto-run-with-ai",
+   "heading": "Auto-run with AI",
+   "text": "On a case, a fresh runbook run with nothing done yet asks **How do you want to work\nthis runbook?** **Triage manually** leaves the steps to a person. **Auto-run with AI**\nasks the agent to run the read-only Lookup and Check steps, choose Decision options\nand write the Record triage note where it can. It stops at a real-world Action step,\nan approval-gated step, or any failure, and it never changes the case verdict. Review\nthe completed steps and the triage conclusion on the Response tab, then finish any\nremaining Action or approval steps. See\nWork the runbook.\n\nThe preference `runbooks.auto_execute` (off by default) can start the investigative\nsteps automatically after a matching runbook attaches. The Console button is a\nseparate, person-initiated action and runs even when that preference is off.",
+   "console": []
+  },
+  {
    "id": "intelligence/enrichment#:0",
    "page": "intelligence/enrichment.md",
    "anchor": "",
@@ -5451,8 +5483,9 @@
    "page": "administration/settings.md",
    "anchor": "how-the-settings-page-is-laid-out",
    "heading": "How the Settings page is laid out",
-   "text": "Settings has one header: the title and a help tip. Nothing else sits in the header while\nnothing is unsaved. On the left, a searchable rail lists the sections in five groups\n(**Account**, **General**, **Integrations**, **Security & access** and **Organization**),\nwith plain group labels and no counts. **Re-run setup wizard** sits at the foot of the\nrail. On a narrow screen the whole rail moves into a searchable sheet opened from one\ncompact section button, so it is never stacked above the active form.\n\nEach section opens with its own title row: the section name, a help tip that explains\nit, and **Ask about this**, which opens chat with the section as the topic. Sections\nthat manage a list put their own actions on that row, for example **Add user** and\n**Refresh** on Users.\n\nSettings come in groups. Each group has a short title, an optional one-line caption,\nand one tinted panel that holds its settings as rows divided by hairlines:",
+   "text": "Settings has one header: the title and a help tip. Nothing else sits in the header while\nnothing is unsaved. On the left, a searchable rail lists the sections in five groups\n(**Account**, **General**, **Integrations**, **Security & access** and **Organization**),\nwith plain group labels and no counts. **Organization → Advanced** holds per-case caps,\nthe kill switch, background scans, **Event routing**, the auto-forward allowlist and the\nsettings lock. **Re-run setup wizard** sits at the foot of the\nrail. On a narrow screen the whole rail moves into a searchable sheet opened from one\ncompact section button, so it is never stacked above the active form.\n\nEach section opens with its own title row: the section name, a help tip that explains\nit, and **Ask about this**, which opens chat with the section as the topic. Sections\nthat manage a list put their own actions on that row, for example **Add user** and\n**Refresh** on Users.\n\nSettings come in groups. Each group has a short title, an optional one-line caption,\nand one tinted panel that holds its settings as rows divided by hairlines:",
    "console": [
+    "settings:advanced",
     "settings:customization",
     "settings:appearance"
    ]
@@ -5464,6 +5497,7 @@
    "heading": "How the Settings page is laid out",
    "text": "- A switch, a choice or a status sits at the end of its row, beside the setting's name\n  and one line of help.\n- Wide fields (lists such as evidence fields, text areas, and the **Typed-out answers**\n  choice) sit under the row text.\n- Numbers use one compact field with the unit inside it (for example `s`, `min` or `h`).\n  A long duration also reads in hours or days in its help line, for example an idle\n  timeout of `720 min` reads \"(12 hours)\". Clearing a number field and leaving it never\n  saves 0 or the field's minimum: most fields keep the value they had, while the four\n  session policy durations (idle timeout, absolute lifetime, re-authentication window and\n  access token lifetime) and the **Chat assistant** limits, including the daily chat\n  limit, go back to the value their **Reset** offers. Field paths and evidence fields are shown in a\n  monospace font.\n- A control that is turned off by a switch above it (for example the auto-close bars\n  while auto-close is off) is disabled and dimmed; the group's titles and help stay at\n  full contrast.\n- Below 640 px wide, every control moves under its label, so a field never covers its\n  name.",
    "console": [
+    "settings:advanced",
     "settings:customization",
     "settings:appearance"
    ]
@@ -5475,6 +5509,7 @@
    "heading": "How the Settings page is laid out",
    "text": "Form sections are at most 44 rem (704 px) wide so a switch stays close to its label.\nSections built around a table or a wide editor, such as Users, Roles & permissions,\nSessions & activity, Active sessions and Enrichment, use the full width, and their\ntables reach the edges of their panel. Their switches, fields and statuses still sit as\nclose to their names as in a form section, and a short form or a notice among them, such\nas the permission check on **Roles & permissions**, ends where they end.\n\nExplanations live in the help tips. A callout appears only for a condition that is true\nright now, for example **Settings are read-only** while the settings lock is on, **You\ncan view these settings but not change them** for someone without the settings\nmanagement permission, or **The kill switch is on**. Such a callout states what is saved:\nflipping the kill switch in an unsaved draft does not show it, and turning it off in a\ndraft does not hide it until you save. The same goes for the **Posture** rows on\n**Single sign-on & policy**, which state what the backend enforces now.",
    "console": [
+    "settings:advanced",
     "settings:customization",
     "settings:appearance"
    ]
@@ -5486,6 +5521,7 @@
    "heading": "How the Settings page is laid out",
    "text": "Theme selection is a compact **System / Light / Dark** control under\n**Settings → Account → Appearance**. Personal theme changes apply immediately and follow\nthe signed-in user. System follows the organization default theme, which is set in one\nplace: **Default theme** in **Settings → Organization → Branding**. Appearance shows that\ndefault as a read-only line, and administrators get a link to Branding. Appearance also\nholds **Show What's new after updates**, a personal switch that is on unless you turn it\noff.",
    "console": [
+    "settings:advanced",
     "settings:customization",
     "settings:appearance"
    ]
@@ -5511,11 +5547,11 @@
    "page": "administration/settings.md",
    "anchor": "sections-new-or-moved-in-this-release",
    "heading": "Sections new or moved in this release",
-   "text": "- **General → Discounted inference** moved here from the Jobs page. It holds the live\n  Flex preference for compatible alert investigations, its standard fallback, and the\n  optional asynchronous Batch queue. Anyone who can read models can open it. It saves\n  with the rest of Settings, so changing it needs the settings management permission;\n  on the Jobs page it saved on its own and needed model management. Every built-in\n  role holds both permissions or neither, so only a custom role that holds one without\n  the other notices. Without settings management the section is read-only. The usage ledger\n  records the tier each call actually used, and neither path changes a verdict or a case\n  decision.\n- **Integrations → Runbooks** holds every runbook setting: whether runbooks are on, a\n  link to the runbook library, attaching the matching runbook to a case and the\n  **Generic incident** fallback (a checklist for people, never given to the agent as\n  guidance), guiding the agent with the runbook that specifically matches a case, using\n  Published runbooks in retrieval, the two AI help offers (**Suggest a runbook** and\n  **Draft note** on Check steps, each one model call in the cost ledger), and the\n  publishing rules (the publisher must differ from the author, step approvals, and the\n  review interval for new runbooks, from 30 to 730 days). Only Published runbook text is",
+   "text": "- **General → Discounted inference** moved here from the Jobs page. It holds the live\n  Flex preference for compatible alert investigations, its standard fallback, and the\n  optional asynchronous Batch queue. Anyone who can read models can open it. It saves\n  with the rest of Settings, so changing it needs the settings management permission;\n  on the Jobs page it saved on its own and needed model management. Every built-in\n  role holds both permissions or neither, so only a custom role that holds one without\n  the other notices. Without settings management the section is read-only. The usage ledger\n  records the tier each call actually used, and neither path changes a verdict or a case\n  decision.\n- **Integrations → Runbooks** holds every runbook setting: whether runbooks are on, a\n  link to the runbook library, attaching the matching runbook to a case and the\n  **Generic incident** fallback (a checklist for people, never given to the agent as\n  guidance), guiding the agent with the runbook that specifically matches a case, using\n  Published runbooks in retrieval, the two AI help offers (**Suggest a runbook** and\n  **Draft note** on Check steps, each one model call in the cost ledger), and the\n  publishing rules (the publisher must differ from the author, step approvals, and the\n  review interval for new runbooks, from 30 to 730 days). The preference keys",
    "console": [
     "settings:discounted-inference",
     "settings:runbooks",
-    "settings:knowledge.knowledge-rag",
+    "settings:advanced.advanced-event-routing",
     "settings:general",
     "settings:account_security",
     "settings:case_policy",
@@ -5532,11 +5568,11 @@
    "page": "administration/settings.md",
    "anchor": "sections-new-or-moved-in-this-release",
    "heading": "Sections new or moved in this release",
-   "text": "trusted, and a runbook never closes or escalates a case, although guidance can change\n  the verdict the agent returns. **Knowledge & threat context → Retrieval** shows\n  whether Published runbooks are in retrieval and links here. See Runbooks.\n- **General → Data scope** starts with **Connected sources**, one row that shows how\n  many sources are enabled (\"5 of 5 enabled\") and opens the Sources page.\n- **Account → Security & two-factor** is one row, **Two-factor authentication**, with\n  its state (On or Off) and a **Turn on** (or **Turn off**) button; the enrollment or\n  turn-off steps open under the row and **Cancel** closes them. The last enrollment step\n  is **Verify and turn on**. **Profile** shows the same state with a **Turn on** (or\n  **Manage**) button that opens this section.\n- **General → SLA, priority & suppression** shows one row per priority in one panel,\n  each with its respond and resolve minutes and a plain reading (for example \"P1\n  Critical: respond within 15 minutes, resolve within 4 hours\"), followed by the clock\n  settings.\n- **Organization → All settings** shows every schema key with readable labels: group\n  titles in sentence case, and known acronyms stay in upper case (IP, URL, ID, TTL,\n  SLA, RAG).\n- **Security & access → Single sign-on & policy** lists each OIDC provider as a group",
+   "text": "`runbooks.auto_execute` and `runbooks.auto_execute_decide` (both off by default) let\n  the agent start investigative steps after a matching runbook attaches; the Console's\n  **Auto-run with AI** on a fresh run is a separate, person-initiated action. Only\n  Published runbook text is trusted, and a runbook never closes or escalates a case,\n  although guidance can change the verdict the agent returns. **Knowledge & threat\n  context → Retrieval** shows whether Published runbooks are in retrieval and links\n  here. See Runbooks.\n- **Organization → Advanced → Event routing** chooses whether clusters from feeds\n  declared as **Events** reach an investigation on a signal (the default) or on the\n  routing score. See Event routing.\n- **General → Data scope** starts with **Connected sources**, one row that shows how\n  many sources are enabled (\"5 of 5 enabled\") and opens the Sources page.\n- **Account → Security & two-factor** is one row, **Two-factor authentication**, with\n  its state (On or Off) and a **Turn on** (or **Turn off**) button; the enrollment or\n  turn-off steps open under the row and **Cancel** closes them. The last enrollment step\n  is **Verify and turn on**. **Profile** shows the same state with a **Turn on** (or\n  **Manage**) button that opens this section.\n- **General → SLA, priority & suppression** shows one row per priority in one panel,",
    "console": [
     "settings:discounted-inference",
     "settings:runbooks",
-    "settings:knowledge.knowledge-rag",
+    "settings:advanced.advanced-event-routing",
     "settings:general",
     "settings:account_security",
     "settings:case_policy",
@@ -5553,11 +5589,11 @@
    "page": "administration/settings.md",
    "anchor": "sections-new-or-moved-in-this-release",
    "heading": "Sections new or moved in this release",
-   "text": "of labelled rows (display name, client ID, the client secret, allowed domains and\n  tenants, the group claim, the default role, the group to role map, account creation\n  and the callback URL to register). Allowed domains and tenants are lists: press Enter,\n  a comma or a space to add each one, and a pasted list becomes one entry per item. A\n  group to role map line that does not read as `group=role` with one of the six roles is\n  reported when you leave the field and is not saved; the text stays as you typed it. The\n  client secret is saved on its own with **Save secret**; only whether one is set ever\n  comes back, and a failed save keeps what you typed so you can try again. The session\n  policy ends with an\n  **Access tokens** group whose one value is not enforced in this version.\n- **Security & access → Roles & permissions** opens with a **Role-based access** group:\n  its **Enforcement** row shows **On** or **Off: every signed-in account is treated as\n  Super admin**, its caption lists the active accounts per role (for an account that may\n  manage users), and its button turns role-based access on or off after a confirmation.\n  Only an account whose stored role is Super admin can use it, after a recent sign-in;\n  otherwise the button is unavailable and the reason shows under the state. The change",
+   "text": "each with its respond and resolve minutes and a plain reading (for example \"P1\n  Critical: respond within 15 minutes, resolve within 4 hours\"), followed by the clock\n  settings.\n- **Organization → All settings** shows every schema key with readable labels: group\n  titles in sentence case, and known acronyms stay in upper case (IP, URL, ID, TTL,\n  SLA, RAG).\n- **Security & access → Single sign-on & policy** lists each OIDC provider as a group\n  of labelled rows (display name, client ID, the client secret, allowed domains and\n  tenants, the group claim, the default role, the group to role map, account creation\n  and the callback URL to register). Allowed domains and tenants are lists: press Enter,\n  a comma or a space to add each one, and a pasted list becomes one entry per item. A\n  group to role map line that does not read as `group=role` with one of the six roles is\n  reported when you leave the field and is not saved; the text stays as you typed it. The\n  client secret is saved on its own with **Save secret**; only whether one is set ever\n  comes back, and a failed save keeps what you typed so you can try again. The session\n  policy ends with an\n  **Access tokens** group whose one value is not enforced in this version.\n- **Security & access → Roles & permissions** opens with a **Role-based access** group:",
    "console": [
     "settings:discounted-inference",
     "settings:runbooks",
-    "settings:knowledge.knowledge-rag",
+    "settings:advanced.advanced-event-routing",
     "settings:general",
     "settings:account_security",
     "settings:case_policy",
@@ -5574,11 +5610,11 @@
    "page": "administration/settings.md",
    "anchor": "sections-new-or-moved-in-this-release",
    "heading": "Sections new or moved in this release",
-   "text": "is saved at once, not through the save bar, and is recorded in the audit log as a\n  settings change to **RBAC**. The **Role-based access** row in the Posture group of\n  **Single sign-on & policy** has a **Manage** button that opens it. The settings API no\n  longer changes `rbac.enabled` (`409 rbac_switch_moved`); use `PUT /api/rbac`. See\n  Turn on role-based access.\n- **Security & access → Single sign-on & policy** has a **Team activity** group after\n  Posture with one switch, **Team activity page** (on by default). Off, nobody can open\n  **Analytics → Team activity**, and its API answers `409 team_activity_off`. See\n  Team activity.\n- **General → Correlation, risk, auto-close** has an **Auto-close review** group beside\n  the auto-close controls: **Send automatic closes for review** (on by default), **Share\n  of automatic closes picked** (0 to 50%, default 5%), **Most picked in a day** (0 to\n  200, default 10, per day in the SLA time zone), **Most of one rule in a day** (1 to 50,\n  default 3) and **Days before a review expires** (1 to 30, default 7). A value outside\n  its range is refused when you save. See Auto-close review.\n- **Security & access → Users**: **Change roles** keeps only custom roles that still\n  exist. A custom role deleted after it was assigned grants nothing; the dialog names it\n  and removes it from the account when you save.",
+   "text": "its **Enforcement** row shows **On** or **Off: every signed-in account is treated as\n  Super admin**, its caption lists the active accounts per role (for an account that may\n  manage users), and its button turns role-based access on or off after a confirmation.\n  Only an account whose stored role is Super admin can use it, after a recent sign-in;\n  otherwise the button is unavailable and the reason shows under the state. The change\n  is saved at once, not through the save bar, and is recorded in the audit log as a\n  settings change to **RBAC**. The **Role-based access** row in the Posture group of\n  **Single sign-on & policy** has a **Manage** button that opens it. The settings API no\n  longer changes `rbac.enabled` (`409 rbac_switch_moved`); use `PUT /api/rbac`. See\n  Turn on role-based access.\n- **Security & access → Single sign-on & policy** has a **Team activity** group after\n  Posture with one switch, **Team activity page** (on by default). Off, nobody can open\n  **Analytics → Team activity**, and its API answers `409 team_activity_off`. See\n  Team activity.\n- **General → Correlation, risk, auto-close** has an **Auto-close review** group beside\n  the auto-close controls: **Send automatic closes for review** (on by default), **Share\n  of automatic closes picked** (0 to 50%, default 5%), **Most picked in a day** (0 to\n  200, default 10, per day in the SLA time zone), **Most of one rule in a day** (1 to 50,\n  default 3) and **Days before a review expires** (1 to 30, default 7). A value outside\n  its range is refused when you save. See Auto-close review.\n- **Security & access → Users**: **Change roles** keeps only custom roles that still\n  exist. A custom role deleted after it was assigned grants nothing; the dialog names it\n  and removes it from the account when you save.",
    "console": [
     "settings:discounted-inference",
     "settings:runbooks",
-    "settings:knowledge.knowledge-rag",
+    "settings:advanced.advanced-event-routing",
     "settings:general",
     "settings:account_security",
     "settings:case_policy",
@@ -7250,7 +7286,7 @@
    "page": "getting-started/install.md",
    "anchor": "4-verify-the-api",
    "heading": "4. Verify the API",
-   "text": "```bash\ncurl --fail http://localhost:8080/api/health/live\ncurl --fail http://localhost:8080/api/health/ready\ncurl --fail http://localhost:8080/api/health/build-info\n```\n\n- **Live** confirms the API process is running.\n- **Ready** confirms the configured application-state store can serve requests. An\n  unavailable dependency returns HTTP `503`.\n- **Build info** reports the product version and build metadata without secrets.\n\nExample: Sample responses\n\nThese responses come from a local source-run demo backend (`./scripts/run-demo.sh`,\nqueried directly on port `8088`), which keeps its state in memory. Each is\npretty-printed with `python3 -m json.tool`:",
+   "text": "```bash\ncurl --fail http://localhost:8080/api/health/live\ncurl --fail http://localhost:8080/api/health/ready\ncurl --fail http://localhost:8080/api/health/build-info\n```\n\n- **Live** confirms the API process is running.\n- **Ready** confirms the configured application-state store can serve requests. An\n  unavailable dependency returns HTTP `503`.\n- **Build info** reports the product version and build metadata without secrets.\n\nExample: Sample responses\n\nThese responses show the shape of a local source-run demo backend\n(`./scripts/run-demo.sh`, queried directly on port `8088`), which keeps its state\nin memory. A 0.2.1 build reports `\"version\": \"0.2.1\"`. Each is pretty-printed\nwith `python3 -m json.tool`:",
    "console": []
   },
   {
@@ -7258,7 +7294,7 @@
    "page": "getting-started/install.md",
    "anchor": "4-verify-the-api",
    "heading": "4. Verify the API",
-   "text": "```text\n$ curl -s http://127.0.0.1:8088/api/health/live | python3 -m json.tool\n{\n    \"status\": \"ok\",\n    \"service\": \"tlsoc-agentic-triage\",\n    \"version\": \"0.2.0\"\n}\n\n$ curl -s http://127.0.0.1:8088/api/health/ready | python3 -m json.tool\n{\n    \"status\": \"ready\",\n    \"ready\": true,\n    \"version\": \"0.2.0\",\n    \"store_type\": \"InMemoryESClient\",\n    \"checks\": {\n        \"state_store\": true\n    }\n}\n\n$ curl -s http://127.0.0.1:8088/api/health/build-info | python3 -m json.tool\n{\n    \"service\": \"tlsoc-agentic-triage\",\n    \"version\": \"0.2.0\",\n    \"release_channel\": \"testing\",\n    \"commit_sha\": \"f82e5906f3d969ef23d01ffec1c3c67ca008baa1\",\n    \"build_time\": \"2026-11-25T07:28:10+00:00\",\n    \"state_backend\": \"elasticsearch\",\n    \"ocsf_version\": \"1.4.0\",\n    \"provenance_complete\": true,\n    \"provenance_missing\": [],\n    \"provenance_advisories\": []\n}\n```\n\nOn the reference Compose stack, readiness reports `\"store_type\": \"PostgresStateStore\"`\nand build info reports `\"state_backend\": \"postgres\"`, with your own commit and build\ntime. `\"service\": \"tlsoc-agentic-triage\"` is a compatibility identifier.\n\nOpen **Help Center** from the bottom of the Console rail, select **Browse all guides**,\nand confirm the browser stays on this deployment at `/docs/0.2/`. That bundled Help\nCenter matches the installed application and remains usable without access to GitHub\nor the public docs site.",
+   "text": "```text\n$ curl -s http://127.0.0.1:8088/api/health/live | python3 -m json.tool\n{\n    \"status\": \"ok\",\n    \"service\": \"tlsoc-agentic-triage\",\n    \"version\": \"0.2.1\"\n}\n\n$ curl -s http://127.0.0.1:8088/api/health/ready | python3 -m json.tool\n{\n    \"status\": \"ready\",\n    \"ready\": true,\n    \"version\": \"0.2.1\",\n    \"store_type\": \"InMemoryESClient\",\n    \"checks\": {\n        \"state_store\": true\n    }\n}\n\n$ curl -s http://127.0.0.1:8088/api/health/build-info | python3 -m json.tool\n{\n    \"service\": \"tlsoc-agentic-triage\",\n    \"version\": \"0.2.1\",\n    \"release_channel\": \"testing\",\n    \"commit_sha\": \"f82e5906f3d969ef23d01ffec1c3c67ca008baa1\",\n    \"build_time\": \"2026-11-25T07:28:10+00:00\",\n    \"state_backend\": \"elasticsearch\",\n    \"ocsf_version\": \"1.4.0\",\n    \"provenance_complete\": true,\n    \"provenance_missing\": [],\n    \"provenance_advisories\": []\n}\n```\n\nOn the reference Compose stack, readiness reports `\"store_type\": \"PostgresStateStore\"`\nand build info reports `\"state_backend\": \"postgres\"`, with your own commit and build\ntime. `\"service\": \"tlsoc-agentic-triage\"` is a compatibility identifier.\n\nOpen **Help Center** from the bottom of the Console rail, select **Browse all guides**,\nand confirm the browser stays on this deployment at `/docs/0.2/`. That bundled Help\nCenter matches the installed application and remains usable without access to GitHub\nor the public docs site.",
    "console": []
   },
   {
@@ -7856,7 +7892,9 @@
    "anchor": "subsystem-degradation-on-apihealth",
    "heading": "Subsystem degradation on /api/health",
    "text": "`status` reports state-store readiness only, and keeps that meaning for compatibility.\nA subsystem that is impaired while the state store is fine is reported separately:\n\n| Field | Meaning |\n|---|---|\n| `degraded` | At least one depended-on subsystem is impaired |\n| `degraded_reasons` | Opaque codes naming each active degradation |\n\nCurrent codes are `rag_corpus_empty`, `rag_projection_refused`,\n`llm_provider_unauthenticated`, `llm_provider_quota_exhausted`, and\n`llm_provider_unavailable`. `degraded` is a genuine product-level alarm: an empty\nknowledge corpus means every investigation runs with no retrieved runbook passages, ATT&CK\nor precedent context (the matched runbook's guidance still reaches the investigator from\nthe runbook library), and auto-close cannot fire. Alert on it.\n\nThis endpoint is **unauthenticated**, so it deliberately publishes codes only, never\ncorpus counts, source names, provider names, or detection posture. The\n`settings:read`-gated `/api/diagnostics/health` carries that detail, including the\ncorpus-versus-source-history reconciliation and the last projection outcome. Both are\nread-only and never trigger a projection or an embedding spend.\n\n`/api/diagnostics/health` also carries two measurement blocks:",
-   "console": []
+   "console": [
+    "page:logs"
+   ]
   },
   {
    "id": "operations/health-backup#subsystem-degradation-on-apihealth:1",
@@ -7864,23 +7902,29 @@
    "anchor": "subsystem-degradation-on-apihealth",
    "heading": "Subsystem degradation on /api/health",
    "text": "- `case_population` says when the case figures in the response were read: `read_at`,\n  `age_seconds`, and `stale`, true while the last reading is shown and a new one is\n  read. The all-time case figures are read at most once a minute.\n- `event_loop` measures how late the backend's event loop runs a 100 ms timer:\n  `worst_ms` and `p99_ms` over the last `window_seconds` (60), the `samples` measured,\n  whether the timer is `running`, and a `reason` when there is no value yet. It is a\n  measurement, never an alert. Sustained values of hundreds of milliseconds mean\n  CPU-bound work is delaying chat streams, live updates and receivers.\n\n`/api/diagnostics/health` also surfaces two conditions that used to fail silently:",
-   "console": []
+   "console": [
+    "page:logs"
+   ]
   },
   {
    "id": "operations/health-backup#subsystem-degradation-on-apihealth:2",
    "page": "operations/health-backup.md",
    "anchor": "subsystem-degradation-on-apihealth",
    "heading": "Subsystem degradation on /api/health",
-   "text": "- `host_freshness` lists any host whose newest telemetry event is older than the\n  freshness threshold (24 hours by default). A host gone dark is one an attack could\n  hit without raising a detection, so each silent host becomes a `hosts_silent` alert\n  (severity `warning`) in the `alerts` list, naming the host and how long it has been\n  quiet. If the telemetry index cannot be read, the condition is reported as a\n  `host_telemetry_unreadable` unknown rather than as a clean zero.\n- `fail_open` counts how often each best-effort (fail-open) code path has degraded\n  over the process's lifetime: a suppressed exception, or an enrichment that produced\n  nothing when it should have. A silent fallback is now a countable one, and a rising\n  counter points at an enrichment that is quietly doing nothing.\n\nBoth are read-only and read no event body, field value or credential.\n\nIt also reports the SQL schema migration (`state` of `ok`, `failed` or `not_applicable`,\nwith the statements to run when it failed); see\nUpgrades.",
-   "console": []
+   "text": "- `host_freshness` lists any host whose newest telemetry event is older than the\n  freshness threshold (24 hours by default). A host gone dark is one an attack could\n  hit without raising a detection, so each silent host becomes a `hosts_silent` alert\n  (severity `warning`) in the `alerts` list, naming the host and how long it has been\n  quiet. If the telemetry index cannot be read, the condition is reported as a\n  `host_telemetry_unreadable` unknown rather than as a clean zero.\n- `fail_open` counts how often each best-effort (fail-open) code path has degraded\n  over the process's lifetime: a suppressed exception, or an enrichment that produced\n  nothing when it should have. A silent fallback is now a countable one, and a rising\n  counter points at an enrichment that is quietly doing nothing.\n\nBoth are read-only and read no event body, field value or credential.",
+   "console": [
+    "page:logs"
+   ]
   },
   {
    "id": "operations/health-backup#subsystem-degradation-on-apihealth:3",
    "page": "operations/health-backup.md",
    "anchor": "subsystem-degradation-on-apihealth",
    "heading": "Subsystem degradation on /api/health",
-   "text": "On PostgreSQL and SQLite, knowledge search ranks chunks from an in-memory copy of their\nembeddings, rebuilt when the corpus changes and at least once a minute. The results are\nthe same as a full exact search, near ties included. With the pgvector extension\ninstalled, a corpus too large for memory (more than 25 million stored numbers) is ranked\nin the database. Without pgvector, search still works the same way.\n\nA degradation raised by a genuinely empty corpus resolves automatically once the\nunderlying cause clears; see background jobs for the explicit\nrebuild and troubleshooting for the diagnosis order.",
-   "console": []
+   "text": "To act on a `hosts_silent` alert, call `GET /api/diagnostics/health` with a\n`settings:read` credential, read `host_freshness.silent_hosts` (each row names the\nhost, its last event time and how many hours it has been quiet), then open\n**Triage → Logs** and search that host. Confirm the collector or agent on the host\nis running and that the source still polls or receives. A\n`host_telemetry_unreadable` unknown means the check could not read `logs-*`; treat\nthat as unknown coverage, not as a clean bill of health. See\nTroubleshooting.\n\nIt also reports the SQL schema migration (`state` of `ok`, `failed` or `not_applicable`,\nwith the statements to run when it failed); see\nUpgrades.\n\nOn PostgreSQL and SQLite, knowledge search ranks chunks from an in-memory copy of their\nembeddings, rebuilt when the corpus changes and at least once a minute. The results are\nthe same as a full exact search, near ties included. With the pgvector extension\ninstalled, a corpus too large for memory (more than 25 million stored numbers) is ranked\nin the database. Without pgvector, search still works the same way.\n\nA degradation raised by a genuinely empty corpus resolves automatically once the\nunderlying cause clears; see background jobs for the explicit\nrebuild and troubleshooting for the diagnosis order.",
+   "console": [
+    "page:logs"
+   ]
   },
   {
    "id": "operations/health-backup#what-to-back-up:0",
@@ -8627,6 +8671,16 @@
    "heading": "Source is configured but no data appears",
    "text": "1. Inspect source health and coverage.\n2. Confirm it is enabled and its feed role is not `ignore`.\n3. Test the connector with the same endpoint/TLS settings.\n4. Re-enter runtime-only secrets after a backend restart.\n5. Validate time field, field mappings, index/stream scope, and severity/entity fields.\n6. Check cursor lag, source retention, receiver acknowledgement, and per-tick caps.\n\nDo not reset a source as a first diagnostic step; preserve cursor and mapping evidence.",
    "console": []
+  },
+  {
+   "id": "operations/troubleshooting#a-host-has-stopped-sending-telemetry:0",
+   "page": "operations/troubleshooting.md",
+   "anchor": "a-host-has-stopped-sending-telemetry",
+   "heading": "A host has stopped sending telemetry",
+   "text": "`GET /api/diagnostics/health` (`settings:read`) can raise a `hosts_silent` warning\nwhen a host's newest event in `logs-*` is older than 24 hours.\n\n1. Read `host_freshness.silent_hosts` for the host name, last event time and age.\n2. Search that host in **Triage → Logs** over the last 24 hours and the previous day.\n3. Check the host's collector or agent, and the source that should carry its events.\n4. If the response instead reports `host_telemetry_unreadable`, restore read access\n   to `logs-*` and run the diagnostics call again. Do not treat that unknown as zero\n   silent hosts.\n\nThe check reads host names and timestamps only. It never reads an event body.",
+   "console": [
+    "page:logs"
+   ]
   },
   {
    "id": "operations/troubleshooting#investigation-does-not-call-a-model:0",
@@ -9575,7 +9629,7 @@
    "page": "reference/configuration.md",
    "anchor": "runbooks",
    "heading": "Runbooks",
-   "text": "| Key | Default | Meaning |\n|---|---|---|\n| `enabled` | `true` | The feature: the library, runs on cases and investigator guidance. Off stops every run write (`409 runbook_state`) |\n| `auto_attach` | `true` | Attach the matching Published runbook to each case that needs a person |\n| `fallback` | `true` | Attach the Generic incident runbook when nothing else matches. It is a checklist for people and is never given to the investigator as guidance; while `rag_corpus` is on, its text stays in the knowledge search like any Published runbook |\n| `investigator_guidance` | `true` | Give the Published runbook that specifically matches a case (its rules, techniques or other conditions; never the Generic incident fallback) to the investigator as trusted, advisory guidance. `false` removes the runbook block and the runbook's search phrases from every investigation |\n| `rag_corpus` | `true` | Index Published runbooks for the knowledge search |\n| `ai_suggest` | `true` | Offer **Suggest a runbook** on a case (one metered model call per click) |\n| `ai_step_drafts` | `true` | Offer **Draft note** on a step (one metered model call per click) |\n| `require_distinct_approver` | `false` | Nobody who wrote or edited a version may publish it |\n| `step_approvals` | `false` | Honour the approver role an Action or Record step names |\n| `review_every_days_default` | 180 | Review cadence of a new operator runbook, 30 to 730 days |\n| `investigator_guidance_max_chars` | 6,000 | How many characters of a Published runbook's investigator guidance the investigator may read, 3,000 to 30,000. A version over it is published for people only and never given to the investigator (a fallback never is, at any length). Each 1,000 characters adds about 250 tokens to every investigation step, so raise `caps.max_tokens` with it. The one-shot migration and the built-ins keep the 3,000 floor |\n| `runbooks_config_version` | 1 | Internal marker of the one-time mapping below |",
+   "text": "| Key | Default | Meaning |\n|---|---|---|\n| `enabled` | `true` | The feature: the library, runs on cases and investigator guidance. Off stops every run write (`409 runbook_state`) |\n| `auto_attach` | `true` | Attach the matching Published runbook to each case that needs a person |\n| `fallback` | `true` | Attach the Generic incident runbook when nothing else matches. It is a checklist for people and is never given to the investigator as guidance; while `rag_corpus` is on, its text stays in the knowledge search like any Published runbook |\n| `investigator_guidance` | `true` | Give the Published runbook that specifically matches a case (its rules, techniques or other conditions; never the Generic incident fallback) to the investigator as trusted, advisory guidance. `false` removes the runbook block and the runbook's search phrases from every investigation |\n| `rag_corpus` | `true` | Index Published runbooks for the knowledge search |\n| `ai_suggest` | `true` | Offer **Suggest a runbook** on a case (one metered model call per click) |\n| `ai_step_drafts` | `true` | Offer **Draft note** on a step (one metered model call per click) |\n| `require_distinct_approver` | `false` | Nobody who wrote or edited a version may publish it |\n| `step_approvals` | `false` | Honour the approver role an Action or Record step names |",
    "console": []
   },
   {
@@ -9583,7 +9637,7 @@
    "page": "reference/configuration.md",
    "anchor": "runbooks",
    "heading": "Runbooks",
-   "text": "Stored values are repaired, never rejected: a malformed switch takes its default, and an\nout-of-range cadence or guidance limit is clamped. A settings write with a guidance limit\noutside 3,000 to 30,000 answers `422`.\n\n**Runbook trials** (`runbooks.trial`, Round 17; **Settings → Integrations → Runbooks →\nTrials**). A trial runs a version in review in a\nseparate investigation beside the normal one and compares what Agentic SOC would do. It\nnever changes a case or a decision. `sample_rate`, `max_cases_per_trial_per_day`,\n`target_pairs_default`, `min_days_default`, `max_days`, `lookup_dry_run` and\n`disagreement_review` are copied onto a trial when it starts, so a change to them applies to\nnew trials. Every other key applies at once: the switch pauses every running trial, and the\ndaily caps, the spend cap, the headroom and the review count bind running trials too.",
+   "text": "| `review_every_days_default` | 180 | Review cadence of a new operator runbook, 30 to 730 days |\n| `investigator_guidance_max_chars` | 6,000 | How many characters of a Published runbook's investigator guidance the investigator may read, 3,000 to 30,000. A version over it is published for people only and never given to the investigator (a fallback never is, at any length). Each 1,000 characters adds about 250 tokens to every investigation step, so raise `caps.max_tokens` with it. The one-shot migration and the built-ins keep the 3,000 floor |\n| `auto_execute` | `false` | After a matching runbook attaches, the agent runs its read-only Lookup and Check steps in the background and stops at the first Decision, Action, Record or approval step, or on any failure. Off by default. The Console's **Auto-run with AI** is a separate person-initiated action |\n| `auto_execute_max_steps` | 40 | The most steps one automatic run may complete, 1 to 400 |\n| `auto_execute_decide` | `false` | When `auto_execute` is on, also let the agent choose Decision options and write the Record triage note. It still stops at Action and approval steps, and never sets the case verdict |\n| `runbooks_config_version` | 1 | Internal marker of the one-time mapping below |",
    "console": []
   },
   {
@@ -9591,7 +9645,7 @@
    "page": "reference/configuration.md",
    "anchor": "runbooks",
    "heading": "Runbooks",
-   "text": "| Key | Default | Meaning |\n|---|---|---|\n| `enabled` | `true` | Runbook trials may run. Off pauses every trial; nothing is sampled or spent |\n| `sample_rate` | empty | The share of matching new cases a trial samples, 0.0005 to 1. Empty is automatic: aimed at the per-trial daily cap from yesterday's matching cases |\n| `max_cases_per_trial_per_day` | 20 | The most cases one trial investigates separately in a day, 1 to 500 |\n| `max_shadow_runs_per_day` | 100 | The most separate investigations all trials run in a day, 1 to 2,000 |\n| `daily_spend_usd` | 1.00 | The most all trials may spend in a UTC day, 0.01 to 1,000, inside the daily AI budget |\n| `budget_headroom` | 0.8 | No separate investigation starts once the day's AI spend, the next call included, would reach this share of the daily (or monthly) budget, stored as a fraction from 10% to 90%; with no budget limit set, only `daily_spend_usd` applies |\n| `max_active_trials` | 5 | The most trials running at once, 1 to 20 |\n| `target_pairs_default` | 100 | The paired cases a new trial aims for, 30 to 2,000; the publisher can change it when starting |\n| `min_days_default` | 14 | The fewest days a new trial runs before a reading other than Trial behind, 1 to 90 |\n| `max_days` | 90 | Days after which a trial stops sampling, 7 to 365 |\n| `lookup_dry_run` | `true` | Run the version's read-only lookups on sampled cases the normal investigation sent to a person, and keep only the counts |\n| `disagreement_review` | `true` | Ask a person, blind, to review a case closed automatically that the trial would not have closed |\n| `max_disagreement_reviews_per_day` | 5 | The most review requests all trials make in a day, 0 to 50, apart from the random sample's caps |\n| `require_trial_before_publish` | `false` | Publish an operator runbook version only from a trial |",
+   "text": "Stored values are repaired, never rejected: a malformed switch takes its default, and an\nout-of-range cadence or guidance limit is clamped. A settings write with a guidance limit\noutside 3,000 to 30,000 answers `422`.\n\n**Runbook trials** (`runbooks.trial`, Round 17; **Settings → Integrations → Runbooks →\nTrials**). A trial runs a version in review in a\nseparate investigation beside the normal one and compares what Agentic SOC would do. It\nnever changes a case or a decision. `sample_rate`, `max_cases_per_trial_per_day`,\n`target_pairs_default`, `min_days_default`, `max_days`, `lookup_dry_run` and\n`disagreement_review` are copied onto a trial when it starts, so a change to them applies to\nnew trials. Every other key applies at once: the switch pauses every running trial, and the\ndaily caps, the spend cap, the headroom and the review count bind running trials too.",
    "console": []
   },
   {
@@ -9599,11 +9653,19 @@
    "page": "reference/configuration.md",
    "anchor": "runbooks",
    "heading": "Runbooks",
-   "text": "Stored trial values are repaired the same way: a malformed switch takes its default, and an\nout-of-range number is clamped (a whole-number field is cut to a whole number). A settings\nwrite with a trial value outside its range answers `422`. Every separate investigation's\nmodel call goes through the one gateway on its own `runbook_trial` usage surface and counts\ninside the daily AI budget.\n\n**Keys accepted from earlier versions.** A stored configuration from before Round 14 is\nmapped once, by meaning, when it is read, and then stamped:\n\n| Earlier key | Becomes |\n|---|---|\n| `playbooks.enabled: false` (procedures off in the investigator) | `runbooks.investigator_guidance: false` |\n| `runbooks.enabled: false` (the earlier meaning: stop reference runbook retrieval) | `runbooks.rag_corpus: false` |\n| `rag.use_runbooks: false` | `runbooks.rag_corpus: false` |",
+   "text": "| Key | Default | Meaning |\n|---|---|---|\n| `enabled` | `true` | Runbook trials may run. Off pauses every trial; nothing is sampled or spent |\n| `sample_rate` | empty | The share of matching new cases a trial samples, 0.0005 to 1. Empty is automatic: aimed at the per-trial daily cap from yesterday's matching cases |\n| `max_cases_per_trial_per_day` | 20 | The most cases one trial investigates separately in a day, 1 to 500 |\n| `max_shadow_runs_per_day` | 100 | The most separate investigations all trials run in a day, 1 to 2,000 |\n| `daily_spend_usd` | 1.00 | The most all trials may spend in a UTC day, 0.01 to 1,000, inside the daily AI budget |\n| `budget_headroom` | 0.8 | No separate investigation starts once the day's AI spend, the next call included, would reach this share of the daily (or monthly) budget, stored as a fraction from 10% to 90%; with no budget limit set, only `daily_spend_usd` applies |\n| `max_active_trials` | 5 | The most trials running at once, 1 to 20 |\n| `target_pairs_default` | 100 | The paired cases a new trial aims for, 30 to 2,000; the publisher can change it when starting |\n| `min_days_default` | 14 | The fewest days a new trial runs before a reading other than Trial behind, 1 to 90 |\n| `max_days` | 90 | Days after which a trial stops sampling, 7 to 365 |\n| `lookup_dry_run` | `true` | Run the version's read-only lookups on sampled cases the normal investigation sent to a person, and keep only the counts |\n| `disagreement_review` | `true` | Ask a person, blind, to review a case closed automatically that the trial would not have closed |\n| `max_disagreement_reviews_per_day` | 5 | The most review requests all trials make in a day, 0 to 50, apart from the random sample's caps |\n| `require_trial_before_publish` | `false` | Publish an operator runbook version only from a trial |",
    "console": []
   },
   {
    "id": "reference/configuration#runbooks:5",
+   "page": "reference/configuration.md",
+   "anchor": "runbooks",
+   "heading": "Runbooks",
+   "text": "Stored trial values are repaired the same way: a malformed switch takes its default, and an\nout-of-range number is clamped (a whole-number field is cut to a whole number). A settings\nwrite with a trial value outside its range answers `422`. Every separate investigation's\nmodel call goes through the one gateway on its own `runbook_trial` usage surface and counts\ninside the daily AI budget.\n\n**Keys accepted from earlier versions.** A stored configuration from before Round 14 is\nmapped once, by meaning, when it is read, and then stamped:\n\n| Earlier key | Becomes |\n|---|---|\n| `playbooks.enabled: false` (procedures off in the investigator) | `runbooks.investigator_guidance: false` |\n| `runbooks.enabled: false` (the earlier meaning: stop reference runbook retrieval) | `runbooks.rag_corpus: false` |\n| `rag.use_runbooks: false` | `runbooks.rag_corpus: false` |",
+   "console": []
+  },
+  {
+   "id": "reference/configuration#runbooks:6",
    "page": "reference/configuration.md",
    "anchor": "runbooks",
    "heading": "Runbooks",
@@ -10054,87 +10116,7 @@
    "page": "releases/whats-new.md",
    "anchor": "not-yet-released",
    "heading": "Not yet released",
-   "text": "Event logs, a Logs explorer, a page for each source and trial telemetry.",
-   "console": []
-  },
-  {
-   "id": "releases/whats-new#not-yet-released:1",
-   "page": "releases/whats-new.md",
-   "anchor": "not-yet-released",
-   "heading": "Not yet released",
-   "text": "- **Runbook trials you can start, read in detail and move back** (Improved, Automation). Start a trial from the runbook or the library, move a published version back to trial, and read a trial in six sections, from its outcomes to its sample and spend. Read more.\n    - To a publisher, a runbook always shows **Start trial** or **Trial a change**, and says why when a trial cannot start. The library's row menu offers **Open trial**, **Start trial**, **Move back to trial** and **Stop trial**.\n    - **Move back to trial** copies the live version's text to the next version, in review and in trial. Meanwhile new cases get the previous published version, or no version of the runbook. It asks for a reason.\n    - The **Trial** view reads in six sections, chosen in a band that stays in view as you scroll: **Overview**, **Outcomes**, **Breakdowns**, **Over time**, **Sample and spend** and **Cases**.\n    - **Overview** adds a progress card: paired cases against the target, days against the minimum and classified disagreements against what a reading needs, with when the target is reached at the recent pace.\n    - **Outcomes** compares right calls and agreement with people, time, cost, confidence, model calls, tokens and tool steps. A cell of the agreement grids opens its cases.",
-   "console": []
-  },
-  {
-   "id": "releases/whats-new#not-yet-released:2",
-   "page": "releases/whats-new.md",
-   "anchor": "not-yet-released",
-   "heading": "Not yet released",
-   "text": "- **Breakdowns** splits the paired cases by rule, severity, source, entity kind, match tier and guidance, and **Over time** shows them day by day.\n    - **Sample and spend** follows the cases from matched to classified disagreements, with the reason each skipped case was not sampled, the limits in force and, for people who can view costs, the spend by model and role.\n    - **Cases** lists the recorded cases with filters, a sort and **Download CSV**, and opens a case beside the list with the two investigations side by side.\n    - A case's answers stay hidden while it can still be classified, and every figure explains itself on hover and on click.\n    - The library has a **Trials** panel with the running trials and those that ended in the last 90 days, and sortable **Completed** and **Median to complete** columns.\n    - A published runbook has a **Performance** view: its runs, steps and phases, how runs were attached, the cases it guided, and the time to resolve with and without a completed run, labelled **Comparison, not cause**.\n    - The person who started a trial gets an Inbox notice when its reading moves into **Trial ahead**, **Trial behind** or **No clear difference**.\n\nA trial's Sample and spend section, one of six in the Trial view.",
-   "console": []
-  },
-  {
-   "id": "releases/whats-new#not-yet-released:3",
-   "page": "releases/whats-new.md",
-   "anchor": "not-yet-released",
-   "heading": "Not yet released",
-   "text": "- **A page for each source and a Test connection that checks everything** (New, Platform). Each source has its own page, and Test connection runs 21 checks in five groups, from the address and the key to the data, and shows what it saw, sample events included. Read more.\n    - Select a source on **Sources** to open its page: **Overview**, **Feeds**, **Fields**, **Events**, **Test**, **Configuration** and **History**. A push receiver has no Feeds or Fields tab.\n    - **Test** checks the address and TLS, the key's identity and privileges, the indices, the time field and mapping coverage, freshness, volume and datasets, and previews the next poll.\n    - Each check reads **Pass**, **Warning**, **Fail**, **Not permitted**, **Not run** or **Info**. Open one for what it found, what to do, the requests it sent (never a key) and **Re-run this check**.\n    - **Sample events** shows each sample as its fields, the raw JSON or the normalised record, and the samples a scope filter left out.\n    - **Options** sets the window, the sample size, the scope filters and the feed, and **Copy report** copies the result as Markdown.\n    - Push sources get receiver checks, from the endpoint to the recent deliveries, and a parse preview that never ingests.\n    - The Sources list shows each source's status word and its reason, a 24-hour sparkline and its **Last test**, marked **changed since** when its settings changed after the test.\n    - **Add source** is a step by step flow in a side sheet. A pull source is tested before it is saved, and the first-run wizard uses the same flow.\n    - A source is edited on its **Configuration** tab and saved with its key in one request. **Test changes** tests the unsaved settings first.",
-   "console": []
-  },
-  {
-   "id": "releases/whats-new#not-yet-released:4",
-   "page": "releases/whats-new.md",
-   "anchor": "not-yet-released",
-   "heading": "Not yet released",
-   "text": "The Test tab of a source after Test now, with each check's evidence.",
-   "console": []
-  },
-  {
-   "id": "releases/whats-new#not-yet-released:5",
-   "page": "releases/whats-new.md",
-   "anchor": "not-yet-released",
-   "heading": "Not yet released",
-   "text": "- **The Logs explorer for event logs and alerts** (New, Detection). Search every source with one query language close to KQL, see the matches over time by level, and read each event with the events around it. Read more.\n    - Type a query such as `@ip:192.0.2.150` or `@host:ws-0142 AND @role:events`. Keywords that start with `@` search a value in any role field, or a level, role, feed, source or rule.\n    - The bar checks the query as you type, underlines a problem where it is, and suggests fields, keywords and values. **Query syntax** opens a cheat sheet.\n    - One chip per source shows how many events it matched, or why it was not searched, and **Queries sent** shows the KQL and the Query DSL each source was sent.\n    - **Events over time** splits the matches by **Level**, **Role** or **Source**. Click a bar, or drag across bars, to read that span.\n    - The field sidebar shows how often each field is set and its top values, with **Filter for**, **Filter out** and **Add as column**.\n    - An entity in the query, such as `@ip`, adds a band with when it was first and last seen and **Matched as**, with **Ask AI**.\n    - Select a row to read the event as a table of fields or as JSON. **Surrounding events** shows the events before and after it on the same source, host or user.\n    - **Live** follows new events every 5 seconds and pauses while you read. Press **?** for the keyboard shortcuts; a phone gets a list layout.\n    - A query reads up to 90 days and 2,000 rows, 200 at a time, and the address keeps the query, the window and the open event.\n    - The same event table and event sheet serve case Evidence, a source's **Events** tab and chat answers.\n    - Searches are recorded in the audit log, once per person, query and set of sources every ten minutes. Nothing here reaches an AI model.",
-   "console": []
-  },
-  {
-   "id": "releases/whats-new#not-yet-released:6",
-   "page": "releases/whats-new.md",
-   "anchor": "not-yet-released",
-   "heading": "Not yet released",
-   "text": "An address searched in every role, over time by level.",
-   "console": []
-  },
-  {
-   "id": "releases/whats-new#not-yet-released:7",
-   "page": "releases/whats-new.md",
-   "anchor": "not-yet-released",
-   "heading": "Not yet released",
-   "text": "- **Event logs beside alerts, and Event activity in Case Manager** (New, Cases). A feed declared as Events sends a cluster to an AI investigation only when a signal fires, never on volume alone. The rest wait in Case Manager as Event activity, outside Active and the SLA. Read more.\n    - The signals: a rule on the auto-forward allowlist, a detection rule mapped to ATT&CK, a high or critical event, a known bad address in the reputation cache, a baseline anomaly, or a busy critical asset with a sign beyond volume.\n    - Every other cluster is still a case. The **Event activity** scope of the Case Manager queue lists them with their event counts, the most events first.\n    - An Event activity case reads **Not sent to the AI** and **No SLA: event activity**. **Why is this waiting?** shows the decision as it was recorded, beside a reading with today's settings.\n    - From an Event activity case with one rule, a person can draft a **Suppress similar** proposal for Approvals, send that rule's event clusters to an investigation, or **Set asset criticality**, each confirmed first.\n    - Investigate, assign or close it like any other case. Once it has a verdict, an owner or a person's decision it moves to Active, and its SLA clock starts then.\n    - Investigations of event clusters stop once the day's AI spend reaches the events share of the budget, 60% by default, so alerts keep the rest. Set it on the Budget card of the Models page.\n    - **Settings**, **Advanced**, **Event routing** chooses **On a signal**, the default, or **On the routing score**, as before. Alert feeds, and feeds that declare no role, keep the earlier behaviour.\n    - Event activity is left out of Active, the SLA and aging figures and the attention queue. **Metrics** gains an **Event routing** panel, and the Overview's noise flow counts **Records ingested**.",
-   "console": []
-  },
-  {
-   "id": "releases/whats-new#not-yet-released:8",
-   "page": "releases/whats-new.md",
-   "anchor": "not-yet-released",
-   "heading": "Not yet released",
-   "text": "An Event activity case and why it waits.",
-   "console": []
-  },
-  {
-   "id": "releases/whats-new#not-yet-released:9",
-   "page": "releases/whats-new.md",
-   "anchor": "not-yet-released",
-   "heading": "Not yet released",
-   "text": "- **A source key goes only to the address it was saved for** (Security). A saved source key, or this deployment's read key, is sent only to the address it was saved for, and a key with more access than Agentic SOC allows is refused. Read more.\n    - Changing a source's address needs the key for the new address in the same save. Without it nothing changes, and the save says: \"Enter the API key (read-only) for this address. A saved key is never sent to a new address.\"\n    - A key that is `elastic`, `kibana_system`, a superuser, or that can write, delete or manage the log indices is refused with what was found and what to do. A source already saved with one shows a banner on **Sources**.\n- **Times in your time zone and a steadier Console** (Improved, Platform). Record times name their zone, more pages share one range picker, and pages hold their place while they load, on a desktop or a phone. Read more.\n    - **Settings**, **Account**, **Appearance** adds **Time zone** (Local or UTC) and **Table density** (Default or Compact). Record times print with their zone, and the Audit log follows your zone.\n    - Logs, the Audit log, Team activity, Entity investigation and the rule sheet share one range picker. On Logs, the Audit log and the rule sheet it adds **Calendar ranges**, such as Today and Last week, and a **Custom range**. Team activity offers Today, Yesterday and whole days.",
-   "console": []
-  },
-  {
-   "id": "releases/whats-new#not-yet-released:10",
-   "page": "releases/whats-new.md",
-   "anchor": "not-yet-released",
-   "heading": "Not yet released",
-   "text": "- Pages hold their place while they load: the Overview and Metrics show no page-wide loading ring, and Agent effectiveness, Roles and the auto-close review keep their height.\n    - Empty and failed states say what happened: a failed Cases load shows a dash, never a count of 0, and Entity investigation says what to enter.\n    - On a phone the Overview shows four figures with **Show all figures (6)**, Logs and Sources list one row per item, and the Trial view's sections become a select.\n    - A case's status and severity read the same on every page, and the Audit log, the Team person sheet and the trial case inspector open beside the page in one inspector style.\n    - Approvals shows its count on the navigation rail, the release badge is calmer with its notices in its popover, and interface copy uses British spelling.",
+   "text": "Auto-run a case runbook and see hosts that went quiet.\n\n- **Auto-run a case runbook with AI** (New, Cases). On a fresh run, choose to triage the steps yourself or let the agent run the read-only steps and draft a conclusion for review. Read more.\n    - A fresh runbook run asks **How do you want to work this runbook?** **Triage manually** leaves the steps to you. **Auto-run with AI** runs Lookup and Check steps, chooses Decision options and writes the Record triage note where it can.\n    - The agent stops at a real-world Action step, an approval-gated step, or any failure. It never runs a real-world action and never changes the case verdict.\n    - Review the completed steps and the triage conclusion on the Response tab, then finish any remaining Action or approval steps yourself.\n- **See hosts that stopped sending telemetry** (New, Platform). Diagnostics health reports hosts quiet for 24 hours, and a warning when that telemetry index cannot be read. Read more.\n    - **GET /api/diagnostics/health** lists silent hosts with the last event time and how long each has been quiet, and raises a **hosts_silent** warning.\n    - If the telemetry index cannot be read, the check reports **host_telemetry_unreadable** rather than a clean zero.\n    - Search the named host in **Triage**, then **Logs**, and confirm the collector and the source that should carry its events.",
    "console": []
   },
   {
@@ -10142,7 +10124,7 @@
    "page": "releases/whats-new.md",
    "anchor": "not-yet-released_1",
    "heading": "Not yet released",
-   "text": "Investigate your logs from chat and a visual case Summary.",
+   "text": "Event logs, a Logs explorer, a page for each source and trial telemetry.",
    "console": []
   },
   {
@@ -10150,7 +10132,7 @@
    "page": "releases/whats-new.md",
    "anchor": "not-yet-released_1",
    "heading": "Not yet released",
-   "text": "- **Investigate an IP, user or host in your logs from chat** (New, Chat). Ask chat to investigate all logs from an IP address, user, host, domain, hash or URL. On Elasticsearch it finds every event that holds the value, in any role, with the exact query it ran. Read more.\n    - Ask in your own words, such as **Investigate all logs from 198.51.100.77** or **Investigate everything about appsrv02**, then follow up with **Which hosts and users did it touch?**\n    - The value is searched in every field where it can appear, not only the source IP: an address is found whether it sent the traffic, received it or is only recorded beside it.\n    - The answer counts the events per source, says how the value matched (Source, Destination, Client or only in the related fields), and lists what it touched: addresses, ports, hosts, users, domains and processes.\n    - **View event** opens the whole event beside the answer, read again from its source, with **Copy JSON** and **Download**.\n    - Each source that searched the value shows its query, as KQL and as the **Query DSL** it ran, with **Open in Logs** on exactly the same events.\n    - A question reads the last 7 days unless you name a window, and widens once to 30 days when nothing matched.\n    - Every read of a log source is in the audit log with its source and query. One question makes at most 40 log source reads by default, set in Settings, General, Chat assistant, **Log reads**.\n    - Elasticsearch, OpenSearch and Wazuh search the value in the source itself; other sources match it in their newest events and say **at least**.\n    - The AI model gets the counts, the top values and a few sample fields as untrusted data, never the raw events.",
+   "text": "- **Runbook trials you can start, read in detail and move back** (Improved, Automation). Start a trial from the runbook or the library, move a published version back to trial, and read a trial in six sections, from its outcomes to its sample and spend. Read more.\n    - To a publisher, a runbook always shows **Start trial** or **Trial a change**, and says why when a trial cannot start. The library's row menu offers **Open trial**, **Start trial**, **Move back to trial** and **Stop trial**.\n    - **Move back to trial** copies the live version's text to the next version, in review and in trial. Meanwhile new cases get the previous published version, or no version of the runbook. It asks for a reason.\n    - The **Trial** view reads in six sections, chosen in a band that stays in view as you scroll: **Overview**, **Outcomes**, **Breakdowns**, **Over time**, **Sample and spend** and **Cases**.\n    - **Overview** adds a progress card: paired cases against the target, days against the minimum and classified disagreements against what a reading needs, with when the target is reached at the recent pace.\n    - **Outcomes** compares right calls and agreement with people, time, cost, confidence, model calls, tokens and tool steps. A cell of the agreement grids opens its cases.",
    "console": []
   },
   {
@@ -10158,7 +10140,7 @@
    "page": "releases/whats-new.md",
    "anchor": "not-yet-released_1",
    "heading": "Not yet released",
-   "text": "An IP investigated from chat: how it matched and what it touched.",
+   "text": "- **Breakdowns** splits the paired cases by rule, severity, source, entity kind, match tier and guidance, and **Over time** shows them day by day.\n    - **Sample and spend** follows the cases from matched to classified disagreements, with the reason each skipped case was not sampled, the limits in force and, for people who can view costs, the spend by model and role.\n    - **Cases** lists the recorded cases with filters, a sort and **Download CSV**, and opens a case beside the list with the two investigations side by side.\n    - A case's answers stay hidden while it can still be classified, and every figure explains itself on hover and on click.\n    - The library has a **Trials** panel with the running trials and those that ended in the last 90 days, and sortable **Completed** and **Median to complete** columns.\n    - A published runbook has a **Performance** view: its runs, steps and phases, how runs were attached, the cases it guided, and the time to resolve with and without a completed run, labelled **Comparison, not cause**.\n    - The person who started a trial gets an Inbox notice when its reading moves into **Trial ahead**, **Trial behind** or **No clear difference**.\n\nA trial's Sample and spend section, one of six in the Trial view.",
    "console": []
   },
   {
@@ -10166,7 +10148,7 @@
    "page": "releases/whats-new.md",
    "anchor": "not-yet-released_1",
    "heading": "Not yet released",
-   "text": "- **A visual case Summary** (Improved, Cases). A case opens on a Summary you can read at a glance: the verdict against the auto-close bar, what makes up the risk and the SLA clocks first, then one small graphic in each module. Read more.\n    - **Situation** leads: the AI verdict and its confidence on a meter against today's auto-close bar, the risk score drawn as the factors that make it up, and the response and resolution clocks.\n    - Under the verdict, who settled the case, with **View record** for the decision record.\n    - **AI summary** gives the model's reading, the recommended action and up to four key findings, each with a chip that opens its events.\n    - **Response** draws the runbook as a strip of steps by phase, with the next step and **Open step**.\n    - **Attack chain** places the MITRE ATT&CK techniques on the tactics in kill-chain order.\n    - **Activity** draws the detection window and the case clock on two lanes, each with its own scale, with the time to detect, to respond and to resolve.\n    - **Scope** shows who touched what, with **Copy** and **Ask AI** on each value, and **Related cases** lists up to five linked cases.\n    - Every graphic names its whole reading to a screen reader, and the modules sit in one, two or three columns by the width of the case pane.\n    - The risk factors moved from the case facts inspector to the Summary.",
+   "text": "- **A page for each source and a Test connection that checks everything** (New, Platform). Each source has its own page, and Test connection runs 21 checks in five groups, from the address and the key to the data, and shows what it saw, sample events included. Read more.\n    - Select a source on **Sources** to open its page: **Overview**, **Feeds**, **Fields**, **Events**, **Test**, **Configuration** and **History**. A push receiver has no Feeds or Fields tab.\n    - **Test** checks the address and TLS, the key's identity and privileges, the indices, the time field and mapping coverage, freshness, volume and datasets, and previews the next poll.\n    - Each check reads **Pass**, **Warning**, **Fail**, **Not permitted**, **Not run** or **Info**. Open one for what it found, what to do, the requests it sent (never a key) and **Re-run this check**.\n    - **Sample events** shows each sample as its fields, the raw JSON or the normalised record, and the samples a scope filter left out.\n    - **Options** sets the window, the sample size, the scope filters and the feed, and **Copy report** copies the result as Markdown.\n    - Push sources get receiver checks, from the endpoint to the recent deliveries, and a parse preview that never ingests.\n    - The Sources list shows each source's status word and its reason, a 24-hour sparkline and its **Last test**, marked **changed since** when its settings changed after the test.\n    - **Add source** is a step by step flow in a side sheet. A pull source is tested before it is saved, and the first-run wizard uses the same flow.\n    - A source is edited on its **Configuration** tab and saved with its key in one request. **Test changes** tests the unsaved settings first.",
    "console": []
   },
   {
@@ -10174,7 +10156,55 @@
    "page": "releases/whats-new.md",
    "anchor": "not-yet-released_1",
    "heading": "Not yet released",
-   "text": "The Summary tab: the situation at a glance, then the AI's reading.\n\n- **Clearer menus, queue rows and charts** (Improved, Platform). Menus mark the highlighted row clearly, Enter in the command palette opens the row you see first, and Case Manager, Metrics and Cost read more clearly. Read more.\n    - The highlighted row in menus, lists and the command palette has a visible rule, for the keyboard and the pointer alike.\n    - In the command palette, pages that match your words lead, and Enter opens the first row on screen.\n    - On a phone or a narrow window, Case Manager opens on the queue, and queue rows show the status in full.\n    - On the Metrics page's Operational tab, the time range sits on LLM spend, the one figure it changes.\n    - The disposition chart gives each classification its own colour, and the spend chart on Cost has a scale, with a point on each day when it charts 14 days or fewer.\n    - The Settings section **Detection** is now **Correlation, risk, auto-close**, so it is not mistaken for **Detection & rules**.\n    - Checkboxes in tables and the case queue are easier to hit, and links in panel headers share one style.\n    - The demo sign-in hint says **Use these**.",
+   "text": "The Test tab of a source after Test now, with each check's evidence.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released_1:5",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released_1",
+   "heading": "Not yet released",
+   "text": "- **The Logs explorer for event logs and alerts** (New, Detection). Search every source with one query language close to KQL, see the matches over time by level, and read each event with the events around it. Read more.\n    - Type a query such as `@ip:192.0.2.150` or `@host:ws-0142 AND @role:events`. Keywords that start with `@` search a value in any role field, or a level, role, feed, source or rule.\n    - The bar checks the query as you type, underlines a problem where it is, and suggests fields, keywords and values. **Query syntax** opens a cheat sheet.\n    - One chip per source shows how many events it matched, or why it was not searched, and **Queries sent** shows the KQL and the Query DSL each source was sent.\n    - **Events over time** splits the matches by **Level**, **Role** or **Source**. Click a bar, or drag across bars, to read that span.\n    - The field sidebar shows how often each field is set and its top values, with **Filter for**, **Filter out** and **Add as column**.\n    - An entity in the query, such as `@ip`, adds a band with when it was first and last seen and **Matched as**, with **Ask AI**.\n    - Select a row to read the event as a table of fields or as JSON. **Surrounding events** shows the events before and after it on the same source, host or user.\n    - **Live** follows new events every 5 seconds and pauses while you read. Press **?** for the keyboard shortcuts; a phone gets a list layout.\n    - A query reads up to 90 days and 2,000 rows, 200 at a time, and the address keeps the query, the window and the open event.\n    - The same event table and event sheet serve case Evidence, a source's **Events** tab and chat answers.\n    - Searches are recorded in the audit log, once per person, query and set of sources every ten minutes. Nothing here reaches an AI model.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released_1:6",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released_1",
+   "heading": "Not yet released",
+   "text": "An address searched in every role, over time by level.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released_1:7",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released_1",
+   "heading": "Not yet released",
+   "text": "- **Event logs beside alerts, and Event activity in Case Manager** (New, Cases). A feed declared as Events sends a cluster to an AI investigation only when a signal fires, never on volume alone. The rest wait in Case Manager as Event activity, outside Active and the SLA. Read more.\n    - The signals: a rule on the auto-forward allowlist, a detection rule mapped to ATT&CK, a high or critical event, a known bad address in the reputation cache, a baseline anomaly, or a busy critical asset with a sign beyond volume.\n    - Every other cluster is still a case. The **Event activity** scope of the Case Manager queue lists them with their event counts, the most events first.\n    - An Event activity case reads **Not sent to the AI** and **No SLA: event activity**. **Why is this waiting?** shows the decision as it was recorded, beside a reading with today's settings.\n    - From an Event activity case with one rule, a person can draft a **Suppress similar** proposal for Approvals, send that rule's event clusters to an investigation, or **Set asset criticality**, each confirmed first.\n    - Investigate, assign or close it like any other case. Once it has a verdict, an owner or a person's decision it moves to Active, and its SLA clock starts then.\n    - Investigations of event clusters stop once the day's AI spend reaches the events share of the budget, 60% by default, so alerts keep the rest. Set it on the Budget card of the Models page.\n    - **Settings**, **Advanced**, **Event routing** chooses **On a signal**, the default, or **On the routing score**, as before. Alert feeds, and feeds that declare no role, keep the earlier behaviour.\n    - Event activity is left out of Active, the SLA and aging figures and the attention queue. **Metrics** gains an **Event routing** panel, and the Overview's noise flow counts **Records ingested**.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released_1:8",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released_1",
+   "heading": "Not yet released",
+   "text": "An Event activity case and why it waits.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released_1:9",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released_1",
+   "heading": "Not yet released",
+   "text": "- **A source key goes only to the address it was saved for** (Security). A saved source key, or this deployment's read key, is sent only to the address it was saved for, and a key with more access than Agentic SOC allows is refused. Read more.\n    - Changing a source's address needs the key for the new address in the same save. Without it nothing changes, and the save says: \"Enter the API key (read-only) for this address. A saved key is never sent to a new address.\"\n    - A key that is `elastic`, `kibana_system`, a superuser, or that can write, delete or manage the log indices is refused with what was found and what to do. A source already saved with one shows a banner on **Sources**.\n- **Times in your time zone and a steadier Console** (Improved, Platform). Record times name their zone, more pages share one range picker, and pages hold their place while they load, on a desktop or a phone. Read more.\n    - **Settings**, **Account**, **Appearance** adds **Time zone** (Local or UTC) and **Table density** (Default or Compact). Record times print with their zone, and the Audit log follows your zone.\n    - Logs, the Audit log, Team activity, Entity investigation and the rule sheet share one range picker. On Logs, the Audit log and the rule sheet it adds **Calendar ranges**, such as Today and Last week, and a **Custom range**. Team activity offers Today, Yesterday and whole days.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released_1:10",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released_1",
+   "heading": "Not yet released",
+   "text": "- Pages hold their place while they load: the Overview and Metrics show no page-wide loading ring, and Agent effectiveness, Roles and the auto-close review keep their height.\n    - Empty and failed states say what happened: a failed Cases load shows a dash, never a count of 0, and Entity investigation says what to enter.\n    - On a phone the Overview shows four figures with **Show all figures (6)**, Logs and Sources list one row per item, and the Trial view's sections become a select.\n    - A case's status and severity read the same on every page, and the Audit log, the Team person sheet and the trial case inspector open beside the page in one inspector style.\n    - Approvals shows its count on the navigation rail, the release badge is calmer with its notices in its popover, and interface copy uses British spelling.",
    "console": []
   },
   {
@@ -10182,7 +10212,7 @@
    "page": "releases/whats-new.md",
    "anchor": "not-yet-released_2",
    "heading": "Not yet released",
-   "text": "Runbook trials and the sign-in code step.",
+   "text": "Investigate your logs from chat and a visual case Summary.",
    "console": []
   },
   {
@@ -10190,7 +10220,7 @@
    "page": "releases/whats-new.md",
    "anchor": "not-yet-released_2",
    "heading": "Not yet released",
-   "text": "- **Trial a runbook version before you publish it** (New, Intelligence). Start a trial on a version in review. Agentic SOC runs its guidance in a separate investigation beside the normal one, on new cases, and shows whether it would do better. Read more.\n    - A trial never changes a case, a verdict or what Agentic SOC decides. It measures the AI investigation; the steps people follow are measured after you publish.\n    - One reading leads the **Trial** view: **Trial ahead**, **No clear difference**, **Trial behind** or **Not enough evidence yet**, with the paired cases and the progress toward the target.\n    - One case the trial would have closed that people confirmed as a threat reads **Trial behind** at once, and the case is named.\n    - The comparison is broken down by the guidance the normal investigation had (none, an earlier version or another runbook). A **People** column shows how people classified the cases sent to them: a comparison, not a cause.\n    - Every figure in the reading and its tables explains itself on hover and on click. Both answers on a case stay hidden while it is open or in review.\n    - A version the investigator would not be given cannot start a trial, and the editor says why before you click.\n    - Trials are opt-in per version. Their spend counts inside the daily AI budget, stops at 80% of it, and has its own daily caps in Settings, Integrations, Runbooks, **Trials**.\n    - When a trial would not have closed a case that was closed automatically, a person may be asked, blind, to review it in the auto-close review.\n    - The library shows **In trial**. When you are ready, **Publish** moves the version from In trial to Published; a weak reading asks why.",
+   "text": "- **Investigate an IP, user or host in your logs from chat** (New, Chat). Ask chat to investigate all logs from an IP address, user, host, domain, hash or URL. On Elasticsearch it finds every event that holds the value, in any role, with the exact query it ran. Read more.\n    - Ask in your own words, such as **Investigate all logs from 198.51.100.77** or **Investigate everything about appsrv02**, then follow up with **Which hosts and users did it touch?**\n    - The value is searched in every field where it can appear, not only the source IP: an address is found whether it sent the traffic, received it or is only recorded beside it.\n    - The answer counts the events per source, says how the value matched (Source, Destination, Client or only in the related fields), and lists what it touched: addresses, ports, hosts, users, domains and processes.\n    - **View event** opens the whole event beside the answer, read again from its source, with **Copy JSON** and **Download**.\n    - Each source that searched the value shows its query, as KQL and as the **Query DSL** it ran, with **Open in Logs** on exactly the same events.\n    - A question reads the last 7 days unless you name a window, and widens once to 30 days when nothing matched.\n    - Every read of a log source is in the audit log with its source and query. One question makes at most 40 log source reads by default, set in Settings, General, Chat assistant, **Log reads**.\n    - Elasticsearch, OpenSearch and Wazuh search the value in the source itself; other sources match it in their newest events and say **at least**.\n    - The AI model gets the counts, the top values and a few sample fields as untrusted data, never the raw events.",
    "console": []
   },
   {
@@ -10198,13 +10228,53 @@
    "page": "releases/whats-new.md",
    "anchor": "not-yet-released_2",
    "heading": "Not yet released",
-   "text": "A runbook in trial, with its reading and the paired comparison.\n\n- **The earlier sign-in page and an Enter your code step** (Improved, Security). The earlier sign-in design is back, and an account with two-factor sign-in enters its code in one box per digit, two groups of three for the default six digits. Read more.\n    - Type, paste or autofill the code. A code pasted with a space or a dash fills every box, and the code is checked as soon as the last digit is in.\n    - A wrong code is announced under the boxes, which empty for the next try.\n    - **Use a recovery code instead** takes a recovery code, and **Change account** goes back to the start.\n    - Confirming your identity before a sensitive action now asks for the code too, for an account with two-factor sign-in.\n    - The appearance buttons stay in the corner, and **Remember me** still has no duration.\n\nThe Enter your code step.",
+   "text": "An IP investigated from chat: how it matched and what it touched.",
    "console": []
   },
   {
    "id": "releases/whats-new#not-yet-released_2:3",
    "page": "releases/whats-new.md",
    "anchor": "not-yet-released_2",
+   "heading": "Not yet released",
+   "text": "- **A visual case Summary** (Improved, Cases). A case opens on a Summary you can read at a glance: the verdict against the auto-close bar, what makes up the risk and the SLA clocks first, then one small graphic in each module. Read more.\n    - **Situation** leads: the AI verdict and its confidence on a meter against today's auto-close bar, the risk score drawn as the factors that make it up, and the response and resolution clocks.\n    - Under the verdict, who settled the case, with **View record** for the decision record.\n    - **AI summary** gives the model's reading, the recommended action and up to four key findings, each with a chip that opens its events.\n    - **Response** draws the runbook as a strip of steps by phase, with the next step and **Open step**.\n    - **Attack chain** places the MITRE ATT&CK techniques on the tactics in kill-chain order.\n    - **Activity** draws the detection window and the case clock on two lanes, each with its own scale, with the time to detect, to respond and to resolve.\n    - **Scope** shows who touched what, with **Copy** and **Ask AI** on each value, and **Related cases** lists up to five linked cases.\n    - Every graphic names its whole reading to a screen reader, and the modules sit in one, two or three columns by the width of the case pane.\n    - The risk factors moved from the case facts inspector to the Summary.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released_2:4",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released_2",
+   "heading": "Not yet released",
+   "text": "The Summary tab: the situation at a glance, then the AI's reading.\n\n- **Clearer menus, queue rows and charts** (Improved, Platform). Menus mark the highlighted row clearly, Enter in the command palette opens the row you see first, and Case Manager, Metrics and Cost read more clearly. Read more.\n    - The highlighted row in menus, lists and the command palette has a visible rule, for the keyboard and the pointer alike.\n    - In the command palette, pages that match your words lead, and Enter opens the first row on screen.\n    - On a phone or a narrow window, Case Manager opens on the queue, and queue rows show the status in full.\n    - On the Metrics page's Operational tab, the time range sits on LLM spend, the one figure it changes.\n    - The disposition chart gives each classification its own colour, and the spend chart on Cost has a scale, with a point on each day when it charts 14 days or fewer.\n    - The Settings section **Detection** is now **Correlation, risk, auto-close**, so it is not mistaken for **Detection & rules**.\n    - Checkboxes in tables and the case queue are easier to hit, and links in panel headers share one style.\n    - The demo sign-in hint says **Use these**.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released_3:0",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released_3",
+   "heading": "Not yet released",
+   "text": "Runbook trials and the sign-in code step.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released_3:1",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released_3",
+   "heading": "Not yet released",
+   "text": "- **Trial a runbook version before you publish it** (New, Intelligence). Start a trial on a version in review. Agentic SOC runs its guidance in a separate investigation beside the normal one, on new cases, and shows whether it would do better. Read more.\n    - A trial never changes a case, a verdict or what Agentic SOC decides. It measures the AI investigation; the steps people follow are measured after you publish.\n    - One reading leads the **Trial** view: **Trial ahead**, **No clear difference**, **Trial behind** or **Not enough evidence yet**, with the paired cases and the progress toward the target.\n    - One case the trial would have closed that people confirmed as a threat reads **Trial behind** at once, and the case is named.\n    - The comparison is broken down by the guidance the normal investigation had (none, an earlier version or another runbook). A **People** column shows how people classified the cases sent to them: a comparison, not a cause.\n    - Every figure in the reading and its tables explains itself on hover and on click. Both answers on a case stay hidden while it is open or in review.\n    - A version the investigator would not be given cannot start a trial, and the editor says why before you click.\n    - Trials are opt-in per version. Their spend counts inside the daily AI budget, stops at 80% of it, and has its own daily caps in Settings, Integrations, Runbooks, **Trials**.\n    - When a trial would not have closed a case that was closed automatically, a person may be asked, blind, to review it in the auto-close review.\n    - The library shows **In trial**. When you are ready, **Publish** moves the version from In trial to Published; a weak reading asks why.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released_3:2",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released_3",
+   "heading": "Not yet released",
+   "text": "A runbook in trial, with its reading and the paired comparison.\n\n- **The earlier sign-in page and an Enter your code step** (Improved, Security). The earlier sign-in design is back, and an account with two-factor sign-in enters its code in one box per digit, two groups of three for the default six digits. Read more.\n    - Type, paste or autofill the code. A code pasted with a space or a dash fills every box, and the code is checked as soon as the last digit is in.\n    - A wrong code is announced under the boxes, which empty for the next try.\n    - **Use a recovery code instead** takes a recovery code, and **Change account** goes back to the start.\n    - Confirming your identity before a sensitive action now asks for the code too, for an account with two-factor sign-in.\n    - The appearance buttons stay in the corner, and **Remember me** still has no duration.\n\nThe Enter your code step.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released_3:3",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released_3",
    "heading": "Not yet released",
    "text": "- **Runbook fields hold ten times as much** (Improved, Intelligence). Runbook text fields and lists are ten times larger, and the investigator guidance limit is now a setting. The titles, identifiers, the six phases, lookups and the library's size keep their limits. Read more.\n    - A step's instructions take 20,000 characters, a runbook up to 400 steps, and the Markdown file up to 640 KiB.\n    - The runbook's title and each step's title keep their limits, so lists, chips and the investigator's first line stay short.\n    - The investigator guidance limit is in Settings, Integrations, Runbooks: 6,000 characters by default, from 3,000 to 30,000.\n    - A Published version over that limit guides people only, and the editor, the library and the runbook's page say so.\n    - Long instructions on a case show about twelve lines, with **Show all instructions**.",
    "console": []
@@ -10452,7 +10522,7 @@
    "page": "releases/0.2.1.md",
    "anchor": "what-is-new",
    "heading": "What is new",
-   "text": "and **Related cases**, each with one small graphic. It replaces the Summary layout of the\n  first 0.2.1 build. See Case Manager.\n- **Interface fixes.** A visible highlight on the keyboard row of menus, selects and the\n  command palette, whose Enter now opens the first row on screen; Case Manager opens on the\n  queue on a phone and shows each queue row's status whole; the Metrics Operational range\n  sits on the one figure it changes; distinct disposition colours; a scale on the spend\n  chart; 24px selection targets; one style for panel links; and the Settings section\n  **Detection** renamed **Correlation, risk, auto-close**.\n- **Runbook trials.** A publisher can run a version in review beside the normal\n  investigation on new cases, read whether it does better, then publish it: **In trial**,\n  then **Published**. A trial never changes a case, a verdict or a decision, and its spend\n  counts inside the daily AI budget with its own caps. See\n  Runbooks.\n- **The Summary tab.** The first case tab is the **Summary** again, in place of the\n  Brief; a link to the Brief (`tab=overview`) still opens it.\n- **The sign-in page.** The earlier sign-in design is back, with the appearance buttons in\n  the corner, and an account with two-factor sign-in gets an **Enter your code** step with\n  one box per digit, two groups of three for the default six digits. A fresh sign-in now\n  checks the code too. See\n  Authentication.\n- **Longer runbooks.** Most runbook text fields and lists are ten times larger; the titles,\n  identifiers, phases, lookups and the library's size keep their limits, and the\n  investigator guidance limit is a setting (6,000 characters by default).\n  See Runbook limits.",
+   "text": "and **Related cases**, each with one small graphic. It replaces the Summary layout of the\n  first 0.2.1 build. See Case Manager.\n- **Auto-run with AI on a case runbook.** A fresh run asks whether to triage the steps\n  by hand or let the agent run the read-only investigative steps, decide where it can,\n  and draft a triage conclusion for review. The agent never runs a real-world Action\n  and never changes the case verdict. See\n  Case Manager.\n- **Silent-host diagnostics.** `GET /api/diagnostics/health` reports hosts that have\n  stopped sending telemetry and counts fail-open degradations. See\n  Health, backup, and restore.\n- **Interface fixes.** A visible highlight on the keyboard row of menus, selects and the\n  command palette, whose Enter now opens the first row on screen; Case Manager opens on the\n  queue on a phone and shows each queue row's status whole; the Metrics Operational range\n  sits on the one figure it changes; distinct disposition colours; a scale on the spend\n  chart; 24px selection targets; one style for panel links; and the Settings section\n  **Detection** renamed **Correlation, risk, auto-close**.\n- **Runbook trials.** A publisher can run a version in review beside the normal\n  investigation on new cases, read whether it does better, then publish it: **In trial**,\n  then **Published**. A trial never changes a case, a verdict or a decision, and its spend\n  counts inside the daily AI budget with its own caps. See\n  Runbooks.\n- **The Summary tab.** The first case tab is the **Summary** again, in place of the\n  Brief; a link to the Brief (`tab=overview`) still opens it.\n- **The sign-in page.** The earlier sign-in design is back, with the appearance buttons in\n  the corner, and an account with two-factor sign-in gets an **Enter your code** step with\n  one box per digit, two groups of three for the default six digits. A fresh sign-in now\n  checks the code too. See\n  Authentication.\n- **Longer runbooks.** Most runbook text fields and lists are ten times larger; the titles,\n  identifiers, phases, lookups and the library's size keep their limits, and the\n  investigator guidance limit is a setting (6,000 characters by default).\n  See Runbook limits.",
    "console": [
     "page:logs"
    ]
@@ -10472,7 +10542,7 @@
    "page": "releases/0.2.1.md",
    "anchor": "what-changes-for-scripts-and-operators",
    "heading": "What changes for scripts and operators",
-   "text": "- **Event routing.** New settings `events_routing` (`mode` `signal` or `volume`,\n  `severity_signal`, `mitre_rule_signal`, `asset_criticality_min`, `asset_cooldown_hours`,\n  `attach_save_seconds`) and `budget.events_share` (0.6), each repaired on load and refused\n  with 422 when a write is out of range. A deployment with a feed declared as Events\n  switches to signal routing on upgrade, and Settings says so (`changed_on_upgrade`) until\n  an admin changes the mode or keeps it. New audit actions `routing.forwarded` and\n  `routing.events_share_reached`.\n- **New routes.** `GET /api/events-routing`, `POST\n  /api/cases/{case_id}/event-activity/suppression` and `.../allowlist`; the Logs explorer\n  under `/api/logs/explore` (`POST parse`, `search`, `histogram`, `fields`, `values`; `GET\n  catalog`, `context`); `POST /api/sources/test`, `GET /api/sources/{id}/test`, `POST\n  /api/sources/parse-preview` and `GET /api/sources/{id}/insights`; `GET /api/runbook-trials`,\n  `GET /api/runbooks/{id}/trial/telemetry`, `POST /api/runbooks/{id}/return-to-trial` and\n  `GET /api/runbooks/{id}/performance`; `GET /api/nav/counts`. See the\n  API reference.\n- **The case list.** `GET /api/cases` takes `activity=only|exclude`, `compact=true` and\n  `sort_field=member_count`, and echoes `activity_applied` and `events_routing` (with",
+   "text": "- **Event routing.** New settings `events_routing` (`mode` `signal` or `volume`,\n  `severity_signal`, `mitre_rule_signal`, `asset_criticality_min`, `asset_cooldown_hours`,\n  `attach_save_seconds`) and `budget.events_share` (0.6), each repaired on load and refused\n  with 422 when a write is out of range. A deployment with a feed declared as Events\n  switches to signal routing on upgrade, and Settings says so (`changed_on_upgrade`) until\n  an admin changes the mode or keeps it. New audit actions `routing.forwarded` and\n  `routing.events_share_reached`.\n- **New routes.** `GET /api/events-routing`, `POST\n  /api/cases/{case_id}/event-activity/suppression` and `.../allowlist`; the Logs explorer\n  under `/api/logs/explore` (`POST parse`, `search`, `histogram`, `fields`, `values`; `GET\n  catalog`, `context`); `POST /api/sources/test`, `GET /api/sources/{id}/test`, `POST\n  /api/sources/parse-preview` and `GET /api/sources/{id}/insights`; `GET /api/runbook-trials`,\n  `GET /api/runbooks/{id}/trial/telemetry`, `POST /api/runbooks/{id}/return-to-trial` and\n  `GET /api/runbooks/{id}/performance`; `GET /api/nav/counts`;\n  `POST /api/cases/{case_id}/runbooks/{run_id}/autorun`. See the\n  API reference.\n- **The case list.** `GET /api/cases` takes `activity=only|exclude`, `compact=true` and\n  `sort_field=member_count`, and echoes `activity_applied` and `events_routing` (with",
    "console": [
     "settings:chat_agent"
    ]

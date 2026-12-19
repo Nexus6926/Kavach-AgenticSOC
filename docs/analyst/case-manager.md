@@ -563,8 +563,18 @@ the role sees "Only a SOC manager can approve this step." in place of a working
 **The AI**, when it is on, can draft a step's note from its lookup results (**Draft
 note**) and suggest a runbook in **Start runbook** when nothing but the fallback
 matched. Each is one metered call with a dry-run estimate on hover; a draft is labelled
-"AI draft · not part of the case until you confirm it", and the AI never marks a step
-done, approves anything, or attaches a runbook by itself.
+"AI draft · not part of the case until you confirm it". **Draft note** never marks a
+step done by itself.
+
+**Auto-run with AI.** On a fresh run with nothing done yet, the Response tab asks
+**How do you want to work this runbook?** Choose **Triage manually** to work the steps
+yourself, or **Auto-run with AI**. The agent then runs the read-only Lookup and Check
+steps, chooses Decision options and writes the Record triage note where it can, and
+stops at a real-world Action step, an approval-gated step, or any failure. It never
+runs a real-world action and never changes the case verdict. Review the completed
+steps and the triage conclusion, then finish any remaining Action or approval steps
+yourself. This Console action runs when you ask for it, even when the automatic
+`runbooks.auto_execute` setting is off.
 
 To start a runbook on a case, open the case in **Triage → Case Manager** and choose
 **Start runbook** in **Take action**, or on the Response tab of a case with no runbook. It
