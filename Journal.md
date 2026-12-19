@@ -14814,3 +14814,26 @@
 - Tests: check_docs passed (91 public pages); check_version passed (app 0.2.1, docs 0.2); build_release_notes.py --check passed (newest update 0.2.1.2026-12-lab); build_app_knowledge.py --check passed (1322 chunks).
 - Status: done. Uncommitted.
 - Next: commit only if the operator asks.
+
+### 2026-12-19 19:29Z — review agent — Full code, architecture and docs re-review started
+- Context: operator asked to re-review the entire code, architecture and docs on Testing 28baec5 (docs accuracy pass merged).
+- Did: started from HANDOFF, AGENTS.md, git state, and the 12 non-negotiables.
+- Tests: none yet.
+- Status: in-progress.
+- Next: review spine, backend, Console, CI and docs; report findings without changing product code.
+
+### 2026-12-19 19:40Z — review agent — Full code, architecture and docs re-review closed
+- Context: read-only re-review of Testing 28baec5 after the 0.2.1 docs accuracy pass.
+- Did: checked the 12 non-negotiables, lab autorun and silent-host diagnostics, Console autorun/wizard copy, CSRF wiring, and public docs. Confirmed high defects: host freshness hardcoded to `logs-*` against the `all-logs-*` default; autorun marks `on_attach` lookups Done without a successful result and background autorun can wait on itself. Medium: autorun skips per-tool grants, blocking autorun POST, wizard Source editor copy, API “AI never marks a step”, settings docs vs All settings, silent-host docs naming `logs-*`. Spine holds. No product code changed.
+- Tests: check_docs passed (91 public pages); check_version passed (app 0.2.1, docs 0.2); build_release_notes.py --check passed (newest update 0.2.1.2026-12-lab); build_app_knowledge.py --check passed (1322 chunks). Backend pytest not run (no Python 3.11 / project venv on this machine).
+- Status: done. Review only; Journal.md updated; no commit.
+- Next: if asked, fix the high autorun and silent-host defects, then the grant check, docs contradictions and wizard copy.
+
+### 2026-12-19 20:18Z — fix agent — Round 20 autorun + silent-host defects fixed
+- Context: operator asked to fix the re-review findings and redeploy & verify. Branch `fix/round20-autorun-diagnostics` off Testing 28baec5.
+- Did (code): (H1) `routes_diagnostics._host_freshness_block` now reads the configured log surface via a new `_freshness_index(state)` (`execution_prefs`/`prefs.data_view_pattern`, default `all-logs-*`), not a hardcoded `logs-*` (#1). (H2a) `runbook_runs._autorun_complete_lookup` marks a Lookup step Done only when a stored lookup result is `ok`/`partial`/`empty`; a missing, `error` or `not_applicable` result hands the step to a person (raises `lookup_unavailable`), and an `empty` result says "no matching evidence found" instead of "evidence attached"; added `_latest_lookup_result`. (H2b) `wait_for_background_lookups` excludes the caller's own task, so a person-initiated autorun no longer waits on itself up to 30s. (M) `POST .../autorun` now also requires `sources:read` (a Lookup/Check step runs `log_search`/`log_stats`), so a `runbooks:run`-only caller cannot trigger log reads. Wizard copy: the stale "Source editor" aria-label, loading, error and leave-dialog strings now say "Add a source" (the flow is `WizardSourceFlow`; the old `SourceEditor.tsx` is retired).
+- Did (docs): `api.md` corrected ("Outside Auto-run with AI, the AI never marks a step…"; autorun marks Lookup/Check/Decision/Record but never runs an Action or changes the verdict); `settings.md` clarified the `auto_execute*` keys live under Organization → All settings / `PUT /api/settings`, not the curated Runbooks group; `health-backup.md` + `troubleshooting.md` name the configured pattern (`all-logs-*`) not `logs-*`; `webui/README.md` drops the retired `SourceEditor.tsx`/`Playbooks` references; `DEPLOY.md` Stable-pin wording reconciled with `INSTALL.md`. Regenerated the knowledge corpus (1322 chunks).
+- Did (tests): updated `test_runbook_autorun.py` (lookup stub stores a result) and added hand-off / empty-result / self-wait cases; added `test_diagnostics_host_freshness.py` (the check reads the configured pattern — the host_freshness coverage gap the review flagged).
+- Tests: backend py_compile clean; `check_docs` (91 pages), `build_app_knowledge --check` (1322 chunks) and `build_release_notes --check` pass on this machine (Windows, Python 3.15). Backend pytest and the webui build/Vitest were NOT run locally (no Python 3.11 / project venv; `node_modules` absent) — left to CI (Linux/3.11) on push.
+- Status: fixes committed on `fix/round20-autorun-diagnostics`. Redeploy to the live stack and the live autorun/silent-host check are PENDING: the lab WireGuard tunnel to the ludus jump (10.129.27.117) is down from this machine, so the elastic host is unreachable.
+- Next: when the tunnel is back, rebuild the backend image, redeploy and live-verify (trigger an autorun; confirm `GET /api/diagnostics/health` `host_freshness.index` == `all-logs-*`). Remaining Low items not taken: silent-host aggregation time window, HTTP/Console autorun tests, and a fresh full closing-gate count for HANDOFF.

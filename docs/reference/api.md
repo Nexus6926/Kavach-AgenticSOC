@@ -367,8 +367,12 @@ run's other lookups only within that bound, then answers `503 lookup_unavailable
 
 The AI routes answer `429 runbook_ai_budget` ("The AI budget for today is used up."),
 `504 runbook_ai_timeout`, `503 runbook_ai_unavailable` and `502 runbook_ai_invalid`
-(no draft text); nothing changes on any of them. The AI never attaches a runbook, never
-marks a step and never touches the verdict.
+(no draft text); nothing changes on any of them. Outside Auto-run with AI, the AI never
+attaches a runbook, marks a step or touches the verdict: a **Draft note** stays an
+unconfirmed draft until a person confirms it. Auto-run with AI (the person-initiated
+`.../autorun` route above) is the exception — it marks the Lookup, Check, Decision and
+Record steps it completes — but it still never runs a real-world Action, approves a step,
+or changes the case verdict (#3).
 
 Run changes publish a `case.runbook` frame (`{case_id, run_id, progress, revision}`) on
 the `runbooks` topic of `GET /api/events`, sent only to holders of both `runbooks:read`

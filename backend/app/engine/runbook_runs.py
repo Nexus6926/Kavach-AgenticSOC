@@ -2811,8 +2811,21 @@ def _autorun_max_steps(prefs: Any) -> int:
     return value if value > 0 else _AUTORUN_MAX_STEPS_FALLBACK
 
 
+def _latest_lookup_result(st: Any) -> Any:
+    """The newest stored lookup result on a step, or ``None`` when none ran."""
+    if st is None:
+        return None
+    for ev in reversed(st.evidence):
+        if ev.kind == "lookup_result" and ev.lookup is not None:
+            return ev.lookup
+    return None
+
+
 async def _autorun_complete_lookup(state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep) -> None:
-    """Make sure the step's lookup has run, then mark the step Done as the system."""
+    """Run the step's lookup (or wait for its ``on_attach`` result), then mark the step
+    Done ONLY when a usable result is actually stored. A lookup that errored, stored no
+    result, or timed out hands the step to a person (raises, like any other autorun
+    failure) instead of falsely recording "evidence attached"."""
     if step.lookup is not None and step.lookup.run != "on_attach":
         await run_lookup_now(state, case, run_id, step.id, actor=RUNBOOK_SYSTEM_RUNNER, context=None)
     else:
@@ -2824,9 +2837,17 @@ async def _autorun_complete_lookup(state: Any, stack: _Stack, case: Any, run_id:
     st = run.steps.get(step.id)
     if st is not None and st.status in _FINISHED_STEP:
         return
+    result = _latest_lookup_result(st)
+    if result is None or result.status in ("error", "not_applicable"):
+        raise RunbookRunError(
+            503, "lookup_unavailable",
+            "The step's lookup did not return a usable result, so the step was left for a person.",
+        )
     rev = st.revision if st is not None else 0
-    body = RunbookStepUpdate(expected_revision=rev, status="done",
-                             note="Auto-run by the agent: lookup executed; evidence attached.")
+    note = ("Auto-run by the agent: lookup executed; no matching evidence found."
+            if result.status == "empty"
+            else "Auto-run by the agent: lookup executed; evidence attached.")
+    body = RunbookStepUpdate(expected_revision=rev, status="done", note=note)
     await update_step(state, case, run_id, step.id, body,
                       actor=RUNBOOK_SYSTEM_RUNNER, context=None, actor_type="system")
 
@@ -2958,8 +2979,13 @@ def schedule_autorun(state: Any, case: Any, run: RunbookRun, *, trigger: str) ->
 
 
 async def wait_for_background_lookups(timeout: float = 30.0) -> None:
-    """Wait for every background lookup started in this process (tests, shutdown)."""
-    pending = [t for t in list(_BACKGROUND) if not t.done()]
+    """Wait for every background lookup started in this process (tests, shutdown).
+
+    Excludes the caller's own task: an autorun run is itself tracked in ``_BACKGROUND``
+    (``schedule_autorun``), so without this exclusion a person-initiated autorun that
+    reaches an ``on_attach`` lookup step would wait on itself for the whole timeout."""
+    current = asyncio.current_task()
+    pending = [t for t in list(_BACKGROUND) if not t.done() and t is not current]
     if pending:
         await asyncio.wait(pending, timeout=timeout)
 

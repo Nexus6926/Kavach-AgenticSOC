@@ -7,7 +7,8 @@ human-reviewable cases.
 
 The current source version is `0.2.1` (documentation line `0.2`), a Testing candidate.
 Source builds default to `TLSOC_RELEASE_CHANNEL=testing`; set `stable` only while
-building the exact accepted `main` commit from its immutable `v0.2.1` tag. Version and channel
+building the exact accepted Stable tag (`v0.2.1` once that tag exists; until then the last
+Stable tag, `v0.2.0`). A Testing candidate must never report itself as Stable. Version and channel
 are independent, so a Testing candidate cannot report itself as Stable merely
 because it already carries the final SemVer.
 

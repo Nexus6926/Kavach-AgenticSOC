@@ -75,7 +75,8 @@ To act on a `hosts_silent` alert, call `GET /api/diagnostics/health` with a
 host, its last event time and how many hours it has been quiet), then open
 **Triage → Logs** and search that host. Confirm the collector or agent on the host
 is running and that the source still polls or receives. A
-`host_telemetry_unreadable` unknown means the check could not read `logs-*`; treat
+`host_telemetry_unreadable` unknown means the check could not read your configured log
+pattern (the `data_view_pattern` the agent reads, `all-logs-*` by default); treat
 that as unknown coverage, not as a clean bill of health. See
 [Troubleshooting](troubleshooting.md#a-host-has-stopped-sending-telemetry).
 

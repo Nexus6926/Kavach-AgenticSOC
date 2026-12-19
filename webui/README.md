@@ -14,7 +14,8 @@ in-Kibana proxy in the loop.
   1. **Workspace** — choose a Live environment or an isolated Synthetic demo.
   2. **Data sources** — pick a connector from `GET /api/connectors` (grouped by
      category), render a dynamic form from its `auth_fields` + `config_fields` via
-     the shared `SourceEditor` component, test the current draft, and save
+     the stepped **Add a source** flow (`src/soc/sources/add/WizardSourceFlow.tsx`),
+     test it group by group, and save
      (secrets → `POST /api/sources/{id}/secrets`, config → `POST /api/sources`).
      Add multiple sources; mark one pull source primary. Leaving an open editor
      requires discard confirmation.
@@ -38,8 +39,8 @@ in-Kibana proxy in the loop.
   (Platform nav group; not nested inside Settings): a dense, sortable
   `<DataTable>` (search/filter/bulk-select/inline enable toggle/status/last-event
   via `GET /api/sources/health`) for listing, adding, editing, testing, and
-  deleting sources and setting the primary — reusing the same `SourceEditor`
-  (`src/soc/components/SourceEditor.tsx`) the wizard uses.
+  deleting sources and setting the primary — reusing the same stepped **Add a source**
+  flow (`src/soc/sources/add/`) the wizard uses.
 - **Settings** (`src/soc/pages/Settings.tsx` + `src/soc/pages/settings/*`) — the
   full `Preferences` surface, organized as a data-driven section registry
   (5 nav groups × 25 sections: account, general, integrations, security & access,
@@ -48,7 +49,7 @@ in-Kibana proxy in the loop.
 - **The rest of the console** — Cases/CaseDetail, Chat/Investigate (one chat
   engine, two entry points), Automated scans, Standup, Cost, Metrics, Campaigns,
   Baseline, Batch jobs, Detection & Rules, custom Dashboards, Knowledge (RAG),
-  Memory, Playbooks, Notifications/Inbox, Audit log, Users/Roles, and more — all
+  Memory, Runbooks, Notifications/Inbox, Audit log, Users/Roles, and more — all
   mature, shipped surfaces (not previews) that call their backend endpoints and
   render full result sets, not just basic scaffolding.
 
@@ -57,10 +58,12 @@ navigation: it derives the left nav, the router, and the command palette from
 one typed table, gated per-feature by RBAC. There is no separate hand-maintained
 route list to keep in sync.
 
-The reusable centerpiece for connector configuration is **`SourceEditor`**
-(`src/soc/components/SourceEditor.tsx`): it turns an `AuthField[]` into a
-validated form and returns a `{ config, secrets }` pair, so any SIEM/connector
-the backend advertises is configurable with zero per-connector UI code.
+The reusable centerpiece for connector configuration is the stepped **Add a source**
+flow (`src/soc/sources/add/WizardSourceFlow.tsx`): it turns a connector's
+`auth_fields` + `config_fields` into a validated, group-by-group flow (Connect, Test,
+Choose data, Map fields, Review and save) and returns a `{ config, secrets }` pair, so
+any SIEM/connector the backend advertises is configurable with zero per-connector UI
+code. (The earlier single-page `SourceEditor.tsx` dialog is retired.)
 
 ## Authentication
 

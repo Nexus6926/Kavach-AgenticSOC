@@ -144,17 +144,20 @@ list shows only the Demo sources until Demo Mode is turned off.
   the other notices. Without settings management the section is read-only. The usage ledger
   records the tier each call actually used, and neither path changes a verdict or a case
   decision.
-- **Integrations → Runbooks** holds every runbook setting: whether runbooks are on, a
+- **Integrations → Runbooks** holds the curated runbook settings: whether runbooks are on, a
   link to the runbook library, attaching the matching runbook to a case and the
   **Generic incident** fallback (a checklist for people, never given to the agent as
   guidance), guiding the agent with the runbook that specifically matches a case, using
   Published runbooks in retrieval, the two AI help offers (**Suggest a runbook** and
   **Draft note** on Check steps, each one model call in the cost ledger), and the
   publishing rules (the publisher must differ from the author, step approvals, and the
-  review interval for new runbooks, from 30 to 730 days). The preference keys
-  `runbooks.auto_execute` and `runbooks.auto_execute_decide` (both off by default) let
-  the agent start investigative steps after a matching runbook attaches; the Console's
-  **Auto-run with AI** on a fresh run is a separate, person-initiated action. Only
+  review interval for new runbooks, from 30 to 730 days). The automatic-start preference
+  keys `runbooks.auto_execute`, `runbooks.auto_execute_max_steps` and
+  `runbooks.auto_execute_decide` (automatic start off by default) are **not** in this
+  curated group: set them under **Organization → All settings** or with
+  `PUT /api/settings`. They let the agent start investigative steps after a matching
+  runbook attaches; the Console's **Auto-run with AI** on a fresh run is a separate,
+  person-initiated action that runs even when they are off. Only
   Published runbook text is trusted, and a runbook never closes or escalates a case,
   although guidance can change the verdict the agent returns. **Knowledge & threat
   context → Retrieval** shows whether Published runbooks are in retrieval and links

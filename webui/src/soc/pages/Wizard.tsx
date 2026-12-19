@@ -84,7 +84,7 @@ const SourceEditor = React.lazy(
 function SourceEditorUnavailable(_props: SourceEditorProps) {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-      <span>The source editor could not load. Reload the page to try again.</span>
+      <span>Add a source could not load. Reload the page to try again.</span>
       <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
         Reload
       </Button>
@@ -726,7 +726,7 @@ export default function Wizard({ onComplete, onExit }: WizardProps) {
           if (!open) setPendingNavigation(null);
         }}
         title="Discard this source draft?"
-        description="The source editor has unsaved work. Leaving this step will discard the draft."
+        description="This source has unsaved work. Leaving this step will discard the draft."
         confirmLabel="Discard and continue"
         destructive
         returnFocusRef={navigationOpener.ref}
@@ -1319,7 +1319,7 @@ function SourcesStep({
       ) : null}
 
       {connectors.length && editorOpen ? (
-        <section className="border-t border-border pt-6" aria-label="Source editor">
+        <section className="border-t border-border pt-6" aria-label="Add a source">
           <div className="mb-6">
             <p className="text-sm text-muted-foreground">{editing ? 'Edit source' : 'New source'}</p>
             <h2 className="mt-1 text-lg font-semibold text-foreground">
@@ -1328,7 +1328,7 @@ function SourcesStep({
                 : 'Choose and configure a connector'}
             </h2>
           </div>
-          <React.Suspense fallback={<LoadingState label="Loading the source editor" layout="panel" />}>
+          <React.Suspense fallback={<LoadingState label="Loading Add a source" layout="panel" />}>
             <SourceEditor
               connectors={connectors}
               existing={editing || undefined}

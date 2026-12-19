@@ -11,9 +11,18 @@ a store, a log source or the model gateway, and never touches ``decide()`` (#3).
 
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 
 from app.engine import runbook_runs as R
+
+
+def _lookup_result_step(status: str = "ok", *, step_status: str = "todo"):
+    """A fake stored step whose newest evidence is a lookup result of ``status`` — what
+    ``run_lookup_now`` / the ``on_attach`` background lookup leave on a step in reality."""
+    return SimpleNamespace(
+        status=step_status, revision=0, ai_draft=None,
+        evidence=[SimpleNamespace(kind="lookup_result", lookup=SimpleNamespace(status=status))])
 
 
 def _step(step_id: str, kind: str, *, lookup_run: str | None = None, approval_role: str | None = None):
@@ -43,6 +52,9 @@ def _wire(monkeypatch, steps, *, auto=True, max_steps=40, decide=False):
 
     async def _lookup_now(state, case, run_id, step_id, *, actor, context):
         calls.append(("lookup", step_id, actor))
+        # Mirror the real run_lookup_now: a successful lookup stores its result on the
+        # step, which the autorun completion then checks before marking the step Done.
+        run.steps[step_id] = _lookup_result_step("ok")
         return None
 
     async def _update(state, case, run_id, step_id, body, *, actor, context, actor_type="human", allows=None):
@@ -171,3 +183,78 @@ async def test_autorun_decide_off_stops_at_first_decision(monkeypatch):
     assert done == 1
     assert all(c[0] != "decide" for c in calls)
     assert all(c[1] != "c2" for c in calls)
+
+
+async def test_autorun_hands_off_when_on_attach_lookup_stored_no_result(monkeypatch):
+    """An ``on_attach`` lookup whose background run stored no result (nothing, or a wait
+    that timed out) must NOT be marked Done with a false 'evidence attached'. The step is
+    handed to a person and the run stops, exactly like any other autorun failure."""
+    steps = [_step("l1", "lookup", lookup_run="on_attach"), _step("c1", "check")]
+    run, calls = _wire(monkeypatch, steps)  # _wait is a no-op; nothing seeds run.steps["l1"]
+    done = await R.autorun_attached_run(object(), SimpleNamespace(case_id="case-1"), run, trigger="test")
+    assert done == 0
+    assert all(c[0] != "done" for c in calls)      # never marked Done
+    assert "l1" not in run.steps                     # left To do for a person
+    assert all(c[1] != "c1" for c in calls)          # the run stopped; c1 never ran
+
+
+async def test_autorun_hands_off_when_lookup_result_is_an_error(monkeypatch):
+    """A lookup that stored an ``error`` result hands the step off rather than recording
+    'evidence attached'."""
+    steps = [_step("l1", "lookup", lookup_run="on_demand"), _step("c1", "check")]
+    run, calls = _wire(monkeypatch, steps)
+
+    async def _lookup_err(state, case, run_id, step_id, *, actor, context):
+        calls.append(("lookup", step_id, actor))
+        run.steps[step_id] = _lookup_result_step("error")
+        return None
+
+    monkeypatch.setattr(R, "run_lookup_now", _lookup_err)
+    done = await R.autorun_attached_run(object(), SimpleNamespace(case_id="case-1"), run, trigger="test")
+    assert done == 0
+    assert any(c[0] == "lookup" and c[1] == "l1" for c in calls)
+    assert all(c[0] != "done" for c in calls)
+
+
+async def test_autorun_marks_empty_lookup_done_without_claiming_evidence(monkeypatch):
+    """A lookup that ran cleanly but matched nothing (``empty``) is a success: the step is
+    marked Done, but the note says no evidence was found rather than 'evidence attached'."""
+    steps = [_step("l1", "lookup", lookup_run="on_demand")]
+    run, calls = _wire(monkeypatch, steps)
+    captured: dict = {}
+
+    async def _lookup_empty(state, case, run_id, step_id, *, actor, context):
+        calls.append(("lookup", step_id, actor))
+        run.steps[step_id] = _lookup_result_step("empty")
+        return None
+
+    async def _update(state, case, run_id, step_id, body, *, actor, context, actor_type="human", allows=None):
+        captured["note"] = body.note
+        run.steps[step_id] = SimpleNamespace(status="done", revision=1, ai_draft=None)
+        return None
+
+    monkeypatch.setattr(R, "run_lookup_now", _lookup_empty)
+    monkeypatch.setattr(R, "update_step", _update)
+    done = await R.autorun_attached_run(object(), SimpleNamespace(case_id="case-1"), run, trigger="test")
+    assert done == 1
+    assert "no matching evidence" in captured["note"]
+    assert "evidence attached" not in captured["note"]
+
+
+async def test_wait_for_background_lookups_excludes_its_own_task():
+    """``schedule_autorun`` tracks the autorun run in ``_BACKGROUND``; the wait must not
+    wait on the caller's own task (the self-wait that stalled an autorun up to 30s)."""
+    finished = {}
+
+    async def _self():
+        # This task is itself in _BACKGROUND. Without the exclusion it would wait on
+        # itself for the whole timeout; with it, it returns at once.
+        await R.wait_for_background_lookups(timeout=10.0)
+        finished["ok"] = True
+
+    task = asyncio.ensure_future(_self())
+    R._BACKGROUND.add(task)
+    task.add_done_callback(R._BACKGROUND.discard)
+    # Returns well under the 10s timeout because it excludes itself.
+    await asyncio.wait_for(task, timeout=1.0)
+    assert finished.get("ok") is True

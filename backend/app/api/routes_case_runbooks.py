@@ -421,6 +421,7 @@ async def autorun_runbook_run(
     request: Request,
     state: AppState = Depends(get_state),
     _=Depends(require_permission("runbooks", "run")),
+    _src=Depends(require_permission("sources", "read")),
 ) -> RunbookRunUpdate:
     """Agent auto-run (POC): the agent runs this attached run's read-only investigative
     steps (Lookup, Check) and, where the server allows it, AI-decides the Decision steps
@@ -428,7 +429,9 @@ async def autorun_runbook_run(
     real-world Action step, an approval-gated step and on any failure, and never changes the
     case verdict (#3). Returns the run as it stands afterwards (the completed steps and the
     conclusion). Person-initiated from the Console, so it runs regardless of the automatic
-    auto-execute setting."""
+    auto-execute setting. Reads log evidence through the run's lookups, so it needs
+    ``sources:read`` as well as ``runbooks:run`` (a Lookup/Check step runs ``log_search`` /
+    ``log_stats``, both gated on ``sources:read``)."""
     case = await _case_or_404(state, case_id)
     view = await _view(request)
     try:

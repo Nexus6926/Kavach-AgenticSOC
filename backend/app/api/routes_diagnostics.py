@@ -1603,28 +1603,41 @@ def _provider_health_block(state: AppState) -> dict[str, Any]:
 # silence itself must be surfaced. Mirrors ``_provider_health_block`` -- soft-failing,
 # read-only (a size:0 aggregation), advisory (#3). Host NAMES are operational
 # inventory, not secrets, and no event body, field value or credential is read (#9).
-_HOST_FRESHNESS_INDEX = "logs-*"
+_HOST_FRESHNESS_DEFAULT_INDEX = "all-logs-*"
 _HOST_FRESHNESS_THRESHOLD_HOURS = 24
 _HOST_FRESHNESS_MAX_HOSTS = 500
 
 
+def _freshness_index(state: AppState) -> str:
+    """The log surface the agent actually reads (default ``all-logs-*``), Demo-aware. The
+    host-freshness check must read the SAME pattern the agent's ``es_query`` tool uses
+    (``prefs.data_view_pattern``), not a hardcoded ``logs-*`` that a read-only key scoped
+    to the configured pattern would not cover (#1)."""
+    prefs = getattr(state, "execution_prefs", None) or getattr(state, "prefs", None)
+    pattern = getattr(prefs, "data_view_pattern", None)
+    if isinstance(pattern, str) and pattern.strip():
+        return pattern.strip()
+    return _HOST_FRESHNESS_DEFAULT_INDEX
+
+
 async def _host_freshness_block(state: AppState) -> dict[str, Any]:
+    index = _freshness_index(state)
     es = getattr(state, "es", None)
     if es is None:
         return {"available": False, "reason": "no log client configured",
                 "threshold_hours": _HOST_FRESHNESS_THRESHOLD_HOURS,
-                "index": _HOST_FRESHNESS_INDEX, "silent_hosts": [], "silent_count": 0}
+                "index": index, "silent_hosts": [], "silent_count": 0}
     threshold_ms = _HOST_FRESHNESS_THRESHOLD_HOURS * 3_600_000
     try:
         rows = await silent_hosts(
-            es, index=_HOST_FRESHNESS_INDEX, threshold_ms=threshold_ms,
+            es, index=index, threshold_ms=threshold_ms,
             now_ms=to_millis(now_utc()), max_hosts=_HOST_FRESHNESS_MAX_HOSTS,
         )
     except Exception as exc:  # noqa: BLE001 -- diagnostics degrade, never 500
         logger.warning("host-freshness check soft-failed: %s", exc)
         return {"available": False, "reason": "telemetry index could not be read",
                 "threshold_hours": _HOST_FRESHNESS_THRESHOLD_HOURS,
-                "index": _HOST_FRESHNESS_INDEX, "silent_hosts": [], "silent_count": 0}
+                "index": index, "silent_hosts": [], "silent_count": 0}
     silent = [
         {"host": r["host"], "last_event": r["last_event_iso"],
          "age_hours": round(r["age_seconds"] / 3600, 1)}
@@ -1634,7 +1647,7 @@ async def _host_freshness_block(state: AppState) -> dict[str, Any]:
         "available": True,
         "checked_at": iso_now(),
         "threshold_hours": _HOST_FRESHNESS_THRESHOLD_HOURS,
-        "index": _HOST_FRESHNESS_INDEX,
+        "index": index,
         "silent_hosts": silent,
         "silent_count": len(silent),
         "reason": "",

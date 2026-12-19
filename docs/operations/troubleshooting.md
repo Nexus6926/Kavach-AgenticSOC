@@ -49,13 +49,16 @@ Do not reset a source as a first diagnostic step; preserve cursor and mapping ev
 ## A host has stopped sending telemetry
 
 `GET /api/diagnostics/health` (`settings:read`) can raise a `hosts_silent` warning
-when a host's newest event in `logs-*` is older than 24 hours.
+when a host's newest event in your configured log pattern (the `data_view_pattern` the
+agent reads, `all-logs-*` by default) is older than 24 hours. The check reads that same
+pattern, so a read-only key scoped to it covers the check.
 
-1. Read `host_freshness.silent_hosts` for the host name, last event time and age.
+1. Read `host_freshness.silent_hosts` for the host name, last event time and age. The
+   `host_freshness.index` field in the response names the pattern that was read.
 2. Search that host in **Triage → Logs** over the last 24 hours and the previous day.
 3. Check the host's collector or agent, and the source that should carry its events.
-4. If the response instead reports `host_telemetry_unreadable`, restore read access
-   to `logs-*` and run the diagnostics call again. Do not treat that unknown as zero
+4. If the response instead reports `host_telemetry_unreadable`, restore read access to
+   that pattern and run the diagnostics call again. Do not treat that unknown as zero
    silent hosts.
 
 The check reads host names and timestamps only. It never reads an event body.
