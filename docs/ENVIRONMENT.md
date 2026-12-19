@@ -44,7 +44,7 @@ pain, so they are documented separately.
 
 ---
 
-## 1. The build / development sandbox (Claude Code on the web)
+## 1. The build / development sandbox
 
 Where the code is written, the backend tests run, the **web UI is built**, and — if
 you choose to revive the **archived** Kibana plugin (`archive/kibana-plugin/`, not
