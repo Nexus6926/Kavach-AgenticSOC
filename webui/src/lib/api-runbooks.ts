@@ -293,6 +293,17 @@ export function abandonRunbookRun(caseId: string, runId: string, reason: string)
   return request<RunbookRunUpdate>('POST', `${runPath(caseId, runId)}/abandon`, { body: { reason } });
 }
 
+/**
+ * `POST .../runbooks/{run_id}/autorun` (POC): the agent runs the run's read-only
+ * investigative steps (Lookup, Check) and, where the server allows it, AI-decides the
+ * Decision steps and writes the triage note, driving the run to a recommended conclusion.
+ * It stops at real-world Action steps and approvals and never changes the case verdict (#3).
+ * Returns the run as it stands afterwards.
+ */
+export function triggerRunbookAutorun(caseId: string, runId: string): Promise<RunbookRunUpdate> {
+  return request<RunbookRunUpdate>('POST', `${runPath(caseId, runId)}/autorun`);
+}
+
 /** The server reads at most this many cases per progress request. */
 export const RUNBOOK_PROGRESS_BATCH = 100;
 

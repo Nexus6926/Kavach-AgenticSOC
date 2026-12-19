@@ -414,6 +414,46 @@ async def abandon_runbook_run(
     ))
 
 
+@router.post("/cases/{case_id}/runbooks/{run_id}/autorun", response_model=RunbookRunUpdate)
+async def autorun_runbook_run(
+    case_id: str,
+    run_id: str,
+    request: Request,
+    state: AppState = Depends(get_state),
+    _=Depends(require_permission("runbooks", "run")),
+) -> RunbookRunUpdate:
+    """Agent auto-run (POC): the agent runs this attached run's read-only investigative
+    steps (Lookup, Check) and, where the server allows it, AI-decides the Decision steps
+    and writes the triage note, driving the run to a recommended conclusion. It stops at a
+    real-world Action step, an approval-gated step and on any failure, and never changes the
+    case verdict (#3). Returns the run as it stands afterwards (the completed steps and the
+    conclusion). Person-initiated from the Console, so it runs regardless of the automatic
+    auto-execute setting."""
+    case = await _case_or_404(state, case_id)
+    view = await _view(request)
+    try:
+        case_runs = await state.runbook_runs.get(case_id)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "runbook_store_unavailable", "message": "The runbook could not be read. Try again."},
+        ) from exc
+    run = case_runs.run(run_id) if case_runs is not None else None
+    if run is None:
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "runbook_run_not_found", "message": "No such runbook run on this case."},
+        )
+    await runs_engine.autorun_attached_run(state, case, run, trigger="manual", force=True, decide=True)
+    latest = await runs_engine.latest_update(state, case_id, run_id, view.allows)
+    if latest is None:
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "runbook_run_not_found", "message": "No such runbook run on this case."},
+        )
+    return latest
+
+
 # --------------------------------------------------------------------------- #
 # The editor's "Test with a case"
 # --------------------------------------------------------------------------- #

@@ -30,7 +30,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { api } from '@/lib/api';
 import { downloadBlob } from '@/lib/download-blob';
-import { abandonRunbookRun, exportRunbookVersionMarkdown, switchRunbookRunVersion } from '@/lib/api-runbooks';
+import { abandonRunbookRun, exportRunbookVersionMarkdown, switchRunbookRunVersion, triggerRunbookAutorun } from '@/lib/api-runbooks';
 import type { Case } from '@/lib/types';
 import type { PhaseId, RunbookAttachResult, RunbookRun } from '@/lib/types-runbooks';
 import { Button } from '@/ui/button';
@@ -42,7 +42,9 @@ import { RunbookRunProvider, useRunbookRunOptional } from '@/soc/runbooks/run/co
 import {
   attachedLine,
   holdsApprovalRole,
+  isFinished,
   nextStep,
+  numberedSteps,
   primaryRun,
   progressOf,
   runPhases,
@@ -50,6 +52,7 @@ import {
   type NameOf,
   type ViewerRoles,
 } from '@/soc/runbooks/run/model';
+import { AutorunChoice, RunSummary } from '@/soc/runbooks/run/AutorunPanel';
 import { NextStepCard, focusHeading } from '@/soc/runbooks/run/NextStepCard';
 import { OtherTasks } from '@/soc/runbooks/run/OtherTasks';
 import { PhaseTabs } from '@/soc/runbooks/run/PhaseTabs';
@@ -288,6 +291,11 @@ export function RunbookPanel({
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [abandonError, setAbandonError] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState('');
+  // Agent auto-run (POC): whether it is running, its last error, and the run the person
+  // chose to triage by hand (so the choice card hides for that run).
+  const [autorunBusy, setAutorunBusy] = React.useState(false);
+  const [autorunError, setAutorunError] = React.useState<string | null>(null);
+  const [manualRunId, setManualRunId] = React.useState<string | null>(null);
   const startButtonRef = React.useRef<HTMLButtonElement | null>(null);
   // Where Start runbook hands focus back when the control that opened it is gone: the
   // narrow strip's menu button for its Add runbook item (SPEC §3.3).
@@ -357,6 +365,32 @@ export function RunbookPanel({
     if (result.run) {
       setRunId(result.run.run_id);
       announce(`${result.run.title} started. ${attachedLine(result.run, nameOf)}.`);
+    }
+  };
+
+  // How many steps of the shown run are finished, and whether to offer the manual/auto
+  // choice: a fresh, active run (nothing done) the viewer can work and has not chosen to
+  // triage by hand. Once the agent (or a person) finishes a step the choice hides and the
+  // completed-steps summary takes over.
+  const finishedCount = React.useMemo(
+    () => (run ? numberedSteps(run).filter((s) => isFinished(s.state)).length : 0),
+    [run],
+  );
+  const showChoice =
+    canRun && run !== null && run !== undefined && run.status === 'active' && finishedCount === 0 && manualRunId !== run.run_id;
+
+  const onAutorun = async () => {
+    if (!run || autorunBusy) return;
+    setAutorunBusy(true);
+    setAutorunError(null);
+    try {
+      const update = await triggerRunbookAutorun(c.case_id, run.run_id);
+      applyUpdate(update);
+      announce('The agent ran the runbook. Review the completed steps and the triage conclusion below.');
+    } catch (err) {
+      setAutorunError(runbookFailure(err, 'The agent could not run the runbook. Try again.').message);
+    } finally {
+      setAutorunBusy(false);
     }
   };
 
@@ -547,7 +581,18 @@ export function RunbookPanel({
             </p>
           ) : null}
 
+          {showChoice ? (
+            <AutorunChoice
+              busy={autorunBusy}
+              error={autorunError}
+              onManual={() => setManualRunId(run.run_id)}
+              onAuto={() => void onAutorun()}
+            />
+          ) : null}
+
           <NextStepCard compact={narrow} onCloseCase={onCloseCase} />
+
+          {finishedCount > 0 ? <RunSummary run={run} /> : null}
 
           {shownPhase ? <PhaseTabs phase={shownPhase} onPhaseChange={choosePhase} narrow={narrow} /> : null}
 

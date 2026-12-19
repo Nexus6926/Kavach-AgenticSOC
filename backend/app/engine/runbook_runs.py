@@ -111,7 +111,7 @@ from ..stores.runbook_runs import (
     StepNotFound,
     check_case_runs,
 )
-from ..utils import dotted_get, extract_json, iso_now, new_id, now_utc
+from ..utils import dotted_get, extract_json, fail_open, iso_now, new_id, note_fail_open, now_utc
 from . import runbook_lookup as lookups
 from .runbook_match import (
     CaseFacts,
@@ -2856,16 +2856,24 @@ async def _autorun_complete_record(state: Any, stack: _Stack, case: Any, run_id:
                                actor_type="system")
 
 
-async def autorun_attached_run(state: Any, case: Any, run: RunbookRun, *, trigger: str) -> int:
+async def autorun_attached_run(
+    state: Any, case: Any, run: RunbookRun, *, trigger: str,
+    force: bool = False, decide: bool | None = None,
+) -> int:
     """Complete the attached run's investigative steps as the agent. Returns how many
-    were finished. Never raises; stops cleanly at the first step a person must do."""
+    were finished. Never raises; stops cleanly at the first step a person must do.
+
+    ``force`` runs even when ``runbooks.auto_execute`` is off: an explicit, person-initiated
+    "Auto-run with AI" from the Console (``POST .../runbooks/{run_id}/autorun``). ``decide``
+    overrides whether Decision and Record steps are completed by the AI too; ``None`` follows
+    ``runbooks.auto_execute_decide``."""
     stack = _bind_stack(state)
     cfg = getattr(stack.prefs, "runbooks", None)
-    if cfg is None or not getattr(cfg, "auto_execute", False):
+    if not force and (cfg is None or not getattr(cfg, "auto_execute", False)):
         return 0
     budget = _autorun_max_steps(stack.prefs)
-    kinds = (AUTORUN_KINDS | _AUTORUN_DECIDE_KINDS
-             if getattr(cfg, "auto_execute_decide", False) else AUTORUN_KINDS)
+    want_decide = decide if decide is not None else bool(getattr(cfg, "auto_execute_decide", False))
+    kinds = AUTORUN_KINDS | _AUTORUN_DECIDE_KINDS if want_decide else AUTORUN_KINDS
     done = 0
     for step in ordered_steps(run.snapshot):
         if done >= budget:
@@ -3294,7 +3302,7 @@ def _plain(text: str, limit: int) -> str:
     return kept
 
 
-def _case_context(case: Any, prefs: Any) -> dict[str, Any]:
+def _case_context(case: Any, prefs: Any, events: Any = None) -> dict[str, Any]:
     """The case values a runbook prompt may carry, all untrusted (fenced by the
     caller, #9)."""
     from .priority import band_of_case
@@ -3304,7 +3312,7 @@ def _case_context(case: Any, prefs: Any) -> dict[str, Any]:
         band = band_of_case(case, prefs)
     except Exception:  # noqa: BLE001
         band = None
-    return {
+    ctx: dict[str, Any] = {
         "case": str(getattr(case, "case_number", "") or getattr(case, "case_id", "")),
         "title": str(getattr(case, "title", "") or "")[:200],
         "rules": [str(r)[:256] for r in (getattr(case, "rule_ids", None) or [])[:5]],
@@ -3318,6 +3326,41 @@ def _case_context(case: Any, prefs: Any) -> dict[str, Any]:
         "tags": [str(t)[:64] for t in (getattr(case, "tags", None) or [])[:10]],
         "techniques": [str(t)[:16] for t in (getattr(case, "mitre", None) or [])[:10]],
     }
+    # Triggering-event observables: a bounded, config-driven projection of the
+    # cluster's member events through the source's evidence_fields (the SAME list
+    # the investigator uses), so the autorun decide/record steps can reason over
+    # the real tool/path/actor/signer rather than the rule name alone. Untrusted
+    # (fenced by the caller, #9). Fail-open: enrichment must never break a decision.
+    with fail_open("runbook.case_context.observed_events", logger=logger,
+                   case=getattr(case, "case_id", "")):
+        from ..evidence_fields import project_evidence
+        source_ids = case.contributing_source_ids() if hasattr(case, "contributing_source_ids") else None
+        fields = prefs.evidence_fields_for(source_ids)
+        budget = prefs.evidence_budget_for(source_ids)
+        source_events = events if events is not None else (getattr(case, "member_events", None) or [])
+        observed: list[dict[str, Any]] = []
+        for ev in source_events[:6]:
+            esrc = getattr(ev, "source", None) or {}
+            observed.append(project_evidence(
+                esrc, fields,
+                base={
+                    "id": getattr(ev, "id", ""),
+                    "ts": esrc.get("@timestamp") if isinstance(esrc, dict) else None,
+                    "user": getattr(ev, "user", None),
+                    "host": getattr(ev, "host", None),
+                    "rule": getattr(ev, "rule", None),
+                    "severity": getattr(ev, "severity", 0.0),
+                },
+                max_chars=budget,
+            ))
+        if observed:
+            ctx["observed_events"] = observed
+    # Traced degradation: events were handed in but produced no observables -- the
+    # exact silent gap that once made this enrichment inert. Counted, not swallowed.
+    if events and "observed_events" not in ctx:
+        note_fail_open("runbook.case_context.observed_events", logger,
+                       case=getattr(case, "case_id", ""), events=len(events))
+    return ctx
 
 
 def _step_guidance(step: RunbookStep) -> dict[str, Any]:
@@ -3552,11 +3595,13 @@ async def decide_step(
     st_now = _step_state(run, step_id)
     if st_now.status in _FINISHED_STEP:
         raise _step_error("This step is already finished.")
+    events = await _case_events(state, case)
     messages = build_runbook_step_decision_messages(
         guidance=_step_guidance(step),
         options=[{"id": o.id, "label": o.label} for o in step.options],
         runbook_title=run.title, progress=_run_progress(run),
-        evidence=_draft_evidence(run, step_id, allows), case_context=_case_context(case, stack.prefs),
+        evidence=_draft_evidence(run, step_id, allows),
+        case_context=_case_context(case, stack.prefs, events=events),
     )
     model_cfg = _model_cfg(stack.prefs)
     text, _model = await _ai_call(state, messages, model_cfg, case_id=str(case.case_id), actor=actor,
@@ -3607,9 +3652,11 @@ async def generate_triage_note(
     st_now = _step_state(run, step_id)
     if st_now.status in _FINISHED_STEP:
         raise _step_error("This step is already finished.")
+    events = await _case_events(state, case)
     messages = build_runbook_triage_note_messages(
         runbook_title=run.title, progress=_run_progress(run),
-        evidence=_draft_evidence(run, step_id, allows), case_context=_case_context(case, stack.prefs),
+        evidence=_draft_evidence(run, step_id, allows),
+        case_context=_case_context(case, stack.prefs, events=events),
     )
     model_cfg = _model_cfg(stack.prefs)
     text, _model = await _ai_call(state, messages, model_cfg, case_id=str(case.case_id), actor=actor,
