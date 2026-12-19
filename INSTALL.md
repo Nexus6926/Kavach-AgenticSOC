@@ -1,6 +1,6 @@
 # Install Agentic SOC
 
-This guide installs **Agentic SOC 0.2.0** step by step: from a first look on a workstation,
+This guide installs **Agentic SOC 0.2.1** step by step: from a first look on a workstation,
 through the recommended Docker Compose stack and its setup wizard, to a hardened deployment.
 Every screenshot is a real capture of the Console. Numbered amber outlines mark the
 fields and buttons each step talks about, and the table under each screenshot explains them.
@@ -248,7 +248,7 @@ Then add one provider key, for example `TLSOC_OPENAI_API_KEY=<your key>`.
 | `TLSOC_ANTHROPIC_API_KEY` | Optional | Alternative provider for Claude models. Assign models to roles in **Settings → General → Models** after launch |
 | `TLSOC_EMBEDDING_API_KEY` | Optional | Embeddings for knowledge retrieval. Falls back to the OpenAI key, then to local hashing embeddings |
 | `TLSOC_AUTH_COOKIE_SECURE` | Set `true` behind TLS | Makes the session cookie HTTPS-only. Required before **Remember me** is offered over the network |
-| `TLSOC_RELEASE_CHANNEL` | Leave `testing` | Set `stable` only when you build the exact `v0.2.0` tag. A Testing build must not report itself as Stable |
+| `TLSOC_RELEASE_CHANNEL` | Leave `testing` | Set `stable` only when you build the exact accepted Stable tag (`v0.2.1` once that tag exists; until then `v0.2.0`). A Testing build must not report itself as Stable |
 | `TLSOC_ES_URL`, `TLSOC_ES_API_KEY`, `TLSOC_ES_CA_CERT`, `TLSOC_ES_VERIFY_CERTS` | Optional | Pre-seed one Elasticsearch, OpenSearch or Wazuh pull source at boot. This is the restart-safe alternative to typing the key in the wizard. `TLSOC_ES_CA_CERT` is a file path inside the backend container, not a host path: for a private CA, mount the certificate with an [override file](#use-an-override-file-for-local-changes) (under `tlsoc-backend`, `volumes:` `- /absolute/host/path/ca.crt:/certs/ca.crt:ro`, with an absolute host path to a file the container user can read) and set `TLSOC_ES_CA_CERT=/certs/ca.crt` |
 | `TLSOC_ABUSEIPDB_API_KEY`, `TLSOC_VIRUSTOTAL_API_KEY` | Optional | Keyed enrichment. Keyless providers run without keys. The base Compose file also forwards the Round 3 keys listed in `.env.example` (for example `TLSOC_GREYNOISE_API_KEY` and `TLSOC_SHODAN_API_KEY`); only the twelve Round 11 keys need `deploy/docker-compose.enrichment-keys.yml` (see below) |
 | `TLSOC_PG_USER`, `TLSOC_PG_DB` | Optional | Database user and name, both `tlsoc` by default. Like the password, they apply only when the `tlsoc-pgdata` volume is first created: set them before the first `up` and do not change them afterwards |
@@ -366,23 +366,23 @@ curl --fail http://localhost:8080/api/health/ready
 curl --fail http://localhost:8080/api/health/build-info
 ```
 
-This is real output from a local run of the 0.2.0 **demo backend** (`127.0.0.1:8088`, with an
-in-memory state store), pretty-printed with `python3 -m json.tool` so you know the shape of each
-answer:
+This is the shape of each answer from a local **demo backend** (`127.0.0.1:8088`, with an
+in-memory state store), pretty-printed with `python3 -m json.tool`. A 0.2.1 build reports
+`"version": "0.2.1"`:
 
 ```console
 $ curl -s http://127.0.0.1:8088/api/health/live | python3 -m json.tool
 {
     "status": "ok",
     "service": "tlsoc-agentic-triage",
-    "version": "0.2.0"
+    "version": "0.2.1"
 }
 
 $ curl -s http://127.0.0.1:8088/api/health/ready | python3 -m json.tool
 {
     "status": "ready",
     "ready": true,
-    "version": "0.2.0",
+    "version": "0.2.1",
     "store_type": "InMemoryESClient",
     "checks": {
         "state_store": true
@@ -392,7 +392,7 @@ $ curl -s http://127.0.0.1:8088/api/health/ready | python3 -m json.tool
 $ curl -s http://127.0.0.1:8088/api/health/build-info | python3 -m json.tool
 {
     "service": "tlsoc-agentic-triage",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "release_channel": "testing",
     "commit_sha": "f82e5906f3d969ef23d01ffec1c3c67ca008baa1",
     "build_time": "2026-11-25T07:28:10+00:00",
@@ -496,7 +496,7 @@ or **Launch Agentic SOC** on the last stage. The note at the bottom of the rail 
 every secret: provider and connector secrets are write-only, and the Console only reports whether
 each one is configured. Moving between stages changes nothing by itself. Choosing **Synthetic demo**
 turns Demo Mode on at once (choosing **Live environment** again asks before removing it), a source
-is saved when you choose **Add source**, a typed provider key when you leave stage 3, and setup is
+is saved when you choose **Save source**, a typed provider key when you leave stage 3, and setup is
 completed only by **Launch Agentic SOC**.
 
 #### Stage 1: Workspace
@@ -529,75 +529,55 @@ a local file tail. Each card's **?** button explains the connector.*
 | 1 | **Search connectors…** | Filter the catalog by name |
 | 2 | **Elasticsearch / ELK** card | Select the connector. This walkthrough uses Elasticsearch; OpenSearch and Wazuh have the same shape |
 
-The source editor is generated from the connector's manifest, so every connector shows only the
-fields it supports. It is taller than one screen; figures 7 to 9 follow it from top to bottom.
+Adding a source is the same stepped **Add a source** flow as the Sources page. A pull
+source goes through Choose a connector, Connect, Test, Choose data, Map fields, and
+Review and save. The earlier single-page source editor is retired.
 
-![Elasticsearch source editor in the setup wizard with the display name Production SIEM, the Elasticsearch URL https://siem.example.internal:9200 and an empty read-only API key field.](docs/assets/screenshots/install-04-setup-sources.webp)
+1. **Connect.** Give the source a display name such as `Production SIEM`. Its **Source ID**
+   is derived from the name and cannot be changed later. For Elasticsearch enter the
+   **Elasticsearch URL** as the backend container reaches it, for example
+   `https://elasticsearch:9200` on a shared Docker network (`localhost` here is the
+   backend container itself), and the **API key (read-only)** ([how to mint one](#mint-a-read-only-key)).
+   Never `elastic` or `kibana_system`. For a private CA, paste the PEM text or give a
+   path mounted into the backend container, for example `/certs/ca.crt` as the
+   `TLSOC_ES_CA_CERT` row in [section 5.3](#53-configure-the-environment-file) shows.
+   When this deployment already has an Elasticsearch read key, **Where is the data?**
+   also offers **This deployment's Elasticsearch connection**. Select **Test connection**.
+2. **Test.** The test runs by itself, group by group: Connection, Identity and privileges,
+   Indices and fields, Data and samples, and Poll preview. Each check shows its result,
+   what it found and what to do. All passing shows **Continue**; warnings show
+   **Continue with warnings**. A key with more access than Agentic SOC allows stops here.
+   Any other failure offers **Test again** and **Save without a passing test**, which
+   saves the source turned off.
+3. **Choose data.** The pattern you tested becomes the first feed. Give every feed a role:
+   **Alerts** (every cluster is investigated), **Events** (correlated, investigated on a
+   signal) or **Ignore**. **Check pattern** counts the indices and events a pattern
+   matches. Start with the narrowest pattern that holds your alerts, for example
+   `all-logs-*`. The connector default is filled in and counts as a value.
+4. **Map fields.** Set the time, source IP, user, host, rule, rule name, severity and
+   message fields. The mapping defaults suit ECS-shaped data: `@timestamp`, `source.ip`,
+   `user.name`, `host.name` and `event.module`. Declare the severity ladder maximum when
+   the source does not rate severity from 0 to 100.
+5. **Review and save.** **Save source** saves the source and its key in one audited
+   request.
 
-*Figure 7. The top of the Elasticsearch / ELK source editor. **How to add Elasticsearch / ELK**
-expands a step-by-step guide. The **Enabled**, **Primary (the agent reads from this)** and
-**Auto-Correlate** switches are on for the first source.*
+![Source page Test tab for the Demo Elasticsearch source, with Test connection groups from Connection through Indices and fields.](docs/assets/releases/0.2.1/source-test-light.webp)
 
-| # | Field | What to do |
-| --- | --- | --- |
-| 1 | Selected connector | Confirms the connector. **Choose a different connector** returns to the catalog |
-| 2 | **Display name** | A recognisable name shown across the Console, for example `Production SIEM` |
-| 3 | **Elasticsearch URL** (required) | The cluster's HTTP API as the backend container reaches it, for example `https://elasticsearch:9200` on a shared Docker network. `localhost` here means the backend container itself |
-| 4 | **API key (read-only)** | Paste a key that can only read your log indices ([how to mint one](#mint-a-read-only-key)). Never `elastic` or `kibana_system`. It is stored in the secret tier and only ever shown as configured. The capture leaves it empty because the example host does not exist |
-
-Below the key, **CA certificate (PEM)** is for a private CA. Leave it blank for a public CA.
-For a private CA, mount the certificate into the backend container as the `TLSOC_ES_CA_CERT` row
-in [section 5.3](#53-configure-the-environment-file) shows, and type its container path, for
-example `/certs/ca.crt`.
-
-> [!WARNING]
-> **Known issue in 0.2.0:** the field also offers to take pasted PEM text or a selected `.pem` or
-> `.crt` file, but the backend passes the value to the Elasticsearch client as a file path. Pasted
-> or uploaded certificate text is not a path, so the source cannot use it. Use a mounted path.
-
-![Elasticsearch source editor scrolled to the Verify TLS certificates switch and the Field mapping fields, with the log index pattern all-logs-* outlined.](docs/assets/screenshots/install-04b-source-index-pattern.webp)
-
-*Figure 8. TLS verification and field mapping. The mapping defaults suit ECS-shaped data:
-`@timestamp`, `source.ip`, `user.name`, `host.name` and `event.module`.*
-
-| # | Field | What to do |
-| --- | --- | --- |
-| 1 | **Verify TLS certificates** | Keep it on. Turn it off only for a throwaway lab with self-signed certificates |
-| 2 | **Log index pattern** (required) | The index pattern or data view the agent reads, for example `all-logs-*`. Comma-separated patterns are allowed. Start with the narrowest pattern that holds your alerts |
-
-> [!WARNING]
-> **Known issue in 0.2.0:** the **Log index pattern** field shows `all-logs-*` before you type
-> anything, but that displayed default does not count as a value. If you leave it untouched,
-> **Add source** fails with `Please complete required fields: Log index pattern`. Clear the field
-> and type the pattern yourself. The same applies to the index pattern fields of the OpenSearch
-> and Wazuh connectors.
-
-Further down, the **Feeds** block describes what this source reads: the index pattern, a role
-(**Events**, **Alerts** or **Ignore**), a severity floor, an optional feed query with its own
-**Test**, and a poll schedule that inherits the source interval when left blank. Keep one narrow
-feed at first. **Correlation → Entity strategy** defaults to `Auto (IP → host → user → rule)`;
-pin Host, User or Rule for sources that carry no source IP, such as an audit log.
-
-![Bottom of the source editor with the Cancel, Test connection and Add source buttons, Test connection and Add source outlined.](docs/assets/screenshots/install-04c-source-save.webp)
-
-*Figure 9. The bottom of the source editor.*
-
-| # | Button | What to do |
-| --- | --- | --- |
-| 1 | **Test connection** | Tests the current draft without saving it. It runs a cheap read on your index pattern; a correctly scoped read-only key passes even without cluster monitor rights. Run it before saving |
-| 2 | **Add source** | Saves the source. Only the URL and the index pattern are required, so you can save first and add the key later |
+*Figure 7. Test connection on a saved source. The wizard runs the same five groups
+before **Save source**.*
 
 ![Setup wizard data sources list showing one enabled source, Production SIEM, marked Primary, and the Continue button.](docs/assets/screenshots/install-04d-source-saved.webp)
 
-*Figure 10. The saved source.*
+*Figure 8. The saved source.*
 
 | # | Item | What it shows |
 | --- | --- | --- |
-| 1 | Source row | `Production SIEM`, marked **Primary**, `Elasticsearch · Pull`, with **Edit** and **Remove**. **Add source** adds more |
+| 1 | Source row | `Production SIEM`, marked **Primary**, `Elasticsearch · Pull`, with **Edit** and **Remove**. **Add your first source** or **Add source** adds more |
 | 2 | **Continue** | Replaces **Skip for now** once a source is enabled |
 
-For push sources (webhook, HEC, syslog, queues), save the receiver first and then send a synthetic
-event; a one-shot connection test is not meaningful for them. See
+For push sources (webhook, HEC, syslog, queues), the steps are Choose, Configure, Field
+mapping (optional), Review and save, then **Check delivery**: the receiver checks,
+**Send a test event**, **Listen for the next event** and a parse preview. See
 [section 7](#7-connect-your-first-real-source-safely).
 
 #### Stage 3: AI runtime
@@ -641,7 +621,7 @@ key.
 | # | Item | What it shows |
 | --- | --- | --- |
 | 1 | Readiness summary | One row per area with **Ready**, **Needs attention** or **Optional**: Workspace (`Live environment`), Data sources (`1 enabled source · primary: Production SIEM`), AI runtime (`No usable provider · cases wait for a person`; with a usable key it reads `Configured:` and the provider families that have a key), and Automation posture (**On by default**: it tunes investigation routing and groups related cases, while close and escalation decisions remain deterministic) |
-| 2 | **Launch Agentic SOC** | Completes setup and starts polling of enabled pull sources. Push, queue, object-store and file receivers do not wait for launch: each starts accepting events as soon as you save it with **Add source** |
+| 2 | **Launch Agentic SOC** | Completes setup and starts polling of enabled pull sources. Push, queue, object-store and file receivers do not wait for launch: each starts accepting events as soon as you save it with **Save source** |
 
 The heading tells you where you stand:
 
@@ -958,7 +938,7 @@ privileges**, and paste a role descriptor limited to your log patterns:
 }
 ```
 
-Copy the encoded key into the source editor's **API key (read-only)** field, or into
+Copy the encoded key into the Add a source **API key (read-only)** field, or into
 `TLSOC_ES_API_KEY` in `.env` together with `TLSOC_ES_URL` to make it restart-safe. The role name
 inside the descriptor is a compatibility identifier.
 
@@ -968,7 +948,7 @@ inside the descriptor is a compatibility identifier.
 <summary>Send a synthetic event to an HTTP receiver</summary>
 
 Add a **Generic Webhook** or **Splunk HEC** source, choose bearer or HMAC authentication, and set
-its token in the source editor's write-only secret field. The receiver accepts JSON, NDJSON, CEF,
+its token in the Add a source write-only secret field. The receiver accepts JSON, NDJSON, CEF,
 LEEF, GELF, syslog and key-value payloads at `/api/ingest/<source-id>`.
 
 Find the source's ID in **Sources**: open **Columns**, tick **ID**, and read the new column (hover
@@ -1294,8 +1274,8 @@ the stack with ([section 9](#9-stop-restart-and-uninstall)).
 | Everyone is signed out after each restart | `TLSOC_AUTH_JWT_SECRET` is empty or changed | Set a stable value of at least 32 characters |
 | **Remember me** is greyed out: `Available when the console is served over HTTPS` | Secure cookies are off | Serve the Console over TLS and set `TLSOC_AUTH_COOKIE_SECURE=true` |
 | `Can't verify setup state` with **Retry** | `/api/setup/status` cannot be read through the proxy | Check `curl -fsS http://localhost:8080/api/setup/status`, fix the backend, then **Retry** |
-| **Add source** fails: `Please complete required fields: Log index pattern` | Known 0.2.0 issue: the displayed default is not counted | Clear the field and type the pattern |
-| **Test connection** fails | Wrong URL (for example `localhost`, which is the backend container itself), wrong or under-scoped key, or an untrusted private CA | Use a URL the backend container can reach, a read-only key scoped to the pattern and, for a private CA, the container path of a mounted CA file ([5.3](#53-configure-the-environment-file)) |
+| **Save source** fails because the index pattern is empty | The feed pattern was cleared | Type the pattern the source reads, for example `all-logs-*`, then test again |
+| **Test connection** fails | Wrong URL (for example `localhost`, which is the backend container itself), wrong or under-scoped key, or an untrusted private CA | Use a URL the backend container can reach, a read-only key scoped to the pattern and, for a private CA, pasted PEM text or the container path of a mounted CA file ([5.3](#53-configure-the-environment-file)) |
 | Connection passes but no cases appear | Field mapping does not match the data, or the correlation threshold is not met | Check mapping against a real document; see [No cases appear](docs/TROUBLESHOOTING.md#h-no-cases-appear) |
 | A source stops after a backend restart | Its key was typed into the Console and lived in memory | Enter it again after each restart. For one Elasticsearch, OpenSearch or Wazuh pull source, `TLSOC_ES_URL` and `TLSOC_ES_API_KEY` in `.env` are the restart-safe alternative ([5.3](#53-configure-the-environment-file)). The shipped Compose files have no `.env` variable for other sources' secrets |
 | Setup will not leave **AI runtime** | A typed key could not be saved | Restore the backend connection and retry the same button |

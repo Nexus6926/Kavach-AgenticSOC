@@ -395,11 +395,11 @@ internet access and takes a few minutes.
 > deployment that turns on authentication without setting `TLSOC_AUTH_ADMIN_PASSWORD`
 > seeds this same account, so always set it (see [Installation](#installation)).
 
-Check the API from a second terminal. This is the real output from a demo run of 0.2.0:
+Check the API from a second terminal. A 0.2.1 demo run reports:
 
 ```console
 $ curl -s http://127.0.0.1:8088/api/health/live
-{"status":"ok","service":"tlsoc-agentic-triage","version":"0.2.0"}
+{"status":"ok","service":"tlsoc-agentic-triage","version":"0.2.1"}
 ```
 
 The `service` value is a compatibility identifier, not a product name.
@@ -508,12 +508,12 @@ else has a working default.
 | Layer | Where it lives | Survives a restart | Examples |
 | --- | --- | --- | --- |
 | Environment secrets | `.env`, which Compose maps from `TLSOC_*` names into the backend | Yes | Database password, JWT secret, model provider keys, enrichment keys, SSO and notification secrets |
-| Runtime secret tier | Backend process memory, set from the setup wizard, **Settings** or a source editor | **No** | A provider key typed during setup, a source's read-only API key, a webhook bearer token or HMAC secret |
+| Runtime secret tier | Backend process memory, set from the setup wizard, **Settings** or Add a source | **No** | A provider key typed during setup, a source's read-only API key, a webhook bearer token or HMAC secret |
 | Operator settings | The state store | Yes | Sources and feeds, field mapping, models per role, `AutoClosePolicy`, budgets, automation, enrichment, notifications, users and roles, branding, retention |
 
 > [!WARNING]
 > **In version 0.2, secrets you type in the Console are kept in backend memory only.** A
-> provider key entered in the setup wizard or a source credential saved in a source editor
+> provider key entered in the setup wizard or a source credential saved in Add a source
 > is lost when the backend restarts and must be entered again. Put every secret you need to
 > keep in `.env`.
 

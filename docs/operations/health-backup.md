@@ -70,6 +70,15 @@ read-only and never trigger a projection or an embedding spend.
 
 Both are read-only and read no event body, field value or credential.
 
+To act on a `hosts_silent` alert, call `GET /api/diagnostics/health` with a
+`settings:read` credential, read `host_freshness.silent_hosts` (each row names the
+host, its last event time and how many hours it has been quiet), then open
+**Triage → Logs** and search that host. Confirm the collector or agent on the host
+is running and that the source still polls or receives. A
+`host_telemetry_unreadable` unknown means the check could not read `logs-*`; treat
+that as unknown coverage, not as a clean bill of health. See
+[Troubleshooting](troubleshooting.md#a-host-has-stopped-sending-telemetry).
+
 It also reports the SQL schema migration (`state` of `ok`, `failed` or `not_applicable`,
 with the statements to run when it failed); see
 [Upgrades](upgrades.md#the-audit-id-column).

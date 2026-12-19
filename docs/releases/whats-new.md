@@ -27,6 +27,19 @@ What changed in this version, newest first.
 
 ### Not yet released
 
+Auto-run a case runbook and see hosts that went quiet.
+
+- **Auto-run a case runbook with AI** (New, Cases). On a fresh run, choose to triage the steps yourself or let the agent run the read-only steps and draft a conclusion for review. [Read more](../analyst/case-manager.md#work-the-runbook).
+    - A fresh runbook run asks **How do you want to work this runbook?** **Triage manually** leaves the steps to you. **Auto-run with AI** runs Lookup and Check steps, chooses Decision options and writes the Record triage note where it can.
+    - The agent stops at a real-world Action step, an approval-gated step, or any failure. It never runs a real-world action and never changes the case verdict.
+    - Review the completed steps and the triage conclusion on the Response tab, then finish any remaining Action or approval steps yourself.
+- **See hosts that stopped sending telemetry** (New, Platform). Diagnostics health reports hosts quiet for 24 hours, and a warning when that telemetry index cannot be read. [Read more](../operations/troubleshooting.md#a-host-has-stopped-sending-telemetry).
+    - **GET /api/diagnostics/health** lists silent hosts with the last event time and how long each has been quiet, and raises a **hosts_silent** warning.
+    - If the telemetry index cannot be read, the check reports **host_telemetry_unreadable** rather than a clean zero.
+    - Search the named host in **Triage**, then **Logs**, and confirm the collector and the source that should carry its events.
+
+### Not yet released
+
 Event logs, a Logs explorer, a page for each source and trial telemetry.
 
 - **Runbook trials you can start, read in detail and move back** (Improved, Automation). Start a trial from the runbook or the library, move a published version back to trial, and read a trial in six sections, from its outcomes to its sample and spend. [Read more](../intelligence/runbooks.md#reading-the-telemetry).

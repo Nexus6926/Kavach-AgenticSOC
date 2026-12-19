@@ -1,22 +1,23 @@
 ---
 title: Automation and autopilot
-description: Understand which v0.1 automation is on, what remains opt-in, and where human authority is enforced.
+description: Understand which Agentic SOC 0.2 automation is on, what remains opt-in, and where human authority is enforced.
 ---
 
 # Automation and autopilot
 
-Agentic SOC v0.1 starts in the **balanced** autopilot profile. It performs broad,
+Agentic SOC 0.2 starts in the **balanced** autopilot profile. It performs broad,
 low-cost deterministic processing and admits selected candidates to metered
 investigation. Autopilot is not permission for a model to close or act outside the
 configured deterministic policy.
 
 ## Default posture
 
-Fresh v0.1 preferences enable:
+Fresh 0.2 preferences enable:
 
 - polling and background scanning;
 - event correlation and risk scoring;
-- a risk-gated automatic investigation path for event feeds;
+- signal-based investigation of clusters from feeds declared as **Events** (see
+  [Event routing](#event-routing));
 - cross-source related-case linking;
 - threshold tuning with shadow evaluation;
 - baselines, campaign correlation, SLA, and priority policy;

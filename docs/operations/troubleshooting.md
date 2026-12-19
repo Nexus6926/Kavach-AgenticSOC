@@ -46,6 +46,20 @@ unverified email or attempted unsafe link to a local account is expected to fail
 
 Do not reset a source as a first diagnostic step; preserve cursor and mapping evidence.
 
+## A host has stopped sending telemetry
+
+`GET /api/diagnostics/health` (`settings:read`) can raise a `hosts_silent` warning
+when a host's newest event in `logs-*` is older than 24 hours.
+
+1. Read `host_freshness.silent_hosts` for the host name, last event time and age.
+2. Search that host in **Triage → Logs** over the last 24 hours and the previous day.
+3. Check the host's collector or agent, and the source that should carry its events.
+4. If the response instead reports `host_telemetry_unreadable`, restore read access
+   to `logs-*` and run the diagnostics call again. Do not treat that unknown as zero
+   silent hosts.
+
+The check reads host names and timestamps only. It never reads an event body.
+
 ## Investigation does not call a model
 
 Check provider configuration/test results, model routing, the daily/monthly budget,

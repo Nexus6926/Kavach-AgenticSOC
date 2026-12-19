@@ -46,7 +46,9 @@ script: another administrator may have changed a different section in the meanti
 Settings has one header: the title and a help tip. Nothing else sits in the header while
 nothing is unsaved. On the left, a searchable rail lists the sections in five groups
 (**Account**, **General**, **Integrations**, **Security & access** and **Organization**),
-with plain group labels and no counts. **Re-run setup wizard** sits at the foot of the
+with plain group labels and no counts. **Organization → Advanced** holds per-case caps,
+the kill switch, background scans, **Event routing**, the auto-forward allowlist and the
+settings lock. **Re-run setup wizard** sits at the foot of the
 rail. On a narrow screen the whole rail moves into a searchable sheet opened from one
 compact section button, so it is never stacked above the active form.
 
@@ -149,10 +151,17 @@ list shows only the Demo sources until Demo Mode is turned off.
   Published runbooks in retrieval, the two AI help offers (**Suggest a runbook** and
   **Draft note** on Check steps, each one model call in the cost ledger), and the
   publishing rules (the publisher must differ from the author, step approvals, and the
-  review interval for new runbooks, from 30 to 730 days). Only Published runbook text is
-  trusted, and a runbook never closes or escalates a case, although guidance can change
-  the verdict the agent returns. **Knowledge & threat context → Retrieval** shows
-  whether Published runbooks are in retrieval and links here. See [Runbooks](../intelligence/runbooks.md).
+  review interval for new runbooks, from 30 to 730 days). The preference keys
+  `runbooks.auto_execute` and `runbooks.auto_execute_decide` (both off by default) let
+  the agent start investigative steps after a matching runbook attaches; the Console's
+  **Auto-run with AI** on a fresh run is a separate, person-initiated action. Only
+  Published runbook text is trusted, and a runbook never closes or escalates a case,
+  although guidance can change the verdict the agent returns. **Knowledge & threat
+  context → Retrieval** shows whether Published runbooks are in retrieval and links
+  here. See [Runbooks](../intelligence/runbooks.md).
+- **Organization → Advanced → Event routing** chooses whether clusters from feeds
+  declared as **Events** reach an investigation on a signal (the default) or on the
+  routing score. See [Event routing](../automation/index.md#event-routing).
 - **General → Data scope** starts with **Connected sources**, one row that shows how
   many sources are enabled ("5 of 5 enabled") and opens the Sources page.
 - **Account → Security & two-factor** is one row, **Two-factor authentication**, with

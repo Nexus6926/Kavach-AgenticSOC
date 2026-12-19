@@ -62,7 +62,7 @@ out. If none answered, the page says so and each chip says why.
 
 ### Pivot on an entity
 
-**Search this IP in any role** (from the event sheet) and the Round 18 chat links write
+**Search this IP in any role** (from the event sheet) and chat's **Open in Logs** links write
 an entity condition such as `@ip:"10.40.1.42"`. An entity band then appears above the
 chart: the value and its role, when it was first and last seen in the range, and
 **Matched as** (how many events hold the value in each role field: source, destination,

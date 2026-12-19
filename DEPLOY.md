@@ -333,7 +333,7 @@ With `TLSOC_AUTH_ENABLED=true` (§9), every API call below and in §3.7 except
 challenged for two-factor (with role-based access on, one allowed to manage sources),
 then send it as `Authorization: Bearer $TOKEN`, as the calls below do. With auth off,
 skip this step; the empty header is ignored. You can also set the source token in the
-source editor's write-only field instead. Set `ADMIN` to that account's username; a wrong
+Add a source write-only field instead. Set `ADMIN` to that account's username; a wrong
 name or password, or a two-factor challenge, ends the command with `KeyError: 'token'`:
 
 ```bash

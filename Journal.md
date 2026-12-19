@@ -14786,3 +14786,31 @@
 - Tests: full backend suite on the merged tree 15,686 passed, 31 skipped, 0 failed (proxy and AWS variables unset). The two new test files 159 passed in 23 s. Ruff fatal clean; check_docs (91 pages), the knowledge corpus (1,313 chunks), check_version, the release notes and check_ci_contract (plus its 75 unit tests and 126 release and distribution guard tests) pass. decide(), engine/risk.py and engine/signatures.py untouched.
 - Status: done; pushed to `claude/round19` for pull request 158.
 - Next: answer and resolve the two review threads once CI is green on the new head; merging waits for the user.
+
+### 2026-12-19 18:45Z — review agent — Documentation review started
+- Context: operator asked whether the docs are updated, detailed, and easy to understand and use. Read-only; no product change.
+- Did: started from HANDOFF, the Help Center nav, INSTALL/README, and the 0.2.1 Testing checkout.
+- Tests: none yet.
+- Status: in-progress.
+- Next: run docs contract checks, then compare public pages with current product behavior.
+
+### 2026-12-19 18:48Z — review agent — Documentation review closed
+- Context: read-only review of whether the 0.2.1 Testing docs are updated, detailed, and easy to use.
+- Did: compared Help Center, INSTALL.md, README.md, CHANGELOG, HANDOFF, Case Manager runbook UI and the autorun API on Testing 0ddf147. Round 19 Help Center pages (Event activity, Logs explorer, source pages, Test connection, first-run Add a source) match the Console. INSTALL.md still brands 0.2.0, walks the retired source editor, and keeps 0.2.0 PEM and index-pattern warnings. Lab commits after Round 19 (runbook Auto-run with AI, silent-host diagnostics) are largely undocumented; Case Manager still says the AI never marks a runbook step done. No docs files were edited.
+- Tests: check_docs passed (91 public pages); check_version passed (app 0.2.1, docs 0.2); build_release_notes.py --check passed (newest update 0.2.1.2026-12-r19).
+- Status: done. Review only; no commit.
+- Next: if asked, update INSTALL.md, first-case, automation opening, Case Manager runbook autorun, CHANGELOG/HANDOFF/0.2.1 notes, and health sample versions.
+
+### 2026-12-19 18:49Z — docs agent — Existing documentation update started
+- Context: operator asked to update the existing docs and not create new pages.
+- Did: started from the documentation review findings on Testing 0ddf147.
+- Tests: none yet.
+- Status: in-progress.
+- Next: update INSTALL, Help Center, CHANGELOG, HANDOFF and related existing pages to match the current Console.
+
+### 2026-12-19 18:51Z — docs agent — Existing documentation updated
+- Context: operator asked to update the existing docs and not create new pages.
+- Did: updated INSTALL.md to 0.2.1 and the stepped Add a source flow; first-case, automation, demo, Case Manager, Runbooks, Settings, configuration, API, health, troubleshooting, USAGE, CHANGELOG, HANDOFF, 0.2.1 notes and What's new. Regenerated the knowledge corpus and release-note outputs. No new Help Center pages.
+- Tests: check_docs passed (91 public pages); check_version passed (app 0.2.1, docs 0.2); build_release_notes.py --check passed (newest update 0.2.1.2026-12-lab); build_app_knowledge.py --check passed (1322 chunks).
+- Status: done. Uncommitted.
+- Next: commit only if the operator asks.

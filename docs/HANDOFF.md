@@ -6,8 +6,14 @@
 > source of truth for *where we are*, *how to run it*, *what's done*, and *what's next*.
 > Everything in here is verified against the repo as of the date below — not from memory.
 
-- **Repo:** `ARYDESTROYER/Kavach-AgenticSOC`  ·  **Integration target:** `Testing`  ·  **Date:** 2026-12-13
-- **Round 19 (newest, 2026-12):** a UI foundations package and five packages on
+- **Repo:** `ARYDESTROYER/Kavach-AgenticSOC`  ·  **Integration target:** `Testing`  ·  **Date:** 2026-12-19
+- **Lab work after Round 19 (newest on this Testing tree, 2026-12):** runbook
+  **Auto-run with AI** on a fresh case run (`POST .../runbooks/{run_id}/autorun`,
+  person-initiated; preferences `runbooks.auto_execute` / `auto_execute_decide`, both
+  off by default), and diagnostics for silent hosts (`host_freshness`, `hosts_silent`)
+  and fail-open counters on `GET /api/diagnostics/health`. Operator docs for both live
+  on the existing Case Manager, Runbooks, Health and Troubleshooting pages.
+- **Round 19 (2026-12):** a UI foundations package and five packages on
   `claude/round19` (from `b35d7587`, Round 18's merge into `Testing`), each reviewed twice
   and fixed (UIF built first in one part, the five packages each in two parts), then merged
   with two integration agents fixing the seams, folding into the same untagged **0.2.1**

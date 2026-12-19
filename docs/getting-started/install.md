@@ -264,23 +264,24 @@ curl --fail http://localhost:8080/api/health/build-info
 
 ??? example "Sample responses"
 
-    These responses come from a local source-run demo backend (`./scripts/run-demo.sh`,
-    queried directly on port `8088`), which keeps its state in memory. Each is
-    pretty-printed with `python3 -m json.tool`:
+    These responses show the shape of a local source-run demo backend
+    (`./scripts/run-demo.sh`, queried directly on port `8088`), which keeps its state
+    in memory. A 0.2.1 build reports `"version": "0.2.1"`. Each is pretty-printed
+    with `python3 -m json.tool`:
 
     ```text
     $ curl -s http://127.0.0.1:8088/api/health/live | python3 -m json.tool
     {
         "status": "ok",
         "service": "tlsoc-agentic-triage",
-        "version": "0.2.0"
+        "version": "0.2.1"
     }
 
     $ curl -s http://127.0.0.1:8088/api/health/ready | python3 -m json.tool
     {
         "status": "ready",
         "ready": true,
-        "version": "0.2.0",
+        "version": "0.2.1",
         "store_type": "InMemoryESClient",
         "checks": {
             "state_store": true
@@ -290,7 +291,7 @@ curl --fail http://localhost:8080/api/health/build-info
     $ curl -s http://127.0.0.1:8088/api/health/build-info | python3 -m json.tool
     {
         "service": "tlsoc-agentic-triage",
-        "version": "0.2.0",
+        "version": "0.2.1",
         "release_channel": "testing",
         "commit_sha": "f82e5906f3d969ef23d01ffec1c3c67ca008baa1",
         "build_time": "2026-11-25T07:28:10+00:00",

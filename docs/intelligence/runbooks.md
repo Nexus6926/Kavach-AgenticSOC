@@ -7,8 +7,9 @@ description: Write, review and publish your team's response procedures, and work
 
 Runbooks are your team's step-by-step response procedures. The matching runbook is
 attached to each case that needs a person. Analysts work through it as a checklist; the AI
-runs the read-only lookups and can draft notes. A runbook never closes a case; your case
-policy does that.
+runs the read-only lookups and can draft notes. On a fresh run the Response tab can also
+offer **Auto-run with AI** (see [Auto-run with AI](#auto-run-with-ai)). A runbook never
+closes a case; your case policy does that.
 
 Open **Intelligence → Runbooks** to see the library. Every runbook is used in three places:
 
@@ -741,6 +742,21 @@ with its problems listed. The library shows a one-time note with the counts and 
 **Show imported** filter. The investigator now reads each step's title and focus line, so
 check each imported runbook. A case-automation rule that named an earlier procedure attaches
 the runbook it became; see [Detection and rules](../automation/rules.md).
+
+## Auto-run with AI
+
+On a case, a fresh runbook run with nothing done yet asks **How do you want to work
+this runbook?** **Triage manually** leaves the steps to a person. **Auto-run with AI**
+asks the agent to run the read-only Lookup and Check steps, choose Decision options
+and write the Record triage note where it can. It stops at a real-world Action step,
+an approval-gated step, or any failure, and it never changes the case verdict. Review
+the completed steps and the triage conclusion on the Response tab, then finish any
+remaining Action or approval steps. See
+[Work the runbook](../analyst/case-manager.md#work-the-runbook).
+
+The preference `runbooks.auto_execute` (off by default) can start the investigative
+steps automatically after a matching runbook attaches. The Console button is a
+separate, person-initiated action and runs even when that preference is off.
 
 ## Related pages
 
