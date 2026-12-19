@@ -1821,7 +1821,9 @@ export interface paths {
          *     real-world Action step, an approval-gated step and on any failure, and never changes the
          *     case verdict (#3). Returns the run as it stands afterwards (the completed steps and the
          *     conclusion). Person-initiated from the Console, so it runs regardless of the automatic
-         *     auto-execute setting.
+         *     auto-execute setting. Reads log evidence through the run's lookups, so it needs
+         *     ``sources:read`` as well as ``runbooks:run`` (a Lookup/Check step runs ``log_search`` /
+         *     ``log_stats``, both gated on ``sources:read``).
          */
         post: operations["autorun_runbook_run_api_cases__case_id__runbooks__run_id__autorun_post"];
         delete?: never;

@@ -14878,3 +14878,11 @@
 - Tests: ran the lane's pin-constraint unit tests locally — PinTests, `Round16PlantTests.test_the_pinned_release_defines_none_of_the_round16_fields` and `Round17PlantTests.test_..._pinned_release_keeps_nothing` all pass; the full module shows 0 failures (the 3 remaining errors and 12 skips are backend-import-only on this Windows/Python 3.15 box and run in CI). The full boot-and-assert lane (Postgres + both backends) is CI-only.
 - Status: committing on Testing and pushing.
 - Next: watch the "N to N-1 rollback acceptance" lane turn green on the Testing run; the live redeploy/verify remains blocked on the lab tunnel.
+
+### 2026-12-19 21:02Z — fix agent — Finish the OpenAPI drift fix (regenerate api-types.gen.ts)
+- Context: the drift lane still failed on 9134c05 even though openapi.json was patched. The CI log named `Changed: src/lib/api-types.gen.ts` (openapi.json was NOT listed), so the generated TypeScript was the stale file, not the schema.
+- Cause: `openapi-typescript` renders each operation's `description` as a JSDoc `@description` comment, so the Round-20 autorun docstring change (sources:read note) also changes `api-types.gen.ts`. Last session only openapi.json was patched.
+- Fix: regenerated `webui/src/lib/api-types.gen.ts` with the exact pinned tool `openapi-typescript@7.13.0` (the version CI uses, per the drift log) from the committed openapi.json. The diff is exactly the three JSDoc lines of the autorun description and nothing else, so it matches what CI regenerates; LF, 0 CR bytes.
+- Tests: diff verified minimal and localized; openapi.json confirmed not in the drift "Changed" set, so the schema itself was already in sync.
+- Status: committing on Testing and pushing. This supersedes the cancelled 9134c05 run.
+- Next: confirm the Testing run shows TypeScript & OpenAPI drift green and N to N-1 rollback acceptance green (the re-pin), leaving only live redeploy/verify (tunnel down).
