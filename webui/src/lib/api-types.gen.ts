@@ -1804,6 +1804,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cases/{case_id}/runbooks/{run_id}/autorun": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Autorun Runbook Run
+         * @description Agent auto-run (POC): the agent runs this attached run's read-only investigative
+         *     steps (Lookup, Check) and, where the server allows it, AI-decides the Decision steps
+         *     and writes the triage note, driving the run to a recommended conclusion. It stops at a
+         *     real-world Action step, an approval-gated step and on any failure, and never changes the
+         *     case verdict (#3). Returns the run as it stands afterwards (the completed steps and the
+         *     conclusion). Person-initiated from the Console, so it runs regardless of the automatic
+         *     auto-execute setting.
+         */
+        post: operations["autorun_runbook_run_api_cases__case_id__runbooks__run_id__autorun_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cases/{case_id}/runbooks/{run_id}/steps/{step_id}": {
         parameters: {
             query?: never;
@@ -22841,6 +22867,38 @@ export interface operations {
                 "application/json": components["schemas"]["RunAbandonBody"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookRunUpdate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    autorun_runbook_run_api_cases__case_id__runbooks__run_id__autorun_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

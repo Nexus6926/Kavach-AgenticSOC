@@ -29267,6 +29267,55 @@
         "summary": "Abandon Runbook Run"
       }
     },
+    "/api/cases/{case_id}/runbooks/{run_id}/autorun": {
+      "post": {
+        "description": "Agent auto-run (POC): the agent runs this attached run's read-only investigative\nsteps (Lookup, Check) and, where the server allows it, AI-decides the Decision steps\nand writes the triage note, driving the run to a recommended conclusion. It stops at a\nreal-world Action step, an approval-gated step and on any failure, and never changes the\ncase verdict (#3). Returns the run as it stands afterwards (the completed steps and the\nconclusion). Person-initiated from the Console, so it runs regardless of the automatic\nauto-execute setting.",
+        "operationId": "autorun_runbook_run_api_cases__case_id__runbooks__run_id__autorun_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunbookRunUpdate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Autorun Runbook Run"
+      }
+    },
     "/api/cases/{case_id}/runbooks/{run_id}/steps/{step_id}": {
       "patch": {
         "description": "Status, assignee, note, reason, a decision, a recorded action or an evidence\nlink. ``expected_revision`` is the STEP's revision; a stale one is ``409``.",

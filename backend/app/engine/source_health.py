@@ -224,14 +224,15 @@ async def silent_hosts(
     that has gone dark, so an attack on it would raise no alert. One row per silent host
     (``host``, ``last_event_ms``, ``last_event_iso``, ``age_seconds``), oldest first.
 
-    Read-only: a single ``size:0`` terms aggregation over ``index``. Raises on a query
+    Read-only: a single ``size:0`` terms aggregation over ``index``, ordered by oldest last-event so the ``max_hosts``
+    cap keeps the quietest hosts (the ones most likely silent), not the busiest. Raises on a query
     error so the caller can report "could not be evaluated" rather than a clean zero
     (an empty list here means "all hosts are fresh", which is a different answer)."""
     body = {
         "size": 0,
         "aggs": {
             "hosts": {
-                "terms": {"field": host_field, "size": int(max_hosts)},
+                "terms": {"field": host_field, "size": int(max_hosts), "order": {"last": "asc"}},
                 "aggs": {"last": {"max": {"field": time_field}}},
             }
         },

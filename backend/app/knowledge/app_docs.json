@@ -5024,6 +5024,14 @@
    ]
   },
   {
+   "id": "intelligence/runbooks#keep-it-environment-agnostic:0",
+   "page": "intelligence/runbooks.md",
+   "anchor": "keep-it-environment-agnostic",
+   "heading": "Keep it environment-agnostic",
+   "text": "A runbook ships and runs across different customer environments, so it must not\nhardcode one environment's specifics such as host names, IP addresses, domains or\naccount names. Address hosts and users through the template variables\n(`{{entity.host}}`, `{{entity.user}}` and so on) and describe actors in general terms\n(a domain controller versus a member server, a tier-0 or service account, your EDR or\nantivirus, the tools and paths your change management approves) rather than by name.\nThe shipped library is held to this automatically: the test\n`tests/test_runbook_library_portable.py` fails the build if a library runbook contains\na hardcoded private IP address or a demo or sample identifier.",
+   "console": []
+  },
+  {
    "id": "intelligence/runbooks#limits:0",
    "page": "intelligence/runbooks.md",
    "anchor": "limits",
@@ -7855,7 +7863,23 @@
    "page": "operations/health-backup.md",
    "anchor": "subsystem-degradation-on-apihealth",
    "heading": "Subsystem degradation on /api/health",
-   "text": "- `case_population` says when the case figures in the response were read: `read_at`,\n  `age_seconds`, and `stale`, true while the last reading is shown and a new one is\n  read. The all-time case figures are read at most once a minute.\n- `event_loop` measures how late the backend's event loop runs a 100 ms timer:\n  `worst_ms` and `p99_ms` over the last `window_seconds` (60), the `samples` measured,\n  whether the timer is `running`, and a `reason` when there is no value yet. It is a\n  measurement, never an alert. Sustained values of hundreds of milliseconds mean\n  CPU-bound work is delaying chat streams, live updates and receivers.\n\nIt also reports the SQL schema migration (`state` of `ok`, `failed` or `not_applicable`,\nwith the statements to run when it failed); see\nUpgrades.\n\nOn PostgreSQL and SQLite, knowledge search ranks chunks from an in-memory copy of their\nembeddings, rebuilt when the corpus changes and at least once a minute. The results are\nthe same as a full exact search, near ties included. With the pgvector extension\ninstalled, a corpus too large for memory (more than 25 million stored numbers) is ranked\nin the database. Without pgvector, search still works the same way.\n\nA degradation raised by a genuinely empty corpus resolves automatically once the\nunderlying cause clears; see background jobs for the explicit\nrebuild and troubleshooting for the diagnosis order.",
+   "text": "- `case_population` says when the case figures in the response were read: `read_at`,\n  `age_seconds`, and `stale`, true while the last reading is shown and a new one is\n  read. The all-time case figures are read at most once a minute.\n- `event_loop` measures how late the backend's event loop runs a 100 ms timer:\n  `worst_ms` and `p99_ms` over the last `window_seconds` (60), the `samples` measured,\n  whether the timer is `running`, and a `reason` when there is no value yet. It is a\n  measurement, never an alert. Sustained values of hundreds of milliseconds mean\n  CPU-bound work is delaying chat streams, live updates and receivers.\n\n`/api/diagnostics/health` also surfaces two conditions that used to fail silently:",
+   "console": []
+  },
+  {
+   "id": "operations/health-backup#subsystem-degradation-on-apihealth:2",
+   "page": "operations/health-backup.md",
+   "anchor": "subsystem-degradation-on-apihealth",
+   "heading": "Subsystem degradation on /api/health",
+   "text": "- `host_freshness` lists any host whose newest telemetry event is older than the\n  freshness threshold (24 hours by default). A host gone dark is one an attack could\n  hit without raising a detection, so each silent host becomes a `hosts_silent` alert\n  (severity `warning`) in the `alerts` list, naming the host and how long it has been\n  quiet. If the telemetry index cannot be read, the condition is reported as a\n  `host_telemetry_unreadable` unknown rather than as a clean zero.\n- `fail_open` counts how often each best-effort (fail-open) code path has degraded\n  over the process's lifetime: a suppressed exception, or an enrichment that produced\n  nothing when it should have. A silent fallback is now a countable one, and a rising\n  counter points at an enrichment that is quietly doing nothing.\n\nBoth are read-only and read no event body, field value or credential.\n\nIt also reports the SQL schema migration (`state` of `ok`, `failed` or `not_applicable`,\nwith the statements to run when it failed); see\nUpgrades.",
+   "console": []
+  },
+  {
+   "id": "operations/health-backup#subsystem-degradation-on-apihealth:3",
+   "page": "operations/health-backup.md",
+   "anchor": "subsystem-degradation-on-apihealth",
+   "heading": "Subsystem degradation on /api/health",
+   "text": "On PostgreSQL and SQLite, knowledge search ranks chunks from an in-memory copy of their\nembeddings, rebuilt when the corpus changes and at least once a minute. The results are\nthe same as a full exact search, near ties included. With the pgvector extension\ninstalled, a corpus too large for memory (more than 25 million stored numbers) is ranked\nin the database. Without pgvector, search still works the same way.\n\nA degradation raised by a genuinely empty corpus resolves automatically once the\nunderlying cause clears; see background jobs for the explicit\nrebuild and troubleshooting for the diagnosis order.",
    "console": []
   },
   {
