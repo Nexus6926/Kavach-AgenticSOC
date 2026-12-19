@@ -184,6 +184,18 @@ from, or to **Add condition**; a click on another field leaves you in that field
 Without `runbooks:manage`, `#/runbooks?id=new` says you cannot create runbooks instead of
 opening an empty draft.
 
+### Keep it environment-agnostic
+
+A runbook ships and runs across different customer environments, so it must not
+hardcode one environment's specifics such as host names, IP addresses, domains or
+account names. Address hosts and users through the template variables
+(`{{entity.host}}`, `{{entity.user}}` and so on) and describe actors in general terms
+(a domain controller versus a member server, a tier-0 or service account, your EDR or
+antivirus, the tools and paths your change management approves) rather than by name.
+The shipped library is held to this automatically: the test
+`tests/test_runbook_library_portable.py` fails the build if a library runbook contains
+a hardcoded private IP address or a demo or sample identifier.
+
 ### Limits
 
 Every field has a limit, which the editor counts as you type and the server checks when you

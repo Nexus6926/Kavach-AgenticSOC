@@ -18,3 +18,8 @@ aiosqlite==0.22.1
 # tests error out — pin it explicitly so a fresh `pip install -r requirements-dev.txt`
 # yields a green suite.
 greenlet==3.5.3
+
+# Static type checking (advisory). Catches None-safety and wrong-type bugs
+# that the codebase's broad `except Exception` blocks otherwise hide. Run:
+#   python -m mypy app
+mypy==1.13.0

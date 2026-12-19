@@ -46,3 +46,21 @@ filterwarnings = [
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[tool.mypy]
+# Incremental adoption on a large, Any-heavy backend (~2,700 `Any` annotations),
+# so this runs ADVISORY for now, not as a CI gate. Burn the error list down
+# module-by-module -- start with the crash classes `attr-defined` and
+# `union-attr` (latent None/attribute errors) -- then add a strict per-module
+# override below and gate CI once that module is clean.
+python_version = "3.11"
+ignore_missing_imports = true
+namespace_packages = true
+explicit_package_bases = true
+warn_unused_configs = true
+
+# Example of the ratchet (uncomment and tighten once a module is clean):
+# [[tool.mypy.overrides]]
+# module = "app.evidence_fields"
+# disallow_untyped_defs = true
+# disallow_any_explicit = true
