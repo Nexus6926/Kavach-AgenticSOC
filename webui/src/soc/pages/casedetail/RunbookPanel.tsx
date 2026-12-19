@@ -376,8 +376,13 @@ export function RunbookPanel({
     () => (run ? numberedSteps(run).filter((s) => isFinished(s.state)).length : 0),
     [run],
   );
+  // Auto-run with AI reads log evidence through the run's lookups, so the server requires
+  // sources:read on top of runbooks:run. Offer the choice only when the viewer holds both;
+  // without sources:read they drop straight into the manual flow (each manual lookup is
+  // still gated per tool server-side), so the Console never offers an action the API refuses.
+  const canAutorun = canRun && hasPermission('sources', 'read');
   const showChoice =
-    canRun && run !== null && run !== undefined && run.status === 'active' && finishedCount === 0 && manualRunId !== run.run_id;
+    canAutorun && run !== null && run !== undefined && run.status === 'active' && finishedCount === 0 && manualRunId !== run.run_id;
 
   const onAutorun = async () => {
     if (!run || autorunBusy) return;

@@ -1609,11 +1609,29 @@ _HOST_FRESHNESS_MAX_HOSTS = 500
 
 
 def _freshness_index(state: AppState) -> str:
-    """The log surface the agent actually reads (default ``all-logs-*``), Demo-aware. The
-    host-freshness check must read the SAME pattern the agent's ``es_query`` tool uses
-    (``prefs.data_view_pattern``), not a hardcoded ``logs-*`` that a read-only key scoped
-    to the configured pattern would not cover (#1)."""
+    """The log surface(s) the agent actually reads, Demo-aware: the UNION of every enabled
+    source's live (enabled, non-ignore) feed patterns — the SAME indices the agent's
+    ``es_query`` tool reads. A single global ``data_view_pattern`` misses a multi-source
+    deployment whose feeds use different patterns, so a host that went dark on one feed would
+    not surface; the union covers all of them (#1). Falls back to the global
+    ``data_view_pattern`` and then ``all-logs-*`` when no source feeds are configured (the
+    single-source/legacy path). A pattern that does not exist on the read-only client is
+    harmless — the freshness aggregation runs with ``ignore_unavailable``/``allow_no_indices``."""
     prefs = getattr(state, "execution_prefs", None) or getattr(state, "prefs", None)
+    patterns: list[str] = []
+    for src in getattr(prefs, "sources", None) or []:
+        if not getattr(src, "enabled", True):
+            continue
+        try:
+            live = src.live_data_view()
+        except Exception:  # noqa: BLE001 — a malformed source never breaks diagnostics
+            continue
+        for part in str(live).split(","):
+            part = part.strip()
+            if part:
+                patterns.append(part)
+    if patterns:
+        return ",".join(dict.fromkeys(patterns))  # de-dupe, preserve order
     pattern = getattr(prefs, "data_view_pattern", None)
     if isinstance(pattern, str) and pattern.strip():
         return pattern.strip()

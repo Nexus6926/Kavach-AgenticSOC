@@ -60,3 +60,52 @@ async def test_host_freshness_block_passes_the_configured_index_to_the_aggregati
     assert block["available"] is True
     assert block["index"] == "all-logs-*"
     assert block["silent_count"] == 0
+
+
+# --------------------------------------------------------------------------- #
+# Round 20 (follow-up): the silent-host surface is the UNION of every enabled
+# source's live (non-ignore) feeds, not just the single global data_view_pattern,
+# so a host that went dark on any one feed still surfaces (#1).
+# --------------------------------------------------------------------------- #
+def _src(live: str, enabled: bool = True):
+    return SimpleNamespace(enabled=enabled, live_data_view=lambda: live)
+
+
+def test_freshness_index_unions_enabled_source_feeds():
+    state = SimpleNamespace(
+        prefs=SimpleNamespace(
+            data_view_pattern="all-logs-*",
+            sources=[_src("winlog-*,sysmon-*"), _src("sysmon-*,wazuh-alerts-*")],
+        )
+    )
+    # Order preserved, duplicates removed; the global pattern is not appended once feeds exist.
+    assert D._freshness_index(state) == "winlog-*,sysmon-*,wazuh-alerts-*"
+
+
+def test_freshness_index_skips_disabled_sources():
+    state = SimpleNamespace(
+        prefs=SimpleNamespace(
+            data_view_pattern="all-logs-*",
+            sources=[_src("winlog-*", enabled=False), _src("sysmon-*")],
+        )
+    )
+    assert D._freshness_index(state) == "sysmon-*"
+
+
+def test_freshness_index_falls_back_to_global_when_sources_declare_no_feeds():
+    # A source whose feeds are all ignore/disabled yields an empty live view: fall back.
+    state = SimpleNamespace(
+        prefs=SimpleNamespace(data_view_pattern="fosstlsoc-logs-*", sources=[_src(""), _src("  ")])
+    )
+    assert D._freshness_index(state) == "fosstlsoc-logs-*"
+
+
+def test_freshness_index_tolerates_a_malformed_source():
+    def _boom():
+        raise RuntimeError("malformed source")
+
+    good = SimpleNamespace(enabled=True, live_data_view=lambda: "sysmon-*")
+    bad = SimpleNamespace(enabled=True, live_data_view=_boom)
+    state = SimpleNamespace(prefs=SimpleNamespace(data_view_pattern="all-logs-*", sources=[bad, good]))
+    # The bad source is skipped; the good one still contributes.
+    assert D._freshness_index(state) == "sysmon-*"

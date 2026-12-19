@@ -447,7 +447,9 @@ async def autorun_runbook_run(
             status_code=404,
             detail={"code": "runbook_run_not_found", "message": "No such runbook run on this case."},
         )
-    await runs_engine.autorun_attached_run(state, case, run, trigger="manual", force=True, decide=True)
+    await runs_engine.autorun_attached_run(
+        state, case, run, trigger="manual", force=True, decide=True, allows=view.allows,
+    )
     latest = await runs_engine.latest_update(state, case_id, run_id, view.allows)
     if latest is None:
         raise HTTPException(

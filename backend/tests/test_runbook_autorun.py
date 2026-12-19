@@ -25,8 +25,9 @@ def _lookup_result_step(status: str = "ok", *, step_status: str = "todo"):
         evidence=[SimpleNamespace(kind="lookup_result", lookup=SimpleNamespace(status=status))])
 
 
-def _step(step_id: str, kind: str, *, lookup_run: str | None = None, approval_role: str | None = None):
-    lookup = SimpleNamespace(run=lookup_run) if lookup_run is not None else None
+def _step(step_id: str, kind: str, *, lookup_run: str | None = None, tool: str = "log_search",
+          approval_role: str | None = None):
+    lookup = SimpleNamespace(run=lookup_run, tool=tool) if lookup_run is not None else None
     return SimpleNamespace(id=step_id, kind=kind, lookup=lookup, approval_role=approval_role)
 
 
@@ -258,3 +259,78 @@ async def test_wait_for_background_lookups_excludes_its_own_task():
     # Returns well under the 10s timeout because it excludes itself.
     await asyncio.wait_for(task, timeout=1.0)
     assert finished.get("ok") is True
+
+
+# --------------------------------------------------------------------------- #
+# Round 20 (follow-up): a person-initiated auto-run carries the caller's grants
+# (``allows``). A Lookup step whose data tool the caller may not read is handed
+# to a person instead of the agent reading data the caller itself cannot (#1/#9).
+# The background auto-execute path (``allows=None``) applies no extra gate.
+# --------------------------------------------------------------------------- #
+def _deny(resource: str, action: str):
+    """A grant check that denies exactly ``resource:action`` and allows everything else."""
+    return lambda r, a: not (r == resource and a == action)
+
+
+async def test_autorun_hands_off_lookup_the_caller_may_not_read(monkeypatch):
+    # An enrich lookup needs enrichment:read; a caller without it hands the step off.
+    steps = [_step("l1", "lookup", lookup_run="on_demand", tool="enrich"), _step("c1", "check")]
+    run, calls = _wire(monkeypatch, steps)
+    done = await R.autorun_attached_run(
+        object(), SimpleNamespace(case_id="case-1"), run, trigger="test",
+        allows=_deny("enrichment", "read"))
+    assert done == 0
+    assert all(c[0] != "lookup" for c in calls)   # the lookup never ran
+    assert "l1" not in run.steps                    # left To do for a person
+    assert all(c[1] != "c1" for c in calls)         # the run stopped; c1 never ran
+
+
+async def test_autorun_runs_lookup_the_caller_may_read(monkeypatch):
+    # The same enrich lookup runs when the caller holds enrichment:read.
+    steps = [_step("l1", "lookup", lookup_run="on_demand", tool="enrich")]
+    run, calls = _wire(monkeypatch, steps)
+    done = await R.autorun_attached_run(
+        object(), SimpleNamespace(case_id="case-1"), run, trigger="test",
+        allows=lambda r, a: True)
+    assert done == 1
+    assert any(c[0] == "lookup" and c[1] == "l1" for c in calls)
+
+
+async def test_autorun_log_lookup_gated_on_sources_read(monkeypatch):
+    # A log_search/log_stats lookup needs sources:read.
+    steps = [_step("l1", "lookup", lookup_run="on_demand", tool="log_search")]
+    run, calls = _wire(monkeypatch, steps)
+    done = await R.autorun_attached_run(
+        object(), SimpleNamespace(case_id="case-1"), run, trigger="test",
+        allows=_deny("sources", "read"))
+    assert done == 0
+    assert all(c[0] != "lookup" for c in calls)
+
+
+async def test_autorun_without_allows_applies_no_extra_gate(monkeypatch):
+    # The background path (no caller grants) runs the enrich lookup as before.
+    steps = [_step("l1", "lookup", lookup_run="on_demand", tool="enrich")]
+    run, calls = _wire(monkeypatch, steps)
+    done = await R.autorun_attached_run(object(), SimpleNamespace(case_id="case-1"), run, trigger="test")
+    assert done == 1
+    assert any(c[0] == "lookup" and c[1] == "l1" for c in calls)
+
+
+async def test_autorun_threads_allows_into_ai_drafts(monkeypatch):
+    # The caller's grant check reaches the AI draft so it redacts evidence the caller
+    # may not see; here we assert the exact callable is threaded through.
+    steps = [_step("c1", "check")]
+    run, calls = _wire(monkeypatch, steps)
+    seen: dict = {}
+    allow = lambda r, a: True  # noqa: E731
+
+    async def _draft(state, case, run_id, step_id, *, actor, context, dry_run, can_see_cost,
+                     actor_type="human", allows=None):
+        seen["allows"] = allows
+        run.steps[step_id] = SimpleNamespace(status="in_progress", revision=1, ai_draft={"text": "a"})
+        return None
+
+    monkeypatch.setattr(R, "draft_step", _draft)
+    await R.autorun_attached_run(
+        object(), SimpleNamespace(case_id="case-1"), run, trigger="test", allows=allow)
+    assert seen["allows"] is allow

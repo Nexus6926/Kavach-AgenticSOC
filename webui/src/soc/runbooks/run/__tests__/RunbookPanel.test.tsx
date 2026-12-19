@@ -917,3 +917,33 @@ describe('Runbook strip on a narrow pane (SPEC §4.10.11, one line)', () => {
     expect(container.textContent).not.toMatch(/—/);
   });
 });
+
+describe('RunbookPanel auto-run choice needs sources:read (Round 20)', () => {
+  // A run with every step still To do: the state in which "Auto-run with AI" is offered.
+  function freshRun() {
+    return makeRun(
+      {},
+      {
+        scope: { status: 'todo', completed_at: null, completed_by: null, evidence: [] },
+        owner: { status: 'todo', completed_at: null, completed_by: null },
+        success: { ai_draft: null },
+      },
+    );
+  }
+
+  it('offers Auto-run with AI when the viewer holds runbooks:run and sources:read', () => {
+    const { container } = render(<Harness initial={makeData([freshRun()])} />); // default allow = () => true
+    expect(container.querySelector('[data-autorun-choice]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Auto-run with AI' })).toBeInTheDocument();
+  });
+
+  it('hides Auto-run with AI without sources:read (the API now requires it), keeping the manual flow', () => {
+    const { container } = render(
+      <Harness initial={makeData([freshRun()])} allow={(resource) => resource !== 'sources'} />,
+    );
+    expect(container.querySelector('[data-autorun-choice]')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Auto-run with AI' })).toBeNull();
+    // Not a dead end: the step-by-step card is still there for the viewer to work it manually.
+    expect(screen.getByRole('region', { name: 'Next step' })).toBeInTheDocument();
+  });
+});

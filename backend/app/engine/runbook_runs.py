@@ -2796,6 +2796,7 @@ _AUTORUN_DECIDE_KINDS = frozenset({"decision", "record"})
 _AUTORUN_STOP_CODES = frozenset({
     "runbook_ai_budget", "runbook_ai_timeout", "runbook_ai_unavailable",
     "runbook_ai_invalid", "runbook_ai_disabled", "lookup_unavailable",
+    "lookup_forbidden",
 })
 
 #: Fallback step budget when the setting is missing or malformed.
@@ -2821,11 +2822,27 @@ def _latest_lookup_result(st: Any) -> Any:
     return None
 
 
-async def _autorun_complete_lookup(state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep) -> None:
+async def _autorun_complete_lookup(
+    state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep,
+    allows: Callable[[str, str], bool] | None = None,
+) -> None:
     """Run the step's lookup (or wait for its ``on_attach`` result), then mark the step
     Done ONLY when a usable result is actually stored. A lookup that errored, stored no
     result, or timed out hands the step to a person (raises, like any other autorun
-    failure) instead of falsely recording "evidence attached"."""
+    failure) instead of falsely recording "evidence attached".
+
+    A lookup runs a data tool (``log_search``/``log_stats`` → ``sources:read``, ``enrich`` →
+    ``enrichment:read``, ``related_cases``/``campaign`` → ``cases:read``). When ``allows`` is
+    given (a person-initiated auto-run carries the caller's grants) and the caller lacks the
+    tool's grant, the step is handed to a person instead of the agent reading data the caller
+    itself may not — the autorun must not exceed the caller's own access (#1/#9)."""
+    if step.lookup is not None and allows is not None and not allows(
+        *LOOKUP_TOOL_GRANTS.get(step.lookup.tool, ("runbooks", "read"))
+    ):
+        raise RunbookRunError(
+            403, "lookup_forbidden",
+            "The step's lookup reads data you do not have access to, so the step was left for a person.",
+        )
     if step.lookup is not None and step.lookup.run != "on_attach":
         await run_lookup_now(state, case, run_id, step.id, actor=RUNBOOK_SYSTEM_RUNNER, context=None)
     else:
@@ -2852,10 +2869,13 @@ async def _autorun_complete_lookup(state: Any, stack: _Stack, case: Any, run_id:
                       actor=RUNBOOK_SYSTEM_RUNNER, context=None, actor_type="system")
 
 
-async def _autorun_complete_check(state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep) -> None:
+async def _autorun_complete_check(
+    state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep,
+    allows: Callable[[str, str], bool] | None = None,
+) -> None:
     """Answer a Check question with one AI draft, then confirm it as the note (Done)."""
     await draft_step(state, case, run_id, step.id, actor=RUNBOOK_SYSTEM_RUNNER, context=None,
-                     dry_run=False, can_see_cost=False, actor_type="system")
+                     dry_run=False, can_see_cost=False, actor_type="system", allows=allows)
     current = await stack.runs.get(str(case.case_id))
     run = current.run(run_id)
     st = run.steps.get(step.id) if run is not None else None
@@ -2866,20 +2886,28 @@ async def _autorun_complete_check(state: Any, stack: _Stack, case: Any, run_id: 
                         actor=RUNBOOK_SYSTEM_RUNNER, context=None, actor_type="system")
 
 
-async def _autorun_complete_decision(state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep) -> None:
+async def _autorun_complete_decision(
+    state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep,
+    allows: Callable[[str, str], bool] | None = None,
+) -> None:
     """Choose one option on a Decision step with the AI and record it (marks it Done)."""
-    await decide_step(state, case, run_id, step.id, actor=RUNBOOK_SYSTEM_RUNNER, context=None, actor_type="system")
+    await decide_step(state, case, run_id, step.id, actor=RUNBOOK_SYSTEM_RUNNER, context=None,
+                      actor_type="system", allows=allows)
 
 
-async def _autorun_complete_record(state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep) -> None:
+async def _autorun_complete_record(
+    state: Any, stack: _Stack, case: Any, run_id: str, step: RunbookStep,
+    allows: Callable[[str, str], bool] | None = None,
+) -> None:
     """Write a Record step's triage note with the AI and record it (marks it Done)."""
     await generate_triage_note(state, case, run_id, step.id, actor=RUNBOOK_SYSTEM_RUNNER, context=None,
-                               actor_type="system")
+                               actor_type="system", allows=allows)
 
 
 async def autorun_attached_run(
     state: Any, case: Any, run: RunbookRun, *, trigger: str,
     force: bool = False, decide: bool | None = None,
+    allows: Callable[[str, str], bool] | None = None,
 ) -> int:
     """Complete the attached run's investigative steps as the agent. Returns how many
     were finished. Never raises; stops cleanly at the first step a person must do.
@@ -2887,7 +2915,10 @@ async def autorun_attached_run(
     ``force`` runs even when ``runbooks.auto_execute`` is off: an explicit, person-initiated
     "Auto-run with AI" from the Console (``POST .../runbooks/{run_id}/autorun``). ``decide``
     overrides whether Decision and Record steps are completed by the AI too; ``None`` follows
-    ``runbooks.auto_execute_decide``."""
+    ``runbooks.auto_execute_decide``. ``allows`` is the caller's grant check: when given, a
+    Lookup step whose data tool the caller may not read is handed to a person, and every AI
+    draft sees only the evidence the caller may see, so the autorun never exceeds the caller's
+    own access (#1/#9). ``None`` (the background auto-execute path) applies no extra gate."""
     stack = _bind_stack(state)
     cfg = getattr(stack.prefs, "runbooks", None)
     if not force and (cfg is None or not getattr(cfg, "auto_execute", False)):
@@ -2920,13 +2951,13 @@ async def autorun_attached_run(
             break
         try:
             if step.kind == "lookup":
-                await _autorun_complete_lookup(state, stack, case, run.run_id, step)
+                await _autorun_complete_lookup(state, stack, case, run.run_id, step, allows)
             elif step.kind == "check":
-                await _autorun_complete_check(state, stack, case, run.run_id, step)
+                await _autorun_complete_check(state, stack, case, run.run_id, step, allows)
             elif step.kind == "decision":
-                await _autorun_complete_decision(state, stack, case, run.run_id, step)
+                await _autorun_complete_decision(state, stack, case, run.run_id, step, allows)
             else:
-                await _autorun_complete_record(state, stack, case, run.run_id, step)
+                await _autorun_complete_record(state, stack, case, run.run_id, step, allows)
             done += 1
         except RunbookRunError as exc:
             # Any failure hands the run off to the human analyst: stop and leave this
