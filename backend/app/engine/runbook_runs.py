@@ -3022,7 +3022,12 @@ def _person_autorun_key(case_id: str, run_id: str) -> str:
 
 
 def person_autorun_running(case_id: str, run_id: str | None = None) -> bool:
-    """True while a person-initiated Auto-run is in flight for this case (or run)."""
+    """True while a person-initiated Auto-run is in flight for this case (or run).
+
+    PROCESS-LOCAL: the registry lives in this worker's memory, so a ``GET`` served by a
+    different worker than the one that started the run reads ``False`` and would stop the
+    Console poll early. This is the documented single-replica limit of the Auto-run POC
+    (the daily Auto-run still finishes; only the live Console progress is worker-bound)."""
     if run_id is not None:
         task = _PERSON_AUTORUN.get(_person_autorun_key(str(case_id), str(run_id)))
         return task is not None and not task.done()
@@ -3041,7 +3046,11 @@ def start_person_autorun(
 
     ``False`` means this run is already being auto-run. The Console polls
     ``GET /api/cases/{id}/runbooks`` (``autorun_running``) until the flag clears.
-    Dropped if Demo Mode switches. Never changes the case verdict (#3)."""
+    Dropped if Demo Mode switches. Never changes the case verdict (#3).
+
+    PROCESS-LOCAL (POC): the in-flight task is tracked in this worker's memory, so
+    ``person_autorun_running`` is only authoritative on the worker that started the run.
+    Call ``autorun_refusal`` first: this starts work even on a run with nothing to do."""
     key = _person_autorun_key(str(case.case_id), str(run.run_id))
     existing = _PERSON_AUTORUN.get(key)
     if existing is not None and not existing.done():
@@ -3077,6 +3086,24 @@ def start_person_autorun(
 
     task.add_done_callback(_done)
     return True
+
+
+def autorun_refusal(state: Any, run: RunbookRun) -> tuple[str, str] | None:
+    """Why a person-initiated Auto-run cannot start, as ``(code, message)``, or ``None``.
+
+    The feature must be on and the run must be ACTIVE. A completed or abandoned run has
+    no steps left to run, so ``start_person_autorun`` would spin up a background task that
+    finishes at once, clear ``autorun_running``, and let the Console announce that the
+    agent ran the runbook — a run that never happened. The route calls this before
+    starting, so an ineligible run is refused instead of silently no-opping (#3-safe:
+    read-only, decides nothing)."""
+    cfg = getattr(_bind_stack(state).prefs, "runbooks", None)
+    if cfg is not None and not getattr(cfg, "enabled", True):
+        return ("runbooks_off", "Runbooks are turned off in Settings.")
+    if getattr(run, "status", "active") != "active":
+        return ("runbook_run_not_active",
+                "This runbook run is not active, so the agent has nothing to run.")
+    return None
 
 
 async def wait_for_background_lookups(timeout: float = 30.0) -> None:

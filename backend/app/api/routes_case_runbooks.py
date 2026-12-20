@@ -450,6 +450,10 @@ async def autorun_runbook_run(
             status_code=404,
             detail={"code": "runbook_run_not_found", "message": "No such runbook run on this case."},
         )
+    refusal = runs_engine.autorun_refusal(state, run)
+    if refusal is not None:
+        code, message = refusal
+        raise HTTPException(status_code=409, detail={"code": code, "message": message})
     try:
         started = runs_engine.start_person_autorun(state, case, run, allows=view.allows)
     except Exception as exc:  # noqa: BLE001

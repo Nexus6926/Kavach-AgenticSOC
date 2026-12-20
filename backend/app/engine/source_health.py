@@ -231,6 +231,7 @@ async def host_last_events(
     max_hosts: int = 200,
     host_field: str = "host.name",
     time_field: str = "@timestamp",
+    hosts: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Newest event time per host on ``index``. One row per host
     (``host``, ``last_event_ms``, ``last_event_iso``), oldest first.
@@ -238,16 +239,26 @@ async def host_last_events(
     Read-only: a single ``size:0`` terms aggregation, ordered by oldest last-event
     so the ``max_hosts`` cap keeps the quietest hosts. Missing indices in a union
     are ignored. Raises on a query error so the caller can report "could not be
-    evaluated" rather than a clean zero."""
-    body = {
+    evaluated" rather than a clean zero.
+
+    ``hosts`` scopes the aggregation to exactly those host names (a terms filter), so
+    each one's true newest event is returned regardless of how busy the source is. It
+    re-confirms a candidate silent host that a busy source may have truncated out of the
+    quietest-``max_hosts`` set, so a host that is fresh on one source is never reported
+    silent from an older one."""
+    uniq_hosts = list(dict.fromkeys(str(h) for h in hosts)) if hosts else None
+    agg_size = max(len(uniq_hosts), 1) if uniq_hosts is not None else int(max_hosts)
+    body: dict[str, Any] = {
         "size": 0,
         "aggs": {
             "hosts": {
-                "terms": {"field": host_field, "size": int(max_hosts), "order": {"last": "asc"}},
+                "terms": {"field": host_field, "size": agg_size, "order": {"last": "asc"}},
                 "aggs": {"last": {"max": {"field": time_field}}},
             }
         },
     }
+    if uniq_hosts is not None:
+        body["query"] = {"bool": {"filter": [{"terms": {host_field: uniq_hosts}}]}}
     resp = await _search_freshness(es, index, body)
     buckets = (((resp or {}).get("aggregations") or {}).get("hosts") or {}).get("buckets") or []
     out: list[dict[str, Any]] = []

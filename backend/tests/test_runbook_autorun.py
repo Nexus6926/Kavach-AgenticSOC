@@ -384,3 +384,29 @@ async def test_start_person_autorun_returns_at_once_and_reports_running(monkeypa
     release.set()
     await asyncio.wait_for(asyncio.shield(task), timeout=1.0)
     assert R.person_autorun_running("case-1") is False
+
+
+# --------------------------------------------------------------------------- #
+# Follow-up review fix: the person-initiated route refuses a run it cannot run,
+# instead of backgrounding a no-op that clears autorun_running and lets the
+# Console announce a run that never happened.
+# --------------------------------------------------------------------------- #
+def test_autorun_refusal_allows_an_active_run_with_runbooks_on(monkeypatch):
+    stack = SimpleNamespace(prefs=SimpleNamespace(runbooks=SimpleNamespace(enabled=True)))
+    monkeypatch.setattr(R, "_bind_stack", lambda state: stack)
+    assert R.autorun_refusal(object(), SimpleNamespace(status="active", run_id="r1")) is None
+
+
+def test_autorun_refusal_blocks_a_run_that_is_not_active(monkeypatch):
+    stack = SimpleNamespace(prefs=SimpleNamespace(runbooks=SimpleNamespace(enabled=True)))
+    monkeypatch.setattr(R, "_bind_stack", lambda state: stack)
+    for status in ("completed", "abandoned"):
+        refusal = R.autorun_refusal(object(), SimpleNamespace(status=status, run_id="r1"))
+        assert refusal is not None and refusal[0] == "runbook_run_not_active"
+
+
+def test_autorun_refusal_blocks_when_runbooks_are_off(monkeypatch):
+    stack = SimpleNamespace(prefs=SimpleNamespace(runbooks=SimpleNamespace(enabled=False)))
+    monkeypatch.setattr(R, "_bind_stack", lambda state: stack)
+    refusal = R.autorun_refusal(object(), SimpleNamespace(status="active", run_id="r1"))
+    assert refusal is not None and refusal[0] == "runbooks_off"

@@ -85,6 +85,7 @@ from ..engine.precedent import (
 from ..state import AppState
 from ..utils import fail_open_counts, iso_now, now_utc, to_millis
 from ..engine.source_health import host_last_events
+from ..es.fake import InMemoryESClient
 from .deps import get_state, require_permission
 from .metrics_shared import fetch_case_population
 
@@ -1668,10 +1669,32 @@ def _freshness_index(state: AppState) -> str:
 
 
 def _demo_log_client(state: AppState) -> Any:
+    # The Demo ECS log corpus (``demo_event_logs``) lives on the Demo Elasticsearch
+    # SOURCE's client, NOT on ``DemoStack.es`` (the Demo case/audit store, which holds
+    # no host telemetry). Reading the case store would aggregate nothing and report
+    # every host fresh with ``available: true``; read the log client so the Demo answer
+    # is truthful. Falls back to the deployment client only if the Demo log source is
+    # absent (a defensive guard, never the normal Demo path).
     demo = getattr(state, "_demo", None)
-    if demo is not None and getattr(demo, "es", None) is not None:
-        return demo.es
+    if demo is not None:
+        elastic = getattr(demo, "elastic", None)
+        client = getattr(elastic, "client", None) if elastic is not None else None
+        if client is not None:
+            return client
     return getattr(state, "es", None)
+
+
+def _real_log_client(state: AppState) -> Any:
+    """The deployment log client, but only when it is a real Elasticsearch-API client.
+
+    An in-memory client — a SQLite/Postgres state backend with no Elasticsearch log
+    source — answers every aggregation with an empty result, which would read as a
+    clean "all hosts fresh". Treat that as no log surface so the silent-host check
+    reports ``available: false`` ("we could not tell") rather than a false clean zero."""
+    client = getattr(state, "es", None)
+    if client is None or isinstance(client, InMemoryESClient):
+        return None
+    return client
 
 
 async def _close_owned_client(client: Any, owned: bool) -> None:
@@ -1702,7 +1725,7 @@ def _freshness_targets(state: AppState) -> list[tuple[Any, bool, str]]:
     sources = _freshness_sources(prefs)
     resolve = getattr(state, "es_client_for_source", None)
     if not sources or not callable(resolve):
-        client = getattr(state, "es", None)
+        client = _real_log_client(state)
         return [(client, False, index)] if client is not None else []
 
     groups: dict[int, dict[str, Any]] = {}
@@ -1718,8 +1741,14 @@ def _freshness_targets(state: AppState) -> list[tuple[Any, bool, str]]:
             continue
         try:
             client, owned = resolve(src)
-        except Exception:  # noqa: BLE001
-            client, owned = getattr(state, "es", None), False
+        except Exception:  # noqa: BLE001 — a source whose client cannot be resolved is
+            # SKIPPED (fail-closed). Falling back to the deployment client would search
+            # the wrong cluster and could report a source's hosts as silent, or fresh,
+            # from data that is not theirs. A refused connection already returns an
+            # UnbuildableLogClient (searched, then failing the whole check), not an
+            # exception, so reaching here is a genuine resolver fault.
+            logger.warning("host-freshness: could not resolve a log client for a source; skipping it")
+            continue
         if client is None:
             continue
         key = id(client)
@@ -1739,7 +1768,7 @@ def _freshness_targets(state: AppState) -> list[tuple[Any, bool, str]]:
             targets.append((group["client"], bool(group["owned"]), joined))
     if targets:
         return targets
-    client = getattr(state, "es", None)
+    client = _real_log_client(state)
     return [(client, False, index)] if client is not None else []
 
 
@@ -1781,6 +1810,32 @@ async def _host_freshness_block(state: AppState) -> dict[str, Any]:
                 prev = newest.get(host)
                 if prev is None or int(row["last_event_ms"]) > int(prev["last_event_ms"]):
                     newest[host] = row
+        # Re-confirm anything that looks silent against EVERY source before reporting it.
+        # Each source's first pass keeps only its quietest ``max_hosts`` hosts, so a host
+        # that is busy (fresh) on a large source is truncated out of that source's result;
+        # if it is also old on a smaller source it would look silent from the merge alone.
+        # A second pass scopes the aggregation to exactly the candidate hosts (a terms
+        # filter, not the quietest cap), so each one's TRUE newest event across all
+        # sources decides it. Runs only when something looks silent (usually nothing).
+        candidates = [
+            host for host, row in newest.items()
+            if int(now_ms) - int(row["last_event_ms"]) > int(threshold_ms)
+        ]
+        if candidates:
+            confirmed: dict[str, dict[str, Any]] = {}
+            for client, _owned, target_index in targets:
+                rows = await host_last_events(
+                    client, index=target_index,
+                    max_hosts=_HOST_FRESHNESS_MAX_HOSTS, hosts=candidates,
+                )
+                for row in rows:
+                    host = row["host"]
+                    prev = confirmed.get(host)
+                    if prev is None or int(row["last_event_ms"]) > int(prev["last_event_ms"]):
+                        confirmed[host] = row
+            for host in candidates:
+                if host in confirmed:
+                    newest[host] = confirmed[host]
     except Exception as exc:  # noqa: BLE001 -- diagnostics degrade, never 500
         logger.warning("host-freshness check soft-failed: %s", exc)
         return {"available": False, "reason": "telemetry index could not be read",

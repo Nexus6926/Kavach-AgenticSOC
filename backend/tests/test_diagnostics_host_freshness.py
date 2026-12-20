@@ -49,7 +49,7 @@ async def test_host_freshness_block_reports_the_configured_index_without_a_clien
 async def test_host_freshness_block_passes_the_configured_index_to_the_aggregation(monkeypatch):
     captured: dict = {}
 
-    async def _fake_host_last_events(es, *, index, max_hosts):
+    async def _fake_host_last_events(es, *, index, max_hosts, hosts=None):
         captured["index"] = index
         captured["es"] = es
         return []
@@ -127,7 +127,7 @@ def test_freshness_index_skips_push_and_non_es_sources():
 async def test_host_freshness_block_searches_each_source_on_its_own_client(monkeypatch):
     seen: list[tuple[object, str]] = []
 
-    async def _fake_host_last_events(es, *, index, max_hosts):
+    async def _fake_host_last_events(es, *, index, max_hosts, hosts=None):
         seen.append((es, index))
         return []
 
@@ -166,7 +166,7 @@ async def test_host_freshness_block_searches_each_source_on_its_own_client(monke
 async def test_host_freshness_keeps_a_host_fresh_when_any_source_saw_it_recently(monkeypatch):
     now_ms = 1_700_000_000_000
 
-    async def _fake_host_last_events(es, *, index, max_hosts):
+    async def _fake_host_last_events(es, *, index, max_hosts, hosts=None):
         if index == "winlog-*":
             return [{"host": "dc-1", "last_event_ms": now_ms - 48 * 3_600_000, "last_event_iso": "old"}]
         return [{"host": "dc-1", "last_event_ms": now_ms - 1 * 3_600_000, "last_event_iso": "new"}]
@@ -207,3 +207,125 @@ async def test_host_last_events_asks_the_client_to_ignore_missing_indices():
     assert captured["index"] == "winlog-*,missing-*"
     assert captured["ignore_unavailable"] is True
     assert captured["allow_no_indices"] is True
+
+
+# --------------------------------------------------------------------------- #
+# Follow-up review fixes: Demo reads the ECS-log source, the cross-source merge
+# re-confirms a candidate, a resolver error skips the source, and an in-memory
+# deployment client is not a log surface.
+# --------------------------------------------------------------------------- #
+def test_demo_log_client_reads_the_demo_elastic_source_not_the_case_store():
+    # The Demo ECS log corpus lives on the Demo Elasticsearch SOURCE's client, not on
+    # DemoStack.es (the case store, which holds no host telemetry).
+    log_client = object()
+    demo = SimpleNamespace(es=object(), elastic=SimpleNamespace(client=log_client))
+    state = SimpleNamespace(_demo=demo, es=object())
+    assert D._demo_log_client(state) is log_client
+
+
+def test_demo_log_client_falls_back_when_the_demo_has_no_elastic_source():
+    state = SimpleNamespace(_demo=SimpleNamespace(es=object()), es="deployment")
+    assert D._demo_log_client(state) == "deployment"
+
+
+def test_freshness_targets_skips_a_source_whose_client_cannot_be_resolved():
+    good = SimpleNamespace(enabled=True, source_type="elasticsearch", live_data_view=lambda: "good-*")
+    bad = SimpleNamespace(enabled=True, source_type="elasticsearch", live_data_view=lambda: "bad-*")
+    good_client = object()
+
+    def _client_for(src):
+        if src is bad:
+            raise RuntimeError("resolver blew up")
+        return good_client, False
+
+    state = SimpleNamespace(
+        prefs=SimpleNamespace(data_view_pattern="all-logs-*", sources=[bad, good]),
+        es="deployment-must-not-be-used",
+        es_client_for_source=_client_for,
+    )
+    # The bad source is skipped (fail-closed); the deployment client is NOT used in its place.
+    assert D._freshness_targets(state) == [(good_client, False, "good-*")]
+
+
+async def test_host_freshness_ignores_an_in_memory_deployment_client():
+    from app.es.fake import InMemoryESClient
+
+    # No ES-API sources and an in-memory state client (SQLite/Postgres backend, no ES
+    # log surface): report "could not tell", never a false clean zero.
+    state = SimpleNamespace(prefs=SimpleNamespace(data_view_pattern="all-logs-*"), es=InMemoryESClient())
+    block = await D._host_freshness_block(state)
+    assert block["available"] is False
+    assert block["silent_count"] == 0
+
+
+async def test_host_freshness_reconfirms_a_candidate_against_a_busy_source(monkeypatch):
+    # dc-1 is FRESH on a busy source but truncated out of its quietest set (first pass
+    # returns nothing for it there); it is OLD on a smaller source. The merge alone would
+    # flag it silent. The re-confirm pass (hosts=) returns its true fresh time, so it is not.
+    now_ms = 1_700_000_000_000
+
+    async def _fake(es, *, index, max_hosts, hosts=None):
+        if hosts is not None:  # second pass, scoped to the candidate host(s)
+            if index == "busy-*":
+                return [{"host": "dc-1", "last_event_ms": now_ms - 1 * 3_600_000, "last_event_iso": "fresh"}]
+            return [{"host": "dc-1", "last_event_ms": now_ms - 48 * 3_600_000, "last_event_iso": "old"}]
+        if index == "busy-*":  # first pass: dc-1 is too fresh to be among the quietest here
+            return []
+        return [{"host": "dc-1", "last_event_ms": now_ms - 48 * 3_600_000, "last_event_iso": "old"}]
+
+    monkeypatch.setattr(D, "host_last_events", _fake)
+    monkeypatch.setattr(D, "to_millis", lambda _now: now_ms)
+    busy = SimpleNamespace(enabled=True, source_type="elasticsearch", live_data_view=lambda: "busy-*")
+    small = SimpleNamespace(enabled=True, source_type="elasticsearch", live_data_view=lambda: "small-*")
+    cbusy, csmall = object(), object()
+
+    def _client_for(src):
+        return (cbusy, False) if src is busy else (csmall, False)
+
+    state = SimpleNamespace(
+        prefs=SimpleNamespace(data_view_pattern="all-logs-*", sources=[busy, small]),
+        es=cbusy, es_client_for_source=_client_for,
+    )
+    block = await D._host_freshness_block(state)
+    assert block["available"] is True
+    assert block["silent_count"] == 0
+
+
+async def test_host_freshness_still_reports_a_host_silent_on_every_source(monkeypatch):
+    # Control for the re-confirm: dc-9 is old on both sources in both passes -> silent.
+    now_ms = 1_700_000_000_000
+
+    async def _fake(es, *, index, max_hosts, hosts=None):
+        return [{"host": "dc-9", "last_event_ms": now_ms - 48 * 3_600_000, "last_event_iso": "old"}]
+
+    monkeypatch.setattr(D, "host_last_events", _fake)
+    monkeypatch.setattr(D, "to_millis", lambda _now: now_ms)
+    a = SimpleNamespace(enabled=True, source_type="elasticsearch", live_data_view=lambda: "a-*")
+    b = SimpleNamespace(enabled=True, source_type="elasticsearch", live_data_view=lambda: "b-*")
+
+    def _client_for(src):
+        return object(), False
+
+    state = SimpleNamespace(
+        prefs=SimpleNamespace(data_view_pattern="all-logs-*", sources=[a, b]),
+        es=object(), es_client_for_source=_client_for,
+    )
+    block = await D._host_freshness_block(state)
+    assert block["silent_count"] == 1
+    assert block["silent_hosts"][0]["host"] == "dc-9"
+
+
+async def test_host_last_events_scopes_to_given_hosts_with_a_terms_filter():
+    from app.engine.source_health import host_last_events
+
+    captured: dict = {}
+
+    class _Client:
+        async def search_logs(self, index, body, *, ignore_unavailable=False, allow_no_indices=False):
+            captured["body"] = body
+            return {"aggregations": {"hosts": {"buckets": []}}}
+
+    await host_last_events(_Client(), index="winlog-*", hosts=["dc-1", "dc-1", "dc-2"])
+    flt = captured["body"]["query"]["bool"]["filter"]
+    assert flt == [{"terms": {"host.name": ["dc-1", "dc-2"]}}]  # de-duped, order kept
+    assert captured["body"]["aggs"]["hosts"]["terms"]["size"] == 2
