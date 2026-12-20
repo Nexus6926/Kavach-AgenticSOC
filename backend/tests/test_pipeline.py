@@ -395,7 +395,7 @@ async def test_router_never_sees_the_runbook_and_the_investigator_does(
         str(m.get("content") or "") for m in investigator[0]["messages"] if m.get("role") == "user"
     )
     assert user.count(RUNBOOK_OPEN) == 1 and user.count(RUNBOOK_CLOSE) == 1
-    assert case.runbook_id == "brute-force-password-spray" and case.runbook_version == 1
+    assert case.runbook_id == "brute-force-password-spray" and case.runbook_version == 2
 
 
 async def test_the_retired_playbook_registry_is_ignored(app_state: AppState, mock_provider):

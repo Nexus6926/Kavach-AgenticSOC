@@ -4,7 +4,7 @@ title: Web application attack
 summary: A request against one of our web applications looks like an attack. Find out whether any request succeeded and whether the component is exposed.
 use_when: A WAF, web server or application detection reports injection, path traversal, session abuse, a dangerous upload or a web shell.
 prerequisites: WAF and web server logs with status codes and response sizes; the owner of the application.
-version: 1
+version: 2
 priority: 80
 review_every_days: 180
 mitre: [T1190]
@@ -39,7 +39,7 @@ Paths and status codes come from the ECS fields `url.path` and `http.response.st
 ### Did any request succeed (2xx or unusual size)? {#request-succeeded kind=check evidence=note}
 Focus: status codes, response sizes and paths that differ from the blocked requests.
 Escalate if: an attack request returned 2xx with an unusual size, or a file was written or run on the server.
-Benign if: every request was blocked or returned an error, with normal response sizes.
+Benign if: every request was blocked or returned an error, with normal response sizes. WAF logs usually record only blocked requests, so a request that bypassed the WAF will not appear here; confirm with web server or application logs before concluding that nothing succeeded.
 
 ## Investigate
 
@@ -61,7 +61,7 @@ Benign if: the component is not affected, or a WAF rule blocks the technique.
 
 ### Exploited, attempted or benign? {#decide kind=decision}
 Escalate if: confirmed account misuse, destructive administration, an executable upload or lasting impact on the service.
-Benign if: automation or scanning with no successful request and no impact.
+Benign if: automation or scanning with no successful request and no impact. Missing, empty, capped or failed lookups are not evidence of benign; if the proof of benign is absent, treat it as unknown and choose attempted.
 Options:
 - exploited: Exploited
 - attempted: Attempted, not successful | skips: patch-component
@@ -75,7 +75,7 @@ Recording a decision does not change the verdict or close the case.
 Block the source, or ask for a WAF rule against the technique. Record the change reference.
 
 ### Patch or take the component offline when exploited {#patch-component kind=action}
-Patch the component, or take it offline with the application owner until it is fixed.
+Patch the component, or take it offline with the application owner until it is fixed. Taking a component offline or patching it can disrupt the service and anything that depends on it, so agree the change and a reversible path with the owner first.
 
 ## Close and learn
 

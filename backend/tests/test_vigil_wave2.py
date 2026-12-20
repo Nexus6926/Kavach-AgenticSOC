@@ -84,7 +84,7 @@ async def test_matching_runbook_selected_and_injected(app_state: AppState, mock_
     # Fence integrity: the runbook block must NOT contain the UNTRUSTED markers; the
     # cluster's sample events ARE fenced (so the markers appear elsewhere).
     block = user_msg.split(RUNBOOK_OPEN)[1].split(RUNBOOK_CLOSE)[0]
-    assert block.strip().startswith("Brute force and password spray (v1)")
+    assert block.strip().startswith("Brute force and password spray (v2)")
     assert UNTRUSTED_OPEN not in block
     assert UNTRUSTED_OPEN in user_msg  # sample events still fenced
 

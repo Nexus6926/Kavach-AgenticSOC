@@ -4,7 +4,7 @@ title: Data exfiltration
 summary: Data may be leaving the network without permission. Measure what moved and where, decide whether it was allowed, and stop it if not.
 use_when: A detection reports unusual data collection, staging, bulk downloads, DNS tunnelling or transfers to an external destination.
 prerequisites: Proxy, firewall, DNS or cloud storage logs; someone who knows the data and its owner.
-version: 1
+version: 2
 priority: 88
 review_every_days: 180
 mitre: [T1041, T1567]
@@ -35,7 +35,7 @@ limit: 20
 run: on_attach
 ```
 
-Destinations come from the ECS field `destination.ip` and actions from the ECS field `event.action`. If the source does not record one of them, it is not listed; that means the field is missing, not that nothing moved.
+Destinations come from the ECS field `destination.ip` and actions from the ECS field `event.action`. If the source does not record one of them, it is not listed; that means the field is missing, not that nothing moved. This list is capped at 20 destinations; a transfer can reach more, so read a full result as at least 20, never the total.
 
 ### Is the destination a sanctioned service? {#sanctioned-destination kind=check evidence=note}
 Focus: the destination against the list of approved services, partners and company cloud accounts.
@@ -62,7 +62,7 @@ Benign if: public or test data, or data the account is allowed to move there.
 
 ### Exfiltration, suspicious or benign? {#decide kind=decision}
 Escalate if: sensitive data reached an unapproved external destination, or access and transfer records show an unauthorised loss.
-Benign if: volume alone, with an approved destination and an authorised user.
+Benign if: volume alone, with an approved destination and an authorised user. Missing, empty, capped or failed lookups are not evidence of benign; if the proof of benign is absent, treat it as unknown and choose suspicious.
 Options:
 - exfiltration: Exfiltration
 - suspicious: Suspicious, not confirmed
@@ -73,7 +73,7 @@ Recording a decision does not change the verdict or close the case.
 ## Contain
 
 ### Block the destination and stop the transfer {#block-destination kind=action d3fend=D3-NI}
-Block the destination at the proxy or firewall and stop the session or job that moves the data.
+Block the destination at the proxy or firewall and stop the session or job that moves the data. A destination can be shared with legitimate traffic, so confirm the block will not break sanctioned use before you apply it.
 
 ### Notify the data owner {#notify-owner kind=record}
 Tell the data owner what moved, when and where, and agree the next steps.

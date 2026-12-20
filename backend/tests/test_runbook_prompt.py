@@ -391,7 +391,7 @@ async def test_runbook_ids_stay_on_the_case_across_a_run_that_used_none(app_stat
     mock_provider.push("router", json.dumps({"bucket": "obviously_benign", "confidence": 0.95, "reason": "noise"}))
     again = await _investigate(state, "mail_auth", force=True)
     assert again.case_id == first.case_id
-    assert again.runbook_id == "brute-force-password-spray" and again.runbook_version == 1
+    assert again.runbook_id == "brute-force-password-spray" and again.runbook_version == 2
     assert again.playbook_id == ""
 
 
@@ -478,7 +478,7 @@ async def test_a_failed_investigation_still_gets_a_run_and_keeps_its_history(app
     monkeypatch.setattr(pipeline, "_platform_tuning_snapshot", _boom)
     failed = await _investigate(state, "mail_auth", force=True)
     assert failed.case_id == first.case_id and failed.error
-    assert failed.runbook_id == "brute-force-password-spray" and failed.runbook_version == 1
+    assert failed.runbook_id == "brute-force-password-spray" and failed.runbook_version == 2
     assert failed.tags == ["vip"]  # a failed run never drops the case's tags
     assert len((await state.runbook_runs.get(failed.case_id)).runs) == 1
 

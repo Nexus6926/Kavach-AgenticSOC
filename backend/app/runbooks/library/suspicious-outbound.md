@@ -4,7 +4,7 @@ title: Suspicious outbound or known-bad destination
 summary: A host talks to a destination with a bad reputation, or in a regular beacon-like pattern. Decide whether it is command and control.
 use_when: Threat intelligence flags an address our hosts talk to, or a detection reports beacon-like outbound traffic.
 prerequisites: Firewall, proxy or DNS logs; endpoint telemetry to find the process behind a connection.
-version: 1
+version: 2
 priority: 40
 review_every_days: 180
 mitre: [T1071, T1571]
@@ -36,7 +36,7 @@ limit: 20
 run: on_attach
 ```
 
-Destinations come from the ECS fields `destination.ip` and `destination.port`. A source that names them differently shows the count without the destinations.
+Destinations come from the ECS fields `destination.ip` and `destination.port`. A source that names them differently shows the count without the destinations. This list is capped at 20 destinations; a host can reach more, so read a full result as at least 20, never the total.
 
 ### Reputation of the destination domain {#destination-reputation kind=lookup}
 Focus: which sources flag the domain, for what, and how recently.
@@ -58,7 +58,7 @@ Benign if: a known updater, browser or security agent talking to its vendor.
 
 ### Command and control, suspicious or benign? {#decide kind=decision}
 Escalate if: a destination listed by the first lookup is known-bad, or one internal host contacts it at regular intervals.
-Benign if: a known SaaS, update or CDN endpoint with naturally periodic traffic.
+Benign if: a known SaaS, update or CDN endpoint with naturally periodic traffic. Missing, empty, capped or failed lookups are not evidence of benign; if the proof of benign is absent, treat it as unknown and choose suspicious.
 Options:
 - c2: Command and control
 - suspicious: Suspicious, not confirmed | skips: isolate-host
@@ -69,7 +69,7 @@ Recording a decision does not change the verdict or close the case.
 ## Contain
 
 ### Block the destination {#block-destination kind=action react=RA3101}
-Block the destination at the firewall, or ask for a DNS sinkhole. Record the change reference.
+Block the destination at the firewall, or ask for a DNS sinkhole. Record the change reference. A destination can be shared with legitimate services, so confirm the block will not break sanctioned traffic before you apply it.
 
 ### Isolate the host when it is command and control {#isolate-host kind=action optional d3fend=D3-NI}
 Isolate each host that beaconed, keeping the management connection, until it is clean.

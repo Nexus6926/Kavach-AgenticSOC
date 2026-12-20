@@ -4,7 +4,7 @@ title: Ransomware or destructive activity
 summary: Files are being encrypted or destroyed. Stop the spread first, then remove the attacker and restore from backup.
 use_when: A detection reports mass file encryption, ransom notes, deleted shadow copies or other destructive changes.
 prerequisites: Endpoint and file server telemetry; access to isolate hosts and disable accounts; a tested backup.
-version: 1
+version: 2
 priority: 92
 review_every_days: 180
 mitre: [T1486, T1490]
@@ -25,7 +25,7 @@ references:
 ### Are files being encrypted or deleted right now? {#active-impact kind=check evidence=note}
 Focus: the file change rate, ransom notes, deleted shadow copies and the process making the changes.
 Escalate if: encryption or deletion is still running, or more than one host or share is affected.
-Benign if: a known backup, archive or compression job explains the file changes.
+Benign if: a known backup, archive or compression job explains the file changes. Missing, empty or failed lookups are not evidence of benign; if the proof of a benign cause is absent, treat it as active until you know otherwise.
 
 Treat this as urgent until you know the answer. Do not reboot affected hosts; it can destroy evidence.
 
@@ -38,7 +38,7 @@ Declare an incident under your response plan and name the person who leads it.
 Isolate every affected host and take affected shares offline. Record what you isolated.
 
 ### Disable accounts used by the attacker {#disable-accounts kind=action d3fend=D3-AL}
-Disable or lock the accounts that started the encryption, including service accounts.
+Disable or lock the accounts that started the encryption, including service accounts. Disabling an account, especially a service account, can stop legitimate services, so note what depends on it as you disable, and let stopping the spread take priority.
 
 ### Which hosts show the same activity? {#same-activity kind=lookup}
 Focus: other cases from the same detection rule, and the hosts they name.
@@ -55,11 +55,11 @@ run: on_attach
 ## Eradicate
 
 ### Remove the attacker's tools and access {#remove-tools kind=action}
-Remove the attacker's tools, persistence and remote access, and reset credentials they may have.
+Preserve forensic images and logs before eradication where you can, without letting evidence capture delay stopping active encryption. Remove the attacker's tools, persistence and remote access, and reset credentials they may have.
 
 ### Are backups intact and unaffected? {#backups-intact kind=check evidence=note}
 Escalate if: backups were deleted, encrypted or are reachable with the attacker's credentials.
-Benign if: offline or immutable backups are intact and a test restore works.
+Benign if: offline or immutable backups are intact and a test restore works. If you could not verify the backups, do not assume they are intact; treat unverified backups as not safe and escalate.
 
 ## Recover
 

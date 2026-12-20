@@ -4,7 +4,7 @@ title: Compromised account or suspicious sign-in
 summary: A sign-in that does not fit the account, such as impossible travel or a new device. Confirm with the user, then take the account back if needed.
 use_when: A detection reports impossible travel, a risky or unfamiliar sign-in, or other signs that someone else is using an account.
 prerequisites: Identity provider sign-in logs; a trusted way to reach the user; access to revoke sessions and reset passwords.
-version: 1
+version: 2
 priority: 84
 review_every_days: 180
 mitre: [T1078]
@@ -60,7 +60,7 @@ Benign if: nothing changed after the sign-in, or the user made the changes on pu
 
 ### Compromised, suspicious or benign? {#decide kind=decision}
 Escalate if: the user denies the sign-in, or the account was changed after it.
-Benign if: the user confirms the sign-in and nothing changed.
+Benign if: the user confirms the sign-in and nothing changed. Missing, empty or failed lookups, or a user you could not reach, are not evidence of benign; if the proof of benign is absent, treat it as unknown and choose suspicious.
 Options:
 - compromised: Compromised
 - suspicious: Suspicious, not confirmed
@@ -74,7 +74,7 @@ Recording a decision does not change the verdict or close the case.
 End every session and refresh token, then reset the password with the user.
 
 ### Remove attacker-added MFA methods, rules or consents {#remove-attacker-changes kind=action}
-Remove every MFA method, mail rule and app consent the user did not add.
+Record (screenshot or export) each attacker-added MFA method, mail rule and app consent before you remove it, then remove every one the user did not add.
 
 ## Recover
 

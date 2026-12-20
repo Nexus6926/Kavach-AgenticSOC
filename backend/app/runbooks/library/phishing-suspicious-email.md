@@ -4,7 +4,7 @@ title: Phishing or reported suspicious email
 summary: A suspicious message reached our mailboxes, or a user reported one. Find every copy, judge the lure and act on anyone who clicked.
 use_when: A mail detection fires, or a user reports a message as phishing, spam or a scam.
 prerequisites: Mail gateway and mail server logs; proxy or endpoint logs to see clicks; access to remove messages from mailboxes.
-version: 1
+version: 2
 priority: 45
 review_every_days: 180
 mitre: [T1566]
@@ -35,7 +35,7 @@ limit: 50
 run: on_attach
 ```
 
-Use the recipients and actions to see how far the message reached and whether the gateway delivered, rejected or quarantined it.
+Use the recipients and actions to see how far the message reached and whether the gateway delivered, rejected or quarantined it. This list is capped at 50 recipients; a campaign can reach more, so read a full result as at least 50, never the total.
 
 Actions come from the ECS field `event.action`. If the source does not record that field, no actions are listed; that means the field is missing, not that nothing happened.
 
@@ -83,7 +83,7 @@ Benign if: nobody opened the link, or the page did not ask for credentials.
 
 ### Malicious, suspicious or benign? {#verdict kind=decision}
 Escalate if: the message carried a lure that reached real mailboxes, or anyone clicked or entered credentials.
-Benign if: a legitimate message that a user reported by mistake.
+Benign if: a legitimate message that a user reported by mistake. Missing, empty, capped or failed lookups are not evidence of benign; if the proof of benign is absent, treat it as unknown and choose suspicious.
 Options:
 - malicious: Malicious
 - suspicious: Suspicious, not confirmed

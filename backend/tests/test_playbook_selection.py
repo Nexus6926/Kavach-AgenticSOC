@@ -73,7 +73,7 @@ def _prefs(**runbooks) -> Preferences:
 def test_brute_force_runbook_selected_for_mail_cluster() -> None:
     guidance = select_investigator_runbook(_cluster(rule="mail_auth"), _prefs(), builtin_runbook_catalog())
     assert guidance.status == GUIDANCE_MATCHED and guidance.selected
-    assert guidance.runbook_id == "brute-force-password-spray" and guidance.version == 1
+    assert guidance.runbook_id == "brute-force-password-spray" and guidance.version == 2
     assert guidance.explanation is not None and guidance.explanation.tier == 3
     assert guidance.reason == "Matched rule mail_auth and entity type ip."
     # The text is exactly the investigator rendering of that version.

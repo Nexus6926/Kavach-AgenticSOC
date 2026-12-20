@@ -4,7 +4,7 @@ title: Privileged access misuse and insider activity
 summary: A privileged account did something outside its approved work. Check whether a change covers it and whether it fits the person's role.
 use_when: A detection reports privileged or administrative access that no change explains, or unusual activity by an insider.
 prerequisites: Administrative and application audit logs; the change calendar; a contact in HR or legal for insider cases.
-version: 1
+version: 2
 priority: 85
 review_every_days: 180
 mitre: [T1078.003]
@@ -55,7 +55,7 @@ Record who you involved, when, and what they asked you to do.
 
 ### Misuse, suspicious or authorised? {#decide kind=decision}
 Escalate if: the access is unauthorised, comes from hostile infrastructure, or is followed by privileged changes.
-Benign if: authorised access from an expected place by the account owner.
+Benign if: authorised access from an expected place by the account owner. Missing, empty or failed lookups, or a change you could not confirm, are not evidence of authorised; if the proof is absent, treat it as unknown and choose suspicious.
 Options:
 - misuse: Misuse
 - suspicious: Suspicious, not confirmed
@@ -65,8 +65,8 @@ Recording a decision does not change the verdict or close the case.
 
 ## Contain
 
-### Remove or reduce the account's privileges {#reduce-privileges kind=action d3fend=D3-AL}
-Remove the privileges the account does not need, or lock it while the review continues.
+### Remove or reduce the account's privileges {#reduce-privileges kind=action approval=soc_manager d3fend=D3-AL}
+Remove the privileges the account does not need, or lock it while the review continues. Removing or locking privileges can disrupt the person's legitimate work and anything that depends on the account, so prefer the least disruptive reversible step while the review continues.
 
 ## Close and learn
 

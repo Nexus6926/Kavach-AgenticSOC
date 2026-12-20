@@ -4,7 +4,7 @@ title: Cloud identity and access key compromise
 summary: A cloud identity, role, token or access key is used in a way its owner did not intend. Scope what it can reach, then rotate it.
 use_when: A detection reports anomalous role assumptions, OAuth token replay, unusual access key use or risky service principal sign-ins.
 prerequisites: Cloud audit logs (for example CloudTrail or Entra ID sign-in and audit logs); access to disable keys and revoke sessions.
-version: 1
+version: 2
 priority: 82
 review_every_days: 180
 mitre: [T1078.004, T1552]
@@ -65,7 +65,7 @@ Benign if: a recorded change by an approved automation or administrator.
 
 ### Compromised, suspicious or benign? {#decide kind=decision}
 Escalate if: an unexpected session changed privileges or credentials, granted consent, or reached sensitive resources.
-Benign if: an unusual location or reputation alone, with no change and an expected owner.
+Benign if: an unusual location or reputation alone, with no change and an expected owner. Missing, empty or failed lookups are not evidence of benign; if the proof of benign is absent, treat it as unknown and choose suspicious.
 Options:
 - compromised: Compromised
 - suspicious: Suspicious, not confirmed
@@ -76,12 +76,12 @@ Recording a decision does not change the verdict or close the case.
 ## Contain
 
 ### Disable or rotate the key and revoke sessions {#rotate-key kind=action d3fend=D3-CR}
-Disable or rotate the key, revoke the identity's sessions and tokens, and record the change reference.
+Disable or rotate the key, revoke the identity's sessions and tokens, and record the change reference. Before you disable or rotate, check which workloads use the key so the change does not cause an outage, and coordinate with the owner.
 
 ## Eradicate
 
 ### Remove attacker-created keys, roles and resources {#remove-attacker-resources kind=action}
-Remove every key, role, policy, consent and resource the attacker created, after you have recorded them.
+Remove every key, role, policy, consent and resource the attacker created, after you have recorded them. Export or snapshot each one before removal so eradication does not destroy the evidence.
 
 ## Recover
 

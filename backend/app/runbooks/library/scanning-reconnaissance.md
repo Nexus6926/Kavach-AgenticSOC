@@ -4,7 +4,7 @@ title: Scanning and reconnaissance
 summary: A source is probing our hosts, ports or web paths. Most scanning is approved or harmless noise; find the exceptions.
 use_when: A detection reports port scans, vulnerability scanners or automated probing of web paths.
 prerequisites: Firewall, IDS or web server logs; the list of approved scanners and assessments.
-version: 1
+version: 2
 priority: 75
 review_every_days: 180
 mitre: [T1595, T1046]
@@ -40,7 +40,7 @@ limit: 20
 run: on_attach
 ```
 
-Targets come from the ECS fields `destination.ip` and `destination.port`. A source that names them differently shows the count without the targets.
+Targets come from the ECS fields `destination.ip` and `destination.port`. A source that names them differently shows the count without the targets. This list is capped at 20 targets; a scan can reach more, so read a full result as at least 20, never the total.
 
 ### Has this source scanned us before? {#previous-scans kind=lookup}
 Focus: earlier cases from the same source and how they ended.
@@ -56,13 +56,13 @@ run: on_attach
 
 ### Approved, repeated hostile scanning, or one-off noise? {#decide kind=decision}
 Escalate if: the scanner achieved execution, created a file or process, or no approved assessment covers it.
-Benign if: an approved assessment, or one-off internet noise with no successful request.
+Benign if: an approved assessment, or one-off internet noise with no successful request. Missing, empty, capped or failed lookups are not evidence of benign; if the proof of benign is absent, treat it as unknown and choose hostile.
 Options:
 - approved: Approved scanning | skips: block-source
 - hostile: Repeated hostile scanning
 - noise: One-off noise | skips: block-source
 
-Recording a decision does not change the verdict or close the case.
+If the scanner achieved execution or wrote a file, this is no longer reconnaissance: treat it as an endpoint or web application compromise and continue with the malware on an endpoint or web application attack runbook. Recording a decision does not change the verdict or close the case.
 
 ## Close and learn
 

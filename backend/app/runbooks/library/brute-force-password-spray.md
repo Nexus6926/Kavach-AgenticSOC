@@ -4,7 +4,7 @@ title: Brute force and password spray
 summary: Many failed sign-ins against one or more accounts, from one or many sources. The question that matters is whether any attempt succeeded.
 use_when: A detection reports repeated failed authentication against our accounts or services.
 prerequisites: Authentication logs from the targeted systems with the outcome of each attempt.
-version: 1
+version: 2
 priority: 50
 review_every_days: 180
 mitre: [T1110]
@@ -39,6 +39,8 @@ window: case_first_seen-1h..case_last_seen+1h
 limit: 20
 run: on_attach
 ```
+
+This count is capped at 20 accounts; a spray can reach more, so read a full result as at least 20, never the total.
 
 ### Reputation of the source IP {#source-reputation kind=lookup}
 Focus: known hostile, anonymising or unexpected geography for this account.
@@ -88,7 +90,7 @@ run: on_attach
 
 ### Is this a confirmed compromise? {#decide kind=decision}
 Escalate if: any attempt succeeded and the session then did something unusual, or a hostile source is still active.
-Benign if: no attempt succeeded and the failures match a user error or an approved test.
+Benign if: no attempt succeeded and the failures match a user error or an approved test. Missing, empty, capped or failed lookups are not evidence of benign; if the proof that nothing succeeded is absent, treat it as unknown and choose suspicious.
 Options:
 - confirmed: Confirmed compromise
 - suspicious: Suspicious, not confirmed

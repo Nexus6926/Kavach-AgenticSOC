@@ -3,7 +3,7 @@ id: generic-incident
 title: Generic incident (NIST 800-61)
 summary: A general response procedure for a case no other runbook covers, following the NIST incident response life cycle.
 use_when: No other runbook matches the case. Replace it with a specific runbook when you see the same kind of case again.
-version: 2
+version: 3
 priority: 0
 review_every_days: 180
 applies_when:
@@ -46,7 +46,7 @@ Benign if: one host or account, contained, with no data at risk.
 
 ### Incident, suspicious or benign? {#decide kind=decision}
 Escalate if: confirmed malicious activity, or impact on production systems or data.
-Benign if: a test, a misconfiguration or expected behaviour.
+Benign if: a test, a misconfiguration or expected behaviour. Missing, empty or failed lookups are not evidence of benign; if the proof of benign is absent, treat it as unknown and choose suspicious.
 Options:
 - incident: Incident
 - suspicious: Suspicious, not confirmed
