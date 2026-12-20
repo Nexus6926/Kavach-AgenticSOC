@@ -710,7 +710,9 @@ warning, or `host_freshness.silent_count` is above zero.
 - The host's collector or agent stopped, or the source that carries its events is
   silent, disabled or failing.
 - Search the host in **Triage → Logs** and check the source page.
-- `host_telemetry_unreadable` means `logs-*` could not be read. Restore the read-only
+- `host_telemetry_unreadable` means the live feeds of the enabled Elasticsearch,
+  OpenSearch and Wazuh sources could not be read (or the global `data_view_pattern`,
+  `all-logs-*` by default, when no such feeds are configured). Restore the read-only
   log key and try again. Do not treat that unknown as zero silent hosts.
 
 **How to confirm.** The host's newest event is inside 24 hours, and a later

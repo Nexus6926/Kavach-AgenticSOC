@@ -327,7 +327,7 @@ calls are on the `runbook_trial` usage surface.
 
 | Operation | Contract |
 | --- | --- |
-| `GET /api/cases/{case_id}/runbooks` | The case's runs (`CaseRunbooks`), each step's lookup evidence redacted for the caller by the grant its tool needs, progress, newer Published versions, the case's other tasks and `role_labels` (each role the steps name by its label, "SOC manager"). Needs `runbooks:read` and `cases:read` |
+| `GET /api/cases/{case_id}/runbooks` | The case's runs (`CaseRunbooks`), each step's lookup evidence redacted for the caller by the grant its tool needs, progress, newer Published versions, the case's other tasks, `role_labels` (each role the steps name by its label, "SOC manager") and `autorun_running` (true while a person-initiated Auto-run is still working a run on this case). Needs `runbooks:read` and `cases:read` |
 | `GET /api/cases/{case_id}/runbooks/candidates` | The Start runbook list with the match explanation for each runbook |
 | `POST /api/cases/{case_id}/runbooks` | `{runbook_id, note?}`: start a Published runbook by hand. Idempotent per case and runbook: `201` for a new run, `200` with `already_attached` when it is already there |
 | `POST /api/cases/{case_id}/runbooks/suggest` | The AI suggests a runbook. One gateway call; `dry_run=true` returns the estimate only |
@@ -338,7 +338,7 @@ calls are on the `runbook_trial` usage surface.
 | `POST .../steps/{step_id}/draft/confirm` | `{text}`: confirm the draft, which marks the step done |
 | `POST /api/cases/{case_id}/runbooks/{run_id}/switch-version` | `{version, reason}`: move the run to a newer Published version |
 | `POST /api/cases/{case_id}/runbooks/{run_id}/abandon` | `{reason}`: abandon the run |
-| `POST /api/cases/{case_id}/runbooks/{run_id}/autorun` | Person-initiated **Auto-run with AI** (`runbooks:run`). The agent runs the run's read-only Lookup and Check steps and, on this route, AI-decides Decision steps and writes the Record triage note. It stops at a real-world Action step, an approval-gated step and on any failure, and never changes the case verdict. Runs even when `runbooks.auto_execute` is off |
+| `POST /api/cases/{case_id}/runbooks/{run_id}/autorun` | Person-initiated **Auto-run with AI** (`runbooks:run` and `sources:read`). The agent runs the run's read-only Lookup and Check steps and, on this route, AI-decides Decision steps and writes the Record triage note. It stops at a real-world Action step, an approval-gated step and on any failure, and never changes the case verdict. The route starts the work in the background and returns the run as it stands; `GET /api/cases/{case_id}/runbooks` reports `autorun_running` until it finishes. A second request while that run is already auto-running answers `409 autorun_in_progress`. Runs even when `runbooks.auto_execute` is off |
 | `POST /api/runbooks/progress` | `{case_ids}` (at most 100): progress per case for the queue chips (`cases:read`). It sums every run of a case that was not abandoned; a case with no such run, or whose runs cannot be read, is absent |
 | `POST /api/runbooks/lookup-test` | `{lookup, case_id}`: run a draft lookup once against one case for the editor's **Test with a case**. Needs `runbooks:manage`, `sources:read`, `cases:read` and the lookup's own grant; stores nothing |
 

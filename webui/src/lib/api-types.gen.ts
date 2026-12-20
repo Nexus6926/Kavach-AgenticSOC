@@ -1819,11 +1819,13 @@ export interface paths {
          *     steps (Lookup, Check) and, where the server allows it, AI-decides the Decision steps
          *     and writes the triage note, driving the run to a recommended conclusion. It stops at a
          *     real-world Action step, an approval-gated step and on any failure, and never changes the
-         *     case verdict (#3). Returns the run as it stands afterwards (the completed steps and the
-         *     conclusion). Person-initiated from the Console, so it runs regardless of the automatic
+         *     case verdict (#3). Starts the run in the background and returns the run as it stands
+         *     now; ``GET /api/cases/{case_id}/runbooks`` reports ``autorun_running`` until it finishes.
+         *     Person-initiated from the Console, so it runs regardless of the automatic
          *     auto-execute setting. Reads log evidence through the run's lookups, so it needs
          *     ``sources:read`` as well as ``runbooks:run`` (a Lookup/Check step runs ``log_search`` /
-         *     ``log_stats``, both gated on ``sources:read``).
+         *     ``log_stats``, both gated on ``sources:read``). A second request while the same run is
+         *     already auto-running answers ``409 autorun_in_progress``.
          */
         post: operations["autorun_runbook_run_api_cases__case_id__runbooks__run_id__autorun_post"];
         delete?: never;
@@ -9675,9 +9677,15 @@ export interface components {
          *     (``approval_role``, ``owner_role`` and a pending approval's ``required_role``) to
          *     the label a person knows it by ("soc_manager" to "SOC manager"; a custom role read
          *     the way the Console reads a token), for the approval wording (SPEC §3.1,
-         *     §4.10.11).
+         *     §4.10.11). ``autorun_running`` is true while a person-initiated Auto-run is
+         *     still working a run on this case.
          */
         CaseRunbooks: {
+            /**
+             * Autorun Running
+             * @default false
+             */
+            autorun_running: boolean;
             /** Newer Versions */
             newer_versions?: {
                 [key: string]: number;

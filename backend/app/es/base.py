@@ -47,9 +47,20 @@ class BaseESClient(ABC):
 
     # --- READ-ONLY log surface (scoped read-only key ONLY) ---
     @abstractmethod
-    async def search_logs(self, index: str, body: dict[str, Any]) -> dict[str, Any]:
+    async def search_logs(
+        self,
+        index: str,
+        body: dict[str, Any],
+        *,
+        ignore_unavailable: bool = False,
+        allow_no_indices: bool = False,
+    ) -> dict[str, Any]:
         """Search the configured log indices. Read-only. This is the agent's only
-        path to log data (Section 6.5, es_query tool)."""
+        path to log data (Section 6.5, es_query tool).
+
+        ``ignore_unavailable`` and ``allow_no_indices`` default off so existing
+        callers keep the original search. A union of feed patterns can pass both
+        so one missing index does not fail the whole read."""
 
     async def open_log_pit(self, index: str, keep_alive: str = "1m") -> str | None:
         """Open a read-only point-in-time view for stable pull pagination.

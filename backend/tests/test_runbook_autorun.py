@@ -242,6 +242,30 @@ async def test_autorun_marks_empty_lookup_done_without_claiming_evidence(monkeyp
     assert "evidence attached" not in captured["note"]
 
 
+async def test_autorun_marks_partial_lookup_done_with_a_partial_note(monkeypatch):
+    """A ``partial`` lookup is usable, but the note must not claim full evidence."""
+    steps = [_step("l1", "lookup", lookup_run="on_demand")]
+    run, calls = _wire(monkeypatch, steps)
+    captured: dict = {}
+
+    async def _lookup_partial(state, case, run_id, step_id, *, actor, context):
+        calls.append(("lookup", step_id, actor))
+        run.steps[step_id] = _lookup_result_step("partial")
+        return None
+
+    async def _update(state, case, run_id, step_id, body, *, actor, context, actor_type="human", allows=None):
+        captured["note"] = body.note
+        run.steps[step_id] = SimpleNamespace(status="done", revision=1, ai_draft=None)
+        return None
+
+    monkeypatch.setattr(R, "run_lookup_now", _lookup_partial)
+    monkeypatch.setattr(R, "update_step", _update)
+    done = await R.autorun_attached_run(object(), SimpleNamespace(case_id="case-1"), run, trigger="test")
+    assert done == 1
+    assert "partial evidence attached" in captured["note"]
+    assert "lookup executed; evidence attached." not in captured["note"]
+
+
 async def test_wait_for_background_lookups_excludes_its_own_task():
     """``schedule_autorun`` tracks the autorun run in ``_BACKGROUND``; the wait must not
     wait on the caller's own task (the self-wait that stalled an autorun up to 30s)."""
@@ -334,3 +358,26 @@ async def test_autorun_threads_allows_into_ai_drafts(monkeypatch):
     await R.autorun_attached_run(
         object(), SimpleNamespace(case_id="case-1"), run, trigger="test", allows=allow)
     assert seen["allows"] is allow
+
+
+async def test_start_person_autorun_returns_at_once_and_reports_running(monkeypatch):
+    """The person-initiated route backgrounds the work; a second start is refused."""
+    steps = [_step("l1", "lookup", lookup_run="on_demand")]
+    run, _calls = _wire(monkeypatch, steps)
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def _slow(*_a, **_k):
+        started.set()
+        await release.wait()
+        return 0
+
+    monkeypatch.setattr(R, "autorun_attached_run", _slow)
+    case = SimpleNamespace(case_id="case-1")
+    assert R.start_person_autorun(object(), case, run, allows=None) is True
+    await asyncio.wait_for(started.wait(), timeout=1.0)
+    assert R.person_autorun_running("case-1") is True
+    assert R.start_person_autorun(object(), case, run, allows=None) is False
+    release.set()
+    await R.wait_for_background_lookups(timeout=1.0)
+    assert R.person_autorun_running("case-1") is False

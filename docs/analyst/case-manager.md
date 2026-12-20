@@ -574,7 +574,8 @@ stops at a real-world Action step, an approval-gated step, or any failure. It ne
 runs a real-world action and never changes the case verdict. Review the completed
 steps and the triage conclusion, then finish any remaining Action or approval steps
 yourself. This Console action runs when you ask for it, even when the automatic
-`runbooks.auto_execute` setting is off.
+`runbooks.auto_execute` setting is off. It needs `runbooks:run` and `sources:read`.
+The Console follows the run until the agent stops.
 
 To start a runbook on a case, open the case in **Triage → Case Manager** and choose
 **Start runbook** in **Take action**, or on the Response tab of a case with no runbook. It

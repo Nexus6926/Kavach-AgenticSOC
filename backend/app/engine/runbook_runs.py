@@ -2861,9 +2861,12 @@ async def _autorun_complete_lookup(
             "The step's lookup did not return a usable result, so the step was left for a person.",
         )
     rev = st.revision if st is not None else 0
-    note = ("Auto-run by the agent: lookup executed; no matching evidence found."
-            if result.status == "empty"
-            else "Auto-run by the agent: lookup executed; evidence attached.")
+    if result.status == "empty":
+        note = "Auto-run by the agent: lookup executed; no matching evidence found."
+    elif result.status == "partial":
+        note = "Auto-run by the agent: lookup executed; partial evidence attached."
+    else:
+        note = "Auto-run by the agent: lookup executed; evidence attached."
     body = RunbookStepUpdate(expected_revision=rev, status="done", note=note)
     await update_step(state, case, run_id, step.id, body,
                       actor=RUNBOOK_SYSTEM_RUNNER, context=None, actor_type="system")
@@ -3007,6 +3010,73 @@ def schedule_autorun(state: Any, case: Any, run: RunbookRun, *, trigger: str) ->
     _BACKGROUND.add(task)
     task.add_done_callback(_BACKGROUND.discard)
     return task
+
+
+#: Person-initiated Auto-run tasks, keyed by ``case_id:run_id``. Process-local:
+#: a restart drops the in-flight flag; the run itself stays as the steps left it.
+_PERSON_AUTORUN: dict[str, "asyncio.Task[Any]"] = {}
+
+
+def _person_autorun_key(case_id: str, run_id: str) -> str:
+    return f"{case_id}:{run_id}"
+
+
+def person_autorun_running(case_id: str, run_id: str | None = None) -> bool:
+    """True while a person-initiated Auto-run is in flight for this case (or run)."""
+    if run_id is not None:
+        task = _PERSON_AUTORUN.get(_person_autorun_key(str(case_id), str(run_id)))
+        return task is not None and not task.done()
+    prefix = f"{case_id}:"
+    return any(
+        key.startswith(prefix) and not task.done()
+        for key, task in list(_PERSON_AUTORUN.items())
+    )
+
+
+def start_person_autorun(
+    state: Any, case: Any, run: RunbookRun, *,
+    allows: Callable[[str, str], bool] | None,
+) -> bool:
+    """Start a person-initiated Auto-run in the background and return at once.
+
+    ``False`` means this run is already being auto-run. The Console polls
+    ``GET /api/cases/{id}/runbooks`` (``autorun_running``) until the flag clears.
+    Dropped if Demo Mode switches. Never changes the case verdict (#3)."""
+    key = _person_autorun_key(str(case.case_id), str(run.run_id))
+    existing = _PERSON_AUTORUN.get(key)
+    if existing is not None and not existing.done():
+        return False
+    snapshot = case.model_copy(deep=True) if hasattr(case, "model_copy") else case
+    identity = _demo_identity(state)
+
+    async def _go() -> None:
+        if _demo_identity(state) != identity:
+            logger.info("person autorun for run %s dropped: Demo Mode switched", run.run_id[:80])
+            return
+        try:
+            await autorun_attached_run(
+                state, snapshot, run, trigger="manual", force=True, decide=True, allows=allows,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("person autorun for run %s not completed: %s", run.run_id[:80], exc)
+
+    try:
+        spawn = getattr(state, "spawn_mutation_task", None)
+        task = spawn(_go(), name=f"runbook-person-autorun:{run.run_id}") if callable(spawn) else asyncio.ensure_future(_go())
+    except Exception as exc:  # noqa: BLE001
+        logger.info("person autorun for run %s not started: %s", run.run_id[:80], exc)
+        raise
+    _PERSON_AUTORUN[key] = task
+    _BACKGROUND.add(task)
+
+    def _done(done: "asyncio.Task[Any]") -> None:
+        _BACKGROUND.discard(done)
+        current = _PERSON_AUTORUN.get(key)
+        if current is done:
+            _PERSON_AUTORUN.pop(key, None)
+
+    task.add_done_callback(_done)
+    return True
 
 
 async def wait_for_background_lookups(timeout: float = 30.0) -> None:

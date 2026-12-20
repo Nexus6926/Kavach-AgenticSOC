@@ -33,9 +33,10 @@ Auto-run a case runbook and see hosts that went quiet.
     - A fresh runbook run asks **How do you want to work this runbook?** **Triage manually** leaves the steps to you. **Auto-run with AI** runs Lookup and Check steps, chooses Decision options and writes the Record triage note where it can.
     - The agent stops at a real-world Action step, an approval-gated step, or any failure. It never runs a real-world action and never changes the case verdict.
     - Review the completed steps and the triage conclusion on the Response tab, then finish any remaining Action or approval steps yourself.
+    - The Console offers Auto-run with AI only when you hold runbooks:run and sources:read.
 - **See hosts that stopped sending telemetry** (New, Platform). Diagnostics health reports hosts quiet for 24 hours, and a warning when that telemetry index cannot be read. [Read more](../operations/troubleshooting.md#a-host-has-stopped-sending-telemetry).
     - **GET /api/diagnostics/health** lists silent hosts with the last event time and how long each has been quiet, and raises a **hosts_silent** warning.
-    - If the telemetry index cannot be read, the check reports **host_telemetry_unreadable** rather than a clean zero.
+    - The check reads the live feeds of the enabled Elasticsearch, OpenSearch and Wazuh sources. If that surface cannot be read, it reports **host_telemetry_unreadable** rather than a clean zero.
     - Search the named host in **Triage**, then **Logs**, and confirm the collector and the source that should carry its events.
 
 ### Not yet released

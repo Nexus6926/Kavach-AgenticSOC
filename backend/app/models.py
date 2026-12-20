@@ -6613,7 +6613,8 @@ class CaseRunbooks(BaseModel):
     (``approval_role``, ``owner_role`` and a pending approval's ``required_role``) to
     the label a person knows it by ("soc_manager" to "SOC manager"; a custom role read
     the way the Console reads a token), for the approval wording (SPEC §3.1,
-    §4.10.11)."""
+    §4.10.11). ``autorun_running`` is true while a person-initiated Auto-run is
+    still working a run on this case."""
 
     runs: list[RunbookRun] = Field(default_factory=list)
     progress: dict[str, RunbookProgress] = Field(default_factory=dict)
@@ -6621,6 +6622,7 @@ class CaseRunbooks(BaseModel):
     other_tasks: list[CaseTask] = Field(default_factory=list)
     revision: int = 0
     role_labels: dict[str, str] = Field(default_factory=dict)
+    autorun_running: bool = False
 
 
 class RunbookCandidate(BaseModel):

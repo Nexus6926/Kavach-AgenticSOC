@@ -1551,7 +1551,9 @@ attaches another Published runbook by hand (`POST /api/cases/{case_id}/runbooks`
 Response tab offers **Triage manually** or **Auto-run with AI**
 (`POST /api/cases/{case_id}/runbooks/{run_id}/autorun`): the agent runs Lookup and Check
 steps, decides and writes the triage note where it can, and stops at Action, approval or
-failure. It never changes the case verdict. Working a run needs
+failure. It never changes the case verdict. The route needs `runbooks:run` and
+`sources:read`, starts the work in the background, and `GET /api/cases/{case_id}/runbooks`
+reports `autorun_running` until it finishes. Working a run needs
 `runbooks:run`; reading it needs `runbooks:read`.
 
 **Trials.** A version in review can run **In trial** beside the normal investigation on a
@@ -3421,6 +3423,7 @@ curl -s "localhost:8088/api/metrics/trends?window_hours=24"   # dashboard hover-
 curl -s "localhost:8088/api/metrics/agent-improvement"
 curl -s "localhost:8088/api/diagnostics/health?window_hours=24"
 #   host_freshness.silent_hosts and alerts[].code == hosts_silent name hosts quiet for 24h
+#   host_freshness.index names the live feeds of the enabled Elasticsearch-API sources
 curl -s "localhost:8088/api/metrics/auto-close-health?window_hours=24"
 curl -s "localhost:8088/api/usage/summary?window_hours=24"
 

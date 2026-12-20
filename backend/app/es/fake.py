@@ -370,10 +370,20 @@ class InMemoryESClient(BaseESClient):
     async def ping(self) -> bool:
         return True
 
-    async def search_logs(self, index: str, body: dict[str, Any]) -> dict[str, Any]:
+    async def search_logs(
+        self,
+        index: str,
+        body: dict[str, Any],
+        *,
+        ignore_unavailable: bool = False,
+        allow_no_indices: bool = False,
+    ) -> dict[str, Any]:
         errors = self.__dict__.get("_log_errors") or {}
         if errors.get("search") is not None:
             raise errors["search"]
+        # Missing patterns already contribute no hits; the flags exist so a
+        # union search matches the real client's call shape.
+        del ignore_unavailable, allow_no_indices
         return self._evaluate(index, body, skip=self.__dict__.get("_closed_log_indices") or None)
 
     # ----- Round 18: field capabilities of the log surface -----

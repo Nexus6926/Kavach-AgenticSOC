@@ -126,7 +126,14 @@ class UnbuildableLogClient(BaseESClient):
     async def ping(self) -> bool:
         return False
 
-    async def search_logs(self, index: str, body: dict[str, Any]) -> dict[str, Any]:
+    async def search_logs(
+        self,
+        index: str,
+        body: dict[str, Any],
+        *,
+        ignore_unavailable: bool = False,
+        allow_no_indices: bool = False,
+    ) -> dict[str, Any]:
         raise self._refuse()
 
     async def open_log_pit(self, index: str, keep_alive: str = "1m") -> str | None:
@@ -257,13 +264,26 @@ class RealESClient(BaseESClient):
             return False
 
     # --- read-only log surface ---
-    async def search_logs(self, index: str, body: dict[str, Any]) -> dict[str, Any]:
+    async def search_logs(
+        self,
+        index: str,
+        body: dict[str, Any],
+        *,
+        ignore_unavailable: bool = False,
+        allow_no_indices: bool = False,
+    ) -> dict[str, Any]:
         client = self._require_ro()
         # Elasticsearch rejects an explicit index when a PIT is supplied; the PIT
         # already captures the scoped index set opened through this same read-only
         # client.  Non-PIT searches preserve the original call exactly.
         if body.get("pit"):
             resp = await client.search(body=body)
+        elif ignore_unavailable or allow_no_indices:
+            resp = await client.search(
+                index=index, body=body,
+                ignore_unavailable=ignore_unavailable,
+                allow_no_indices=allow_no_indices,
+            )
         else:
             resp = await client.search(index=index, body=body)
         return resp.body if hasattr(resp, "body") else dict(resp)

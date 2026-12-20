@@ -154,6 +154,7 @@ async def get_case_runbooks(
     case = await _case_or_404(state, case_id)
     view = await _view(request)
     payload = await runs_engine.case_runbooks_view(state, case, view.allows)
+    payload["autorun_running"] = runs_engine.person_autorun_running(case_id)
     return CaseRunbooks.model_validate(payload)
 
 
@@ -427,11 +428,13 @@ async def autorun_runbook_run(
     steps (Lookup, Check) and, where the server allows it, AI-decides the Decision steps
     and writes the triage note, driving the run to a recommended conclusion. It stops at a
     real-world Action step, an approval-gated step and on any failure, and never changes the
-    case verdict (#3). Returns the run as it stands afterwards (the completed steps and the
-    conclusion). Person-initiated from the Console, so it runs regardless of the automatic
+    case verdict (#3). Starts the run in the background and returns the run as it stands
+    now; ``GET /api/cases/{case_id}/runbooks`` reports ``autorun_running`` until it finishes.
+    Person-initiated from the Console, so it runs regardless of the automatic
     auto-execute setting. Reads log evidence through the run's lookups, so it needs
     ``sources:read`` as well as ``runbooks:run`` (a Lookup/Check step runs ``log_search`` /
-    ``log_stats``, both gated on ``sources:read``)."""
+    ``log_stats``, both gated on ``sources:read``). A second request while the same run is
+    already auto-running answers ``409 autorun_in_progress``."""
     case = await _case_or_404(state, case_id)
     view = await _view(request)
     try:
@@ -447,9 +450,18 @@ async def autorun_runbook_run(
             status_code=404,
             detail={"code": "runbook_run_not_found", "message": "No such runbook run on this case."},
         )
-    await runs_engine.autorun_attached_run(
-        state, case, run, trigger="manual", force=True, decide=True, allows=view.allows,
-    )
+    try:
+        started = runs_engine.start_person_autorun(state, case, run, allows=view.allows)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "runbook_store_unavailable", "message": "The runbook could not be started. Try again."},
+        ) from exc
+    if not started:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "autorun_in_progress", "message": "The agent is already running this runbook."},
+        )
     latest = await runs_engine.latest_update(state, case_id, run_id, view.allows)
     if latest is None:
         raise HTTPException(

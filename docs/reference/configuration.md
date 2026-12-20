@@ -354,9 +354,12 @@ seconds, below the Web UI proxy's 300-second limit.
 
 ### Runbooks
 
-`runbooks` holds the switches of the one Runbooks feature, edited under **Settings →
-Integrations → Runbooks**. None of them changes the close or escalate decision: that is
-made in code against the case policy, which never reads a runbook. Investigator guidance
+`runbooks` holds the switches of the one Runbooks feature. The curated switches are
+edited under **Settings → Integrations → Runbooks**. The automatic-start keys
+`auto_execute`, `auto_execute_max_steps` and `auto_execute_decide` are set under
+**Organization → All settings** or with `PUT /api/settings`. None of them changes the
+close or escalate decision: that is made in code against the case policy, which never
+reads a runbook. Investigator guidance
 does change what the agent sees, so it can change the verdict the agent returns, and with
 it which cases the policy closes automatically.
 
@@ -373,7 +376,7 @@ it which cases the policy closes automatically.
 | `step_approvals` | `false` | Honour the approver role an Action or Record step names |
 | `review_every_days_default` | 180 | Review cadence of a new operator runbook, 30 to 730 days |
 | `investigator_guidance_max_chars` | 6,000 | How many characters of a Published runbook's investigator guidance the investigator may read, 3,000 to 30,000. A version over it is published for people only and never given to the investigator (a fallback never is, at any length). Each 1,000 characters adds about 250 tokens to every investigation step, so raise `caps.max_tokens` with it. The one-shot migration and the built-ins keep the 3,000 floor |
-| `auto_execute` | `false` | After a matching runbook attaches, the agent runs its read-only Lookup and Check steps in the background and stops at the first Decision, Action, Record or approval step, or on any failure. Off by default. The Console's **Auto-run with AI** is a separate person-initiated action |
+| `auto_execute` | `false` | After a matching runbook attaches, the agent runs its read-only Lookup and Check steps in the background as the system and stops at the first Decision, Action, Record or approval step, or on any failure. Off by default. This path is not gated on a person's grants. The Console's **Auto-run with AI** is a separate person-initiated action that needs `runbooks:run` and `sources:read` |
 | `auto_execute_max_steps` | 40 | The most steps one automatic run may complete, 1 to 400 |
 | `auto_execute_decide` | `false` | When `auto_execute` is on, also let the agent choose Decision options and write the Record triage note. It still stops at Action and approval steps, and never sets the case verdict |
 | `runbooks_config_version` | 1 | Internal marker of the one-time mapping below |

@@ -753,9 +753,11 @@ the completed steps and the triage conclusion on the Response tab, then finish a
 remaining Action or approval steps. See
 [Work the runbook](../analyst/case-manager.md#work-the-runbook).
 
-The preference `runbooks.auto_execute` (off by default) can start the investigative
-steps automatically after a matching runbook attaches. The Console button is a
-separate, person-initiated action and runs even when that preference is off.
+The Console action needs `runbooks:run` and `sources:read`. The preference
+`runbooks.auto_execute` (off by default) can start the investigative steps
+automatically after a matching runbook attaches; that background path runs as the
+system and is not gated on a person's grants. The Console button is a separate,
+person-initiated action and runs even when that preference is off.
 
 ## Related pages
 

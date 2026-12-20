@@ -2906,8 +2906,13 @@
         "type": "object"
       },
       "CaseRunbooks": {
-        "description": "``GET /api/cases/{case_id}/runbooks`` (SPEC §4.10.15a): the case's runs with\nevidence redacted per viewer by the lookup grants, progress per run, the newer\npublished version per run, the free-form case tasks (\"Other tasks\") and the case\ndocument's CAS revision. ``role_labels`` maps every role the runs' steps name\n(``approval_role``, ``owner_role`` and a pending approval's ``required_role``) to\nthe label a person knows it by (\"soc_manager\" to \"SOC manager\"; a custom role read\nthe way the Console reads a token), for the approval wording (SPEC §3.1,\n§4.10.11).",
+        "description": "``GET /api/cases/{case_id}/runbooks`` (SPEC §4.10.15a): the case's runs with\nevidence redacted per viewer by the lookup grants, progress per run, the newer\npublished version per run, the free-form case tasks (\"Other tasks\") and the case\ndocument's CAS revision. ``role_labels`` maps every role the runs' steps name\n(``approval_role``, ``owner_role`` and a pending approval's ``required_role``) to\nthe label a person knows it by (\"soc_manager\" to \"SOC manager\"; a custom role read\nthe way the Console reads a token), for the approval wording (SPEC §3.1,\n§4.10.11). ``autorun_running`` is true while a person-initiated Auto-run is\nstill working a run on this case.",
         "properties": {
+          "autorun_running": {
+            "default": false,
+            "title": "Autorun Running",
+            "type": "boolean"
+          },
           "newer_versions": {
             "additionalProperties": {
               "type": "integer"
@@ -29269,7 +29274,7 @@
     },
     "/api/cases/{case_id}/runbooks/{run_id}/autorun": {
       "post": {
-        "description": "Agent auto-run (POC): the agent runs this attached run's read-only investigative\nsteps (Lookup, Check) and, where the server allows it, AI-decides the Decision steps\nand writes the triage note, driving the run to a recommended conclusion. It stops at a\nreal-world Action step, an approval-gated step and on any failure, and never changes the\ncase verdict (#3). Returns the run as it stands afterwards (the completed steps and the\nconclusion). Person-initiated from the Console, so it runs regardless of the automatic\nauto-execute setting. Reads log evidence through the run's lookups, so it needs\n``sources:read`` as well as ``runbooks:run`` (a Lookup/Check step runs ``log_search`` /\n``log_stats``, both gated on ``sources:read``).",
+        "description": "Agent auto-run (POC): the agent runs this attached run's read-only investigative\nsteps (Lookup, Check) and, where the server allows it, AI-decides the Decision steps\nand writes the triage note, driving the run to a recommended conclusion. It stops at a\nreal-world Action step, an approval-gated step and on any failure, and never changes the\ncase verdict (#3). Starts the run in the background and returns the run as it stands\nnow; ``GET /api/cases/{case_id}/runbooks`` reports ``autorun_running`` until it finishes.\nPerson-initiated from the Console, so it runs regardless of the automatic\nauto-execute setting. Reads log evidence through the run's lookups, so it needs\n``sources:read`` as well as ``runbooks:run`` (a Lookup/Check step runs ``log_search`` /\n``log_stats``, both gated on ``sources:read``). A second request while the same run is\nalready auto-running answers ``409 autorun_in_progress``.",
         "operationId": "autorun_runbook_run_api_cases__case_id__runbooks__run_id__autorun_post",
         "parameters": [
           {

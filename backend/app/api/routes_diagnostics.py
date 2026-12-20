@@ -84,7 +84,7 @@ from ..engine.precedent import (
 )
 from ..state import AppState
 from ..utils import fail_open_counts, iso_now, now_utc, to_millis
-from ..engine.source_health import silent_hosts
+from ..engine.source_health import host_last_events
 from .deps import get_state, require_permission
 from .metrics_shared import fetch_case_population
 
@@ -1606,60 +1606,194 @@ def _provider_health_block(state: AppState) -> dict[str, Any]:
 _HOST_FRESHNESS_DEFAULT_INDEX = "all-logs-*"
 _HOST_FRESHNESS_THRESHOLD_HOURS = 24
 _HOST_FRESHNESS_MAX_HOSTS = 500
+#: Pull sources whose live feeds are searched with an Elasticsearch-API log client.
+_FRESHNESS_ES_TYPES = frozenset({"elasticsearch", "opensearch", "wazuh"})
 
 
-def _freshness_index(state: AppState) -> str:
-    """The log surface(s) the agent actually reads, Demo-aware: the UNION of every enabled
-    source's live (enabled, non-ignore) feed patterns — the SAME indices the agent's
-    ``es_query`` tool reads. A single global ``data_view_pattern`` misses a multi-source
-    deployment whose feeds use different patterns, so a host that went dark on one feed would
-    not surface; the union covers all of them (#1). Falls back to the global
-    ``data_view_pattern`` and then ``all-logs-*`` when no source feeds are configured (the
-    single-source/legacy path). A pattern that does not exist on the read-only client is
-    harmless — the freshness aggregation runs with ``ignore_unavailable``/``allow_no_indices``."""
-    prefs = getattr(state, "execution_prefs", None) or getattr(state, "prefs", None)
-    patterns: list[str] = []
-    for src in getattr(prefs, "sources", None) or []:
-        if not getattr(src, "enabled", True):
-            continue
-        try:
-            live = src.live_data_view()
-        except Exception:  # noqa: BLE001 — a malformed source never breaks diagnostics
-            continue
-        for part in str(live).split(","):
-            part = part.strip()
-            if part:
-                patterns.append(part)
-    if patterns:
-        return ",".join(dict.fromkeys(patterns))  # de-dupe, preserve order
-    pattern = getattr(prefs, "data_view_pattern", None)
+def _source_type_name(src: Any) -> str:
+    st = getattr(src, "source_type", None)
+    if st is None:
+        return ""
+    return str(getattr(st, "value", st) or "").strip().lower()
+
+
+def _freshness_source_ok(src: Any) -> bool:
+    """Enabled Elasticsearch-API pull sources. An untyped test double still counts."""
+    if not getattr(src, "enabled", True):
+        return False
+    name = _source_type_name(src)
+    return (not name) or name in _FRESHNESS_ES_TYPES
+
+
+def _split_patterns(live: Any) -> list[str]:
+    out: list[str] = []
+    for part in str(live or "").split(","):
+        part = part.strip()
+        if part:
+            out.append(part)
+    return out
+
+
+def _fallback_freshness_index(prefs: Any) -> str:
+    pattern = getattr(prefs, "data_view_pattern", None) if prefs is not None else None
     if isinstance(pattern, str) and pattern.strip():
         return pattern.strip()
     return _HOST_FRESHNESS_DEFAULT_INDEX
 
 
+def _freshness_sources(prefs: Any) -> list[Any]:
+    return [src for src in (getattr(prefs, "sources", None) or []) if _freshness_source_ok(src)]
+
+
+def _freshness_index(state: AppState) -> str:
+    """The log surface(s) the silent-host check reads, Demo-aware: the UNION of every
+    enabled Elasticsearch, OpenSearch or Wazuh source's live (enabled, non-ignore)
+    feed patterns. Push receivers and other source types are skipped, because this
+    check searches an Elasticsearch-API client. A single global ``data_view_pattern``
+    misses a multi-source deployment whose feeds use different patterns. Falls back
+    to the global ``data_view_pattern`` and then ``all-logs-*`` when no such feeds
+    are configured. A pattern that does not exist on the client is harmless: the
+    aggregation runs with ``ignore_unavailable``/``allow_no_indices``."""
+    prefs = getattr(state, "execution_prefs", None) or getattr(state, "prefs", None)
+    patterns: list[str] = []
+    for src in _freshness_sources(prefs):
+        try:
+            live = src.live_data_view()
+        except Exception:  # noqa: BLE001 — a malformed source never breaks diagnostics
+            continue
+        patterns.extend(_split_patterns(live))
+    if patterns:
+        return ",".join(dict.fromkeys(patterns))  # de-dupe, preserve order
+    return _fallback_freshness_index(prefs)
+
+
+def _demo_log_client(state: AppState) -> Any:
+    demo = getattr(state, "_demo", None)
+    if demo is not None and getattr(demo, "es", None) is not None:
+        return demo.es
+    return getattr(state, "es", None)
+
+
+async def _close_owned_client(client: Any, owned: bool) -> None:
+    if not owned or client is None:
+        return
+    close = getattr(client, "close", None)
+    if close is None:
+        return
+    try:
+        await close()
+    except Exception as exc:  # noqa: BLE001 — diagnostics never fail on close
+        logger.warning("host-freshness client close soft-failed: %s", exc)
+
+
+def _freshness_targets(state: AppState) -> list[tuple[Any, bool, str]]:
+    """``(client, owned, index)`` groups the silent-host check searches.
+
+    Demo Mode reads the Demo in-memory client. Otherwise each Elasticsearch-API
+    source is searched on the client that source actually uses, so a per-source
+    cluster is not queried through the deployment client. Sources that share the
+    deployment client are searched once, on the union of their feeds."""
+    prefs = getattr(state, "execution_prefs", None) or getattr(state, "prefs", None)
+    index = _freshness_index(state)
+    if getattr(state, "demo_active", False):
+        client = _demo_log_client(state)
+        return [(client, False, index)] if client is not None else []
+
+    sources = _freshness_sources(prefs)
+    resolve = getattr(state, "es_client_for_source", None)
+    if not sources or not callable(resolve):
+        client = getattr(state, "es", None)
+        return [(client, False, index)] if client is not None else []
+
+    groups: dict[int, dict[str, Any]] = {}
+    order: list[int] = []
+    fallback = _fallback_freshness_index(prefs)
+    for src in sources:
+        try:
+            live = src.live_data_view()
+        except Exception:  # noqa: BLE001
+            continue
+        patterns = _split_patterns(live) or _split_patterns(fallback)
+        if not patterns:
+            continue
+        try:
+            client, owned = resolve(src)
+        except Exception:  # noqa: BLE001
+            client, owned = getattr(state, "es", None), False
+        if client is None:
+            continue
+        key = id(client)
+        group = groups.get(key)
+        if group is None:
+            group = {"client": client, "owned": bool(owned), "patterns": []}
+            groups[key] = group
+            order.append(key)
+        elif owned:
+            group["owned"] = True
+        group["patterns"].extend(patterns)
+    targets: list[tuple[Any, bool, str]] = []
+    for key in order:
+        group = groups[key]
+        joined = ",".join(dict.fromkeys(group["patterns"]))
+        if joined:
+            targets.append((group["client"], bool(group["owned"]), joined))
+    if targets:
+        return targets
+    client = getattr(state, "es", None)
+    return [(client, False, index)] if client is not None else []
+
+
+def _silent_from_last_events(
+    newest: dict[str, dict[str, Any]], *, threshold_ms: int, now_ms: int, max_hosts: int,
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for row in newest.values():
+        age = int(now_ms) - int(row["last_event_ms"])
+        if age > int(threshold_ms):
+            rows.append({
+                "host": row["host"],
+                "last_event": row["last_event_iso"],
+                "age_hours": round(age / 3_600_000, 1),
+                "last_event_ms": row["last_event_ms"],
+            })
+    rows.sort(key=lambda r: r["last_event_ms"])
+    return rows[: int(max_hosts)]
+
+
 async def _host_freshness_block(state: AppState) -> dict[str, Any]:
     index = _freshness_index(state)
-    es = getattr(state, "es", None)
-    if es is None:
+    targets = _freshness_targets(state)
+    if not targets:
         return {"available": False, "reason": "no log client configured",
                 "threshold_hours": _HOST_FRESHNESS_THRESHOLD_HOURS,
                 "index": index, "silent_hosts": [], "silent_count": 0}
     threshold_ms = _HOST_FRESHNESS_THRESHOLD_HOURS * 3_600_000
+    now_ms = to_millis(now_utc())
+    newest: dict[str, dict[str, Any]] = {}
+    owned_clients = [client for client, owned, _index in targets if owned]
     try:
-        rows = await silent_hosts(
-            es, index=index, threshold_ms=threshold_ms,
-            now_ms=to_millis(now_utc()), max_hosts=_HOST_FRESHNESS_MAX_HOSTS,
-        )
+        for client, _owned, target_index in targets:
+            rows = await host_last_events(
+                client, index=target_index, max_hosts=_HOST_FRESHNESS_MAX_HOSTS,
+            )
+            for row in rows:
+                host = row["host"]
+                prev = newest.get(host)
+                if prev is None or int(row["last_event_ms"]) > int(prev["last_event_ms"]):
+                    newest[host] = row
     except Exception as exc:  # noqa: BLE001 -- diagnostics degrade, never 500
         logger.warning("host-freshness check soft-failed: %s", exc)
         return {"available": False, "reason": "telemetry index could not be read",
                 "threshold_hours": _HOST_FRESHNESS_THRESHOLD_HOURS,
                 "index": index, "silent_hosts": [], "silent_count": 0}
+    finally:
+        for client in owned_clients:
+            await _close_owned_client(client, True)
     silent = [
-        {"host": r["host"], "last_event": r["last_event_iso"],
-         "age_hours": round(r["age_seconds"] / 3600, 1)}
-        for r in rows
+        {"host": r["host"], "last_event": r["last_event"], "age_hours": r["age_hours"]}
+        for r in _silent_from_last_events(
+            newest, threshold_ms=threshold_ms, now_ms=now_ms, max_hosts=_HOST_FRESHNESS_MAX_HOSTS,
+        )
     ]
     return {
         "available": True,

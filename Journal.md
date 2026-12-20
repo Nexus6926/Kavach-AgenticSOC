@@ -14897,3 +14897,33 @@
 - Tests: cannot run pytest on this box (Python 3.15, no pydantic wheels). Verified each fix by other means: `config.py` field order matches the new expected list; the two newest-round regexes return ['19']; `live_copy_eligibility` is defined and returns the asserted `RT.trial_eligibility` shape; `build_app_knowledge.py --check` passes (1322 chunks) and the BM25F probe shows the corrected ranking. py_compile clean on `routes_runbooks.py`.
 - Status: committing on Testing and pushing; then driving the Testing CI run until "CI passed" is green (and confirming Vitest, cancelled last run by concurrency, passes). Live redeploy/verify still blocked (lab WireGuard tunnel down).
 - Next: poll the new Testing run; if any backend test still fails, read the log and iterate.
+
+### 2026-12-20 05:17Z — review agent — Full re-review of Testing started
+- Context: operator asked to re-review the entire code, architecture and docs. Current branch Testing at e9e39df, after Round 20 fixes, grant/feed follow-up, rollback re-pin, OpenAPI regen, and six backend test fixes.
+- Did: started from HANDOFF, Journal, git state, and the previous re-review findings.
+- Tests: none yet.
+- Status: in-progress.
+- Next: verify prior findings on this HEAD, re-check the spine, hunt remaining defects, and re-check docs and CI.
+
+### 2026-12-20 05:25Z — review agent — Full re-review of Testing closed
+- Context: read-only re-review of Testing e9e39df after Round 20 fixes, grant/feed follow-up, rollback re-pin, OpenAPI regen, and six backend test fixes.
+- Did: verified previous high and follow-up findings closed in code (freshness default `all-logs-*` and live-feed union; autorun Done only on usable lookup; self-wait excluded; person-initiated autorun carries caller grants; Console Auto-run needs `runbooks:run` and `sources:read`). Spine holds. New medium: freshness unions every source feed then searches only `state.es`, and `search_logs` does not pass `ignore_unavailable`, so one missing pattern can fail the whole check. Docs leftovers: root TROUBLESHOOTING and CHANGELOG still say `logs-*`; Help Center still names only `data_view_pattern`; autorun docs omit `sources:read`; `configuration.md` still homes `auto_execute` under Integrations → Runbooks. No product code changed.
+- Tests: check_docs passed (91 public pages); check_version passed (app 0.2.1, docs 0.2); build_release_notes.py --check passed; build_app_knowledge.py --check passed (1322 chunks). Local pytest not run (no Python 3.11 venv). CI run 50584448887: OpenAPI drift and rollback acceptance passed; backend tests and Vitest still running at close.
+- Status: done. Review only; Journal.md updated; no commit.
+- Next: if asked, scope freshness to deployment-reachable Elasticsearch feeds with ignore_unavailable, then finish leftover docs.
+
+### 2026-12-20 05:23Z — fix agent — Remaining re-review findings started
+- Context: operator asked to fix all remaining findings from the Testing e9e39df re-review.
+- Did: started from the silent-host search path, autorun partial-note honesty, and leftover docs.
+- Tests: none yet.
+- Status: in-progress.
+- Next: scope freshness to Elasticsearch feeds reachable on the deployment read-only client, pass ignore_unavailable, then update existing docs.
+
+### 2026-12-20 05:35Z — fix agent — Remaining re-review findings closed
+- Context: same Testing tree at e9e39df; operator asked to fix all remaining findings.
+- Did (silent hosts): `_freshness_index` now unions live feeds of enabled Elasticsearch, OpenSearch and Wazuh sources only. `_host_freshness_block` searches each of those sources on `es_client_for_source` (Demo Mode uses the Demo in-memory client), merges a host by its newest event across sources, and closes owned clients. `search_logs` accepts `ignore_unavailable`/`allow_no_indices` (default off); the freshness aggregation passes both so one missing pattern cannot fail the check.
+- Did (autorun): a `partial` lookup note now says partial evidence. Person-initiated `POST .../autorun` starts the work in the background and returns at once; `GET /api/cases/{id}/runbooks` reports `autorun_running`; a second start answers `409 autorun_in_progress`. The Console polls until the flag clears. Background `auto_execute` still runs as the system with no person grants, and stays off by default.
+- Did (docs): updated the existing Troubleshooting, Health, API, USAGE, Case Manager, Runbooks, Permissions, Configuration, HANDOFF, CHANGELOG and 0.2.1 notes. Regenerated What's new and the knowledge corpus (1324 chunks). No new docs pages.
+- Tests: py_compile clean on the changed Python files. `check_docs` passed (91 public pages); `check_version` passed; `build_release_notes.py --check` passed; `build_app_knowledge.py --check` passed (1324 chunks). RunbookPanel Vitest 42/42; `tsc --noEmit` clean; eslint clean on the changed Console files. Backend pytest not run (Python 3.15 cannot build pydantic-core here). OpenAPI JSON and `api-types.gen.ts` were patched to the new autorun contract; CI should still dump the live schema.
+- Status: done. No commit.
+- Next: run the backend suite and OpenAPI drift lane on CI; live-verify silent hosts and Auto-run when the lab tunnel is back.

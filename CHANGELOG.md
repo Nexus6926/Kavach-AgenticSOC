@@ -19,13 +19,17 @@ History is reconstructed from `git log`.
   chooses Decision options and writes the Record triage note where it can, and stops at
   a real-world Action step, an approval-gated step or any failure. It never changes the
   case verdict. `POST /api/cases/{case_id}/runbooks/{run_id}/autorun` is the
-  person-initiated route. The preferences `runbooks.auto_execute`,
+  person-initiated route and needs `runbooks:run` and `sources:read`. It starts the
+  work in the background; `GET /api/cases/{case_id}/runbooks` reports
+  `autorun_running` until it finishes. The preferences `runbooks.auto_execute`,
   `runbooks.auto_execute_max_steps` and `runbooks.auto_execute_decide` (automatic start
   off by default) are listed in the configuration reference.
 - **Silent-host and fail-open diagnostics.** `GET /api/diagnostics/health` reports
-  `host_freshness` and raises a `hosts_silent` warning when a host in `logs-*` has sent
-  nothing for 24 hours, or `host_telemetry_unreadable` when that index cannot be read.
-  `fail_open` counts best-effort paths that degraded. See Health, backup, and restore.
+  `host_freshness` and raises a `hosts_silent` warning when a host on the live feeds
+  of the enabled Elasticsearch, OpenSearch and Wazuh sources has sent nothing for 24
+  hours, or `host_telemetry_unreadable` when that surface cannot be read. A missing
+  pattern in the union does not fail the check. `fail_open` counts best-effort paths
+  that degraded. See Health, backup, and restore.
 - **The Logs explorer and its query language** (Round 19, EVT). **Triage → Logs** searches
   every enabled source that can be browsed with one query language close to KQL
   (`field:value`, quoted phrases, value lists, `AND`, `OR`, `NOT`, comparisons, ranges,

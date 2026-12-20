@@ -2131,7 +2131,7 @@
    "page": "analyst/case-manager.md",
    "anchor": "work-the-runbook",
    "heading": "Work the runbook",
-   "text": "**Auto-run with AI.** On a fresh run with nothing done yet, the Response tab asks\n**How do you want to work this runbook?** Choose **Triage manually** to work the steps\nyourself, or **Auto-run with AI**. The agent then runs the read-only Lookup and Check\nsteps, chooses Decision options and writes the Record triage note where it can, and\nstops at a real-world Action step, an approval-gated step, or any failure. It never\nruns a real-world action and never changes the case verdict. Review the completed\nsteps and the triage conclusion, then finish any remaining Action or approval steps\nyourself. This Console action runs when you ask for it, even when the automatic\n`runbooks.auto_execute` setting is off.",
+   "text": "**Auto-run with AI.** On a fresh run with nothing done yet, the Response tab asks\n**How do you want to work this runbook?** Choose **Triage manually** to work the steps\nyourself, or **Auto-run with AI**. The agent then runs the read-only Lookup and Check\nsteps, chooses Decision options and writes the Record triage note where it can, and\nstops at a real-world Action step, an approval-gated step, or any failure. It never\nruns a real-world action and never changes the case verdict. Review the completed\nsteps and the triage conclusion, then finish any remaining Action or approval steps\nyourself. This Console action runs when you ask for it, even when the automatic\n`runbooks.auto_execute` setting is off. It needs `runbooks:run` and `sources:read`.\nThe Console follows the run until the agent stops.",
    "console": [
     "page:case_manager"
    ]
@@ -5351,7 +5351,7 @@
    "page": "intelligence/runbooks.md",
    "anchor": "auto-run-with-ai",
    "heading": "Auto-run with AI",
-   "text": "On a case, a fresh runbook run with nothing done yet asks **How do you want to work\nthis runbook?** **Triage manually** leaves the steps to a person. **Auto-run with AI**\nasks the agent to run the read-only Lookup and Check steps, choose Decision options\nand write the Record triage note where it can. It stops at a real-world Action step,\nan approval-gated step, or any failure, and it never changes the case verdict. Review\nthe completed steps and the triage conclusion on the Response tab, then finish any\nremaining Action or approval steps. See\nWork the runbook.\n\nThe preference `runbooks.auto_execute` (off by default) can start the investigative\nsteps automatically after a matching runbook attaches. The Console button is a\nseparate, person-initiated action and runs even when that preference is off.",
+   "text": "On a case, a fresh runbook run with nothing done yet asks **How do you want to work\nthis runbook?** **Triage manually** leaves the steps to a person. **Auto-run with AI**\nasks the agent to run the read-only Lookup and Check steps, choose Decision options\nand write the Record triage note where it can. It stops at a real-world Action step,\nan approval-gated step, or any failure, and it never changes the case verdict. Review\nthe completed steps and the triage conclusion on the Response tab, then finish any\nremaining Action or approval steps. See\nWork the runbook.\n\nThe Console action needs `runbooks:run` and `sources:read`. The preference\n`runbooks.auto_execute` (off by default) can start the investigative steps\nautomatically after a matching runbook attaches; that background path runs as the\nsystem and is not gated on a person's grants. The Console button is a separate,\nperson-initiated action and runs even when that preference is off.",
    "console": []
   },
   {
@@ -7921,7 +7921,17 @@
    "page": "operations/health-backup.md",
    "anchor": "subsystem-degradation-on-apihealth",
    "heading": "Subsystem degradation on /api/health",
-   "text": "To act on a `hosts_silent` alert, call `GET /api/diagnostics/health` with a\n`settings:read` credential, read `host_freshness.silent_hosts` (each row names the\nhost, its last event time and how many hours it has been quiet), then open\n**Triage → Logs** and search that host. Confirm the collector or agent on the host\nis running and that the source still polls or receives. A\n`host_telemetry_unreadable` unknown means the check could not read your configured log\npattern (the `data_view_pattern` the agent reads, `all-logs-*` by default); treat\nthat as unknown coverage, not as a clean bill of health. See\nTroubleshooting.\n\nIt also reports the SQL schema migration (`state` of `ok`, `failed` or `not_applicable`,\nwith the statements to run when it failed); see\nUpgrades.\n\nOn PostgreSQL and SQLite, knowledge search ranks chunks from an in-memory copy of their\nembeddings, rebuilt when the corpus changes and at least once a minute. The results are\nthe same as a full exact search, near ties included. With the pgvector extension\ninstalled, a corpus too large for memory (more than 25 million stored numbers) is ranked\nin the database. Without pgvector, search still works the same way.\n\nA degradation raised by a genuinely empty corpus resolves automatically once the\nunderlying cause clears; see background jobs for the explicit\nrebuild and troubleshooting for the diagnosis order.",
+   "text": "To act on a `hosts_silent` alert, call `GET /api/diagnostics/health` with a\n`settings:read` credential, read `host_freshness.silent_hosts` (each row names the\nhost, its last event time and how many hours it has been quiet), then open\n**Triage → Logs** and search that host. Confirm the collector or agent on the host\nis running and that the source still polls or receives. A\n`host_telemetry_unreadable` unknown means the check could not read the live feeds of\nthe enabled Elasticsearch, OpenSearch and Wazuh sources (or the global\n`data_view_pattern`, `all-logs-*` by default, when no such feeds are configured);\ntreat that as unknown coverage, not as a clean bill of health. See\nTroubleshooting.\n\nIt also reports the SQL schema migration (`state` of `ok`, `failed` or `not_applicable`,\nwith the statements to run when it failed); see\nUpgrades.\n\nOn PostgreSQL and SQLite, knowledge search ranks chunks from an in-memory copy of their\nembeddings, rebuilt when the corpus changes and at least once a minute. The results are\nthe same as a full exact search, near ties included. With the pgvector extension\ninstalled, a corpus too large for memory (more than 25 million stored numbers) is ranked\nin the database. Without pgvector, search still works the same way.",
+   "console": [
+    "page:logs"
+   ]
+  },
+  {
+   "id": "operations/health-backup#subsystem-degradation-on-apihealth:4",
+   "page": "operations/health-backup.md",
+   "anchor": "subsystem-degradation-on-apihealth",
+   "heading": "Subsystem degradation on /api/health",
+   "text": "A degradation raised by a genuinely empty corpus resolves automatically once the\nunderlying cause clears; see background jobs for the explicit\nrebuild and troubleshooting for the diagnosis order.",
    "console": [
     "page:logs"
    ]
@@ -8677,7 +8687,7 @@
    "page": "operations/troubleshooting.md",
    "anchor": "a-host-has-stopped-sending-telemetry",
    "heading": "A host has stopped sending telemetry",
-   "text": "`GET /api/diagnostics/health` (`settings:read`) can raise a `hosts_silent` warning\nwhen a host's newest event in your configured log pattern (the `data_view_pattern` the\nagent reads, `all-logs-*` by default) is older than 24 hours. The check reads that same\npattern, so a read-only key scoped to it covers the check.\n\n1. Read `host_freshness.silent_hosts` for the host name, last event time and age. The\n   `host_freshness.index` field in the response names the pattern that was read.\n2. Search that host in **Triage → Logs** over the last 24 hours and the previous day.\n3. Check the host's collector or agent, and the source that should carry its events.\n4. If the response instead reports `host_telemetry_unreadable`, restore read access to\n   that pattern and run the diagnostics call again. Do not treat that unknown as zero\n   silent hosts.\n\nThe check reads host names and timestamps only. It never reads an event body.",
+   "text": "`GET /api/diagnostics/health` (`settings:read`) can raise a `hosts_silent` warning\nwhen a host's newest event on the live feeds of the enabled Elasticsearch, OpenSearch\nand Wazuh sources is older than 24 hours. When no such feeds are configured, the check\nreads the global `data_view_pattern` (`all-logs-*` by default). A read-only key scoped\nto those feeds covers the check. A missing pattern in the union does not fail it.\n\n1. Read `host_freshness.silent_hosts` for the host name, last event time and age. The\n   `host_freshness.index` field in the response names the patterns that were read.\n2. Search that host in **Triage → Logs** over the last 24 hours and the previous day.\n3. Check the host's collector or agent, and the source that should carry its events.\n4. If the response instead reports `host_telemetry_unreadable`, restore read access to\n   those feeds and run the diagnostics call again. Do not treat that unknown as zero\n   silent hosts.\n\nThe check reads host names and timestamps only. It never reads an event body.",
    "console": [
     "page:logs"
    ]
@@ -9621,8 +9631,11 @@
    "page": "reference/configuration.md",
    "anchor": "runbooks",
    "heading": "Runbooks",
-   "text": "`runbooks` holds the switches of the one Runbooks feature, edited under **Settings →\nIntegrations → Runbooks**. None of them changes the close or escalate decision: that is\nmade in code against the case policy, which never reads a runbook. Investigator guidance\ndoes change what the agent sees, so it can change the verdict the agent returns, and with\nit which cases the policy closes automatically.",
-   "console": []
+   "text": "`runbooks` holds the switches of the one Runbooks feature. The curated switches are\nedited under **Settings → Integrations → Runbooks**. The automatic-start keys\n`auto_execute`, `auto_execute_max_steps` and `auto_execute_decide` are set under\n**Organization → All settings** or with `PUT /api/settings`. None of them changes the\nclose or escalate decision: that is made in code against the case policy, which never\nreads a runbook. Investigator guidance\ndoes change what the agent sees, so it can change the verdict the agent returns, and with\nit which cases the policy closes automatically.",
+   "console": [
+    "settings:runbooks",
+    "settings:advanced_all"
+   ]
   },
   {
    "id": "reference/configuration#runbooks:1",
@@ -9630,15 +9643,21 @@
    "anchor": "runbooks",
    "heading": "Runbooks",
    "text": "| Key | Default | Meaning |\n|---|---|---|\n| `enabled` | `true` | The feature: the library, runs on cases and investigator guidance. Off stops every run write (`409 runbook_state`) |\n| `auto_attach` | `true` | Attach the matching Published runbook to each case that needs a person |\n| `fallback` | `true` | Attach the Generic incident runbook when nothing else matches. It is a checklist for people and is never given to the investigator as guidance; while `rag_corpus` is on, its text stays in the knowledge search like any Published runbook |\n| `investigator_guidance` | `true` | Give the Published runbook that specifically matches a case (its rules, techniques or other conditions; never the Generic incident fallback) to the investigator as trusted, advisory guidance. `false` removes the runbook block and the runbook's search phrases from every investigation |\n| `rag_corpus` | `true` | Index Published runbooks for the knowledge search |\n| `ai_suggest` | `true` | Offer **Suggest a runbook** on a case (one metered model call per click) |\n| `ai_step_drafts` | `true` | Offer **Draft note** on a step (one metered model call per click) |\n| `require_distinct_approver` | `false` | Nobody who wrote or edited a version may publish it |\n| `step_approvals` | `false` | Honour the approver role an Action or Record step names |",
-   "console": []
+   "console": [
+    "settings:runbooks",
+    "settings:advanced_all"
+   ]
   },
   {
    "id": "reference/configuration#runbooks:2",
    "page": "reference/configuration.md",
    "anchor": "runbooks",
    "heading": "Runbooks",
-   "text": "| `review_every_days_default` | 180 | Review cadence of a new operator runbook, 30 to 730 days |\n| `investigator_guidance_max_chars` | 6,000 | How many characters of a Published runbook's investigator guidance the investigator may read, 3,000 to 30,000. A version over it is published for people only and never given to the investigator (a fallback never is, at any length). Each 1,000 characters adds about 250 tokens to every investigation step, so raise `caps.max_tokens` with it. The one-shot migration and the built-ins keep the 3,000 floor |\n| `auto_execute` | `false` | After a matching runbook attaches, the agent runs its read-only Lookup and Check steps in the background and stops at the first Decision, Action, Record or approval step, or on any failure. Off by default. The Console's **Auto-run with AI** is a separate person-initiated action |\n| `auto_execute_max_steps` | 40 | The most steps one automatic run may complete, 1 to 400 |\n| `auto_execute_decide` | `false` | When `auto_execute` is on, also let the agent choose Decision options and write the Record triage note. It still stops at Action and approval steps, and never sets the case verdict |\n| `runbooks_config_version` | 1 | Internal marker of the one-time mapping below |",
-   "console": []
+   "text": "| `review_every_days_default` | 180 | Review cadence of a new operator runbook, 30 to 730 days |\n| `investigator_guidance_max_chars` | 6,000 | How many characters of a Published runbook's investigator guidance the investigator may read, 3,000 to 30,000. A version over it is published for people only and never given to the investigator (a fallback never is, at any length). Each 1,000 characters adds about 250 tokens to every investigation step, so raise `caps.max_tokens` with it. The one-shot migration and the built-ins keep the 3,000 floor |\n| `auto_execute` | `false` | After a matching runbook attaches, the agent runs its read-only Lookup and Check steps in the background as the system and stops at the first Decision, Action, Record or approval step, or on any failure. Off by default. This path is not gated on a person's grants. The Console's **Auto-run with AI** is a separate person-initiated action that needs `runbooks:run` and `sources:read` |\n| `auto_execute_max_steps` | 40 | The most steps one automatic run may complete, 1 to 400 |\n| `auto_execute_decide` | `false` | When `auto_execute` is on, also let the agent choose Decision options and write the Record triage note. It still stops at Action and approval steps, and never sets the case verdict |\n| `runbooks_config_version` | 1 | Internal marker of the one-time mapping below |",
+   "console": [
+    "settings:runbooks",
+    "settings:advanced_all"
+   ]
   },
   {
    "id": "reference/configuration#runbooks:3",
@@ -9646,7 +9665,10 @@
    "anchor": "runbooks",
    "heading": "Runbooks",
    "text": "Stored values are repaired, never rejected: a malformed switch takes its default, and an\nout-of-range cadence or guidance limit is clamped. A settings write with a guidance limit\noutside 3,000 to 30,000 answers `422`.\n\n**Runbook trials** (`runbooks.trial`, Round 17; **Settings → Integrations → Runbooks →\nTrials**). A trial runs a version in review in a\nseparate investigation beside the normal one and compares what Agentic SOC would do. It\nnever changes a case or a decision. `sample_rate`, `max_cases_per_trial_per_day`,\n`target_pairs_default`, `min_days_default`, `max_days`, `lookup_dry_run` and\n`disagreement_review` are copied onto a trial when it starts, so a change to them applies to\nnew trials. Every other key applies at once: the switch pauses every running trial, and the\ndaily caps, the spend cap, the headroom and the review count bind running trials too.",
-   "console": []
+   "console": [
+    "settings:runbooks",
+    "settings:advanced_all"
+   ]
   },
   {
    "id": "reference/configuration#runbooks:4",
@@ -9654,7 +9676,10 @@
    "anchor": "runbooks",
    "heading": "Runbooks",
    "text": "| Key | Default | Meaning |\n|---|---|---|\n| `enabled` | `true` | Runbook trials may run. Off pauses every trial; nothing is sampled or spent |\n| `sample_rate` | empty | The share of matching new cases a trial samples, 0.0005 to 1. Empty is automatic: aimed at the per-trial daily cap from yesterday's matching cases |\n| `max_cases_per_trial_per_day` | 20 | The most cases one trial investigates separately in a day, 1 to 500 |\n| `max_shadow_runs_per_day` | 100 | The most separate investigations all trials run in a day, 1 to 2,000 |\n| `daily_spend_usd` | 1.00 | The most all trials may spend in a UTC day, 0.01 to 1,000, inside the daily AI budget |\n| `budget_headroom` | 0.8 | No separate investigation starts once the day's AI spend, the next call included, would reach this share of the daily (or monthly) budget, stored as a fraction from 10% to 90%; with no budget limit set, only `daily_spend_usd` applies |\n| `max_active_trials` | 5 | The most trials running at once, 1 to 20 |\n| `target_pairs_default` | 100 | The paired cases a new trial aims for, 30 to 2,000; the publisher can change it when starting |\n| `min_days_default` | 14 | The fewest days a new trial runs before a reading other than Trial behind, 1 to 90 |\n| `max_days` | 90 | Days after which a trial stops sampling, 7 to 365 |\n| `lookup_dry_run` | `true` | Run the version's read-only lookups on sampled cases the normal investigation sent to a person, and keep only the counts |\n| `disagreement_review` | `true` | Ask a person, blind, to review a case closed automatically that the trial would not have closed |\n| `max_disagreement_reviews_per_day` | 5 | The most review requests all trials make in a day, 0 to 50, apart from the random sample's caps |\n| `require_trial_before_publish` | `false` | Publish an operator runbook version only from a trial |",
-   "console": []
+   "console": [
+    "settings:runbooks",
+    "settings:advanced_all"
+   ]
   },
   {
    "id": "reference/configuration#runbooks:5",
@@ -9662,7 +9687,10 @@
    "anchor": "runbooks",
    "heading": "Runbooks",
    "text": "Stored trial values are repaired the same way: a malformed switch takes its default, and an\nout-of-range number is clamped (a whole-number field is cut to a whole number). A settings\nwrite with a trial value outside its range answers `422`. Every separate investigation's\nmodel call goes through the one gateway on its own `runbook_trial` usage surface and counts\ninside the daily AI budget.\n\n**Keys accepted from earlier versions.** A stored configuration from before Round 14 is\nmapped once, by meaning, when it is read, and then stamped:\n\n| Earlier key | Becomes |\n|---|---|\n| `playbooks.enabled: false` (procedures off in the investigator) | `runbooks.investigator_guidance: false` |\n| `runbooks.enabled: false` (the earlier meaning: stop reference runbook retrieval) | `runbooks.rag_corpus: false` |\n| `rag.use_runbooks: false` | `runbooks.rag_corpus: false` |",
-   "console": []
+   "console": [
+    "settings:runbooks",
+    "settings:advanced_all"
+   ]
   },
   {
    "id": "reference/configuration#runbooks:6",
@@ -9670,7 +9698,10 @@
    "anchor": "runbooks",
    "heading": "Runbooks",
    "text": "An earlier `true` maps to nothing, because the new defaults are on, and the new\n`runbooks.enabled` is never derived from an earlier key. After the mapping,\n`playbooks.enabled` and `rag.use_runbooks` stay readable as mirrors of\n`investigator_guidance` and `rag_corpus`: a settings write that changes only a mirror is\ncarried onto its successor, and a write that names the successor too keeps the\nsuccessor's value. A case-automation rule keeps the stored action value `run_playbook`;\nit now attaches a runbook (see Detection and rules).",
-   "console": []
+   "console": [
+    "settings:runbooks",
+    "settings:advanced_all"
+   ]
   },
   {
    "id": "reference/configuration#personal-preferences-and-dashboards:0",
@@ -9863,7 +9894,7 @@
    "page": "reference/permissions.md",
    "anchor": "runbooks",
    "heading": "Runbooks",
-   "text": "| Action | Allows |\n|---|---|\n| `runbooks:read` | Seeing the runbook library, a runbook's versions and history, and the runbooks on a case |\n| `runbooks:run` | Working a case's runbook: attaching one, updating steps, recording decisions and actions, running lookups, asking the AI for a draft, and abandoning or switching a run |\n| `runbooks:manage` | Writing drafts, duplicating, importing, sending for review, retiring, restoring a version as a draft, and rebuilding the runbook search index |\n| `runbooks:publish` | Publishing a version, sending a version in review back to draft, restoring a retired runbook and marking a runbook reviewed |\n\nPublishing is the only step that lets runbook text reach the investigator as trusted\nguidance, which is why it is a grant of its own. When separate approval is on in the\nRunbooks settings, nobody who wrote or edited a version may publish it, whatever their\ngrants. A lookup inside a runbook also needs the lookup's own grant (for example\n`sources:read` for a log lookup); a viewer without it sees the step but not the result.\nSee Runbooks.",
+   "text": "| Action | Allows |\n|---|---|\n| `runbooks:read` | Seeing the runbook library, a runbook's versions and history, and the runbooks on a case |\n| `runbooks:run` | Working a case's runbook: attaching one, updating steps, recording decisions and actions, running lookups, asking the AI for a draft, Auto-run with AI (also needs `sources:read`), and abandoning or switching a run |\n| `runbooks:manage` | Writing drafts, duplicating, importing, sending for review, retiring, restoring a version as a draft, and rebuilding the runbook search index |\n| `runbooks:publish` | Publishing a version, sending a version in review back to draft, restoring a retired runbook and marking a runbook reviewed |\n\nPublishing is the only step that lets runbook text reach the investigator as trusted\nguidance, which is why it is a grant of its own. When separate approval is on in the\nRunbooks settings, nobody who wrote or edited a version may publish it, whatever their\ngrants. A lookup inside a runbook also needs the lookup's own grant (for example\n`sources:read` for a log lookup); a viewer without it sees the step but not the result.\nSee Runbooks.",
    "console": []
   },
   {
@@ -10116,7 +10147,15 @@
    "page": "releases/whats-new.md",
    "anchor": "not-yet-released",
    "heading": "Not yet released",
-   "text": "Auto-run a case runbook and see hosts that went quiet.\n\n- **Auto-run a case runbook with AI** (New, Cases). On a fresh run, choose to triage the steps yourself or let the agent run the read-only steps and draft a conclusion for review. Read more.\n    - A fresh runbook run asks **How do you want to work this runbook?** **Triage manually** leaves the steps to you. **Auto-run with AI** runs Lookup and Check steps, chooses Decision options and writes the Record triage note where it can.\n    - The agent stops at a real-world Action step, an approval-gated step, or any failure. It never runs a real-world action and never changes the case verdict.\n    - Review the completed steps and the triage conclusion on the Response tab, then finish any remaining Action or approval steps yourself.\n- **See hosts that stopped sending telemetry** (New, Platform). Diagnostics health reports hosts quiet for 24 hours, and a warning when that telemetry index cannot be read. Read more.\n    - **GET /api/diagnostics/health** lists silent hosts with the last event time and how long each has been quiet, and raises a **hosts_silent** warning.\n    - If the telemetry index cannot be read, the check reports **host_telemetry_unreadable** rather than a clean zero.\n    - Search the named host in **Triage**, then **Logs**, and confirm the collector and the source that should carry its events.",
+   "text": "Auto-run a case runbook and see hosts that went quiet.",
+   "console": []
+  },
+  {
+   "id": "releases/whats-new#not-yet-released:1",
+   "page": "releases/whats-new.md",
+   "anchor": "not-yet-released",
+   "heading": "Not yet released",
+   "text": "- **Auto-run a case runbook with AI** (New, Cases). On a fresh run, choose to triage the steps yourself or let the agent run the read-only steps and draft a conclusion for review. Read more.\n    - A fresh runbook run asks **How do you want to work this runbook?** **Triage manually** leaves the steps to you. **Auto-run with AI** runs Lookup and Check steps, chooses Decision options and writes the Record triage note where it can.\n    - The agent stops at a real-world Action step, an approval-gated step, or any failure. It never runs a real-world action and never changes the case verdict.\n    - Review the completed steps and the triage conclusion on the Response tab, then finish any remaining Action or approval steps yourself.\n    - The Console offers Auto-run with AI only when you hold runbooks:run and sources:read.\n- **See hosts that stopped sending telemetry** (New, Platform). Diagnostics health reports hosts quiet for 24 hours, and a warning when that telemetry index cannot be read. Read more.\n    - **GET /api/diagnostics/health** lists silent hosts with the last event time and how long each has been quiet, and raises a **hosts_silent** warning.\n    - The check reads the live feeds of the enabled Elasticsearch, OpenSearch and Wazuh sources. If that surface cannot be read, it reports **host_telemetry_unreadable** rather than a clean zero.\n    - Search the named host in **Triage**, then **Logs**, and confirm the collector and the source that should carry its events.",
    "console": []
   },
   {
@@ -10522,7 +10561,7 @@
    "page": "releases/0.2.1.md",
    "anchor": "what-is-new",
    "heading": "What is new",
-   "text": "and **Related cases**, each with one small graphic. It replaces the Summary layout of the\n  first 0.2.1 build. See Case Manager.\n- **Auto-run with AI on a case runbook.** A fresh run asks whether to triage the steps\n  by hand or let the agent run the read-only investigative steps, decide where it can,\n  and draft a triage conclusion for review. The agent never runs a real-world Action\n  and never changes the case verdict. See\n  Case Manager.\n- **Silent-host diagnostics.** `GET /api/diagnostics/health` reports hosts that have\n  stopped sending telemetry and counts fail-open degradations. See\n  Health, backup, and restore.\n- **Interface fixes.** A visible highlight on the keyboard row of menus, selects and the\n  command palette, whose Enter now opens the first row on screen; Case Manager opens on the\n  queue on a phone and shows each queue row's status whole; the Metrics Operational range\n  sits on the one figure it changes; distinct disposition colours; a scale on the spend\n  chart; 24px selection targets; one style for panel links; and the Settings section\n  **Detection** renamed **Correlation, risk, auto-close**.\n- **Runbook trials.** A publisher can run a version in review beside the normal\n  investigation on new cases, read whether it does better, then publish it: **In trial**,\n  then **Published**. A trial never changes a case, a verdict or a decision, and its spend\n  counts inside the daily AI budget with its own caps. See\n  Runbooks.\n- **The Summary tab.** The first case tab is the **Summary** again, in place of the\n  Brief; a link to the Brief (`tab=overview`) still opens it.\n- **The sign-in page.** The earlier sign-in design is back, with the appearance buttons in\n  the corner, and an account with two-factor sign-in gets an **Enter your code** step with\n  one box per digit, two groups of three for the default six digits. A fresh sign-in now\n  checks the code too. See\n  Authentication.\n- **Longer runbooks.** Most runbook text fields and lists are ten times larger; the titles,\n  identifiers, phases, lookups and the library's size keep their limits, and the\n  investigator guidance limit is a setting (6,000 characters by default).\n  See Runbook limits.",
+   "text": "and **Related cases**, each with one small graphic. It replaces the Summary layout of the\n  first 0.2.1 build. See Case Manager.\n- **Auto-run with AI on a case runbook.** A fresh run asks whether to triage the steps\n  by hand or let the agent run the read-only investigative steps, decide where it can,\n  and draft a triage conclusion for review. The agent never runs a real-world Action\n  and never changes the case verdict. The Console offers the action when the viewer\n  holds `runbooks:run` and `sources:read`. See\n  Case Manager.\n- **Silent-host diagnostics.** `GET /api/diagnostics/health` reports hosts that have\n  stopped sending telemetry on the live feeds of the enabled Elasticsearch, OpenSearch\n  and Wazuh sources, and counts fail-open degradations. See\n  Health, backup, and restore.\n- **Interface fixes.** A visible highlight on the keyboard row of menus, selects and the\n  command palette, whose Enter now opens the first row on screen; Case Manager opens on the\n  queue on a phone and shows each queue row's status whole; the Metrics Operational range\n  sits on the one figure it changes; distinct disposition colours; a scale on the spend\n  chart; 24px selection targets; one style for panel links; and the Settings section\n  **Detection** renamed **Correlation, risk, auto-close**.\n- **Runbook trials.** A publisher can run a version in review beside the normal",
    "console": [
     "page:logs"
    ]
@@ -10532,7 +10571,7 @@
    "page": "releases/0.2.1.md",
    "anchor": "what-is-new",
    "heading": "What is new",
-   "text": "The changelog\nlists every change under `[Unreleased]` until the release is cut.",
+   "text": "investigation on new cases, read whether it does better, then publish it: **In trial**,\n  then **Published**. A trial never changes a case, a verdict or a decision, and its spend\n  counts inside the daily AI budget with its own caps. See\n  Runbooks.\n- **The Summary tab.** The first case tab is the **Summary** again, in place of the\n  Brief; a link to the Brief (`tab=overview`) still opens it.\n- **The sign-in page.** The earlier sign-in design is back, with the appearance buttons in\n  the corner, and an account with two-factor sign-in gets an **Enter your code** step with\n  one box per digit, two groups of three for the default six digits. A fresh sign-in now\n  checks the code too. See\n  Authentication.\n- **Longer runbooks.** Most runbook text fields and lists are ten times larger; the titles,\n  identifiers, phases, lookups and the library's size keep their limits, and the\n  investigator guidance limit is a setting (6,000 characters by default).\n  See Runbook limits.\n\nThe changelog\nlists every change under `[Unreleased]` until the release is cut.",
    "console": [
     "page:logs"
    ]

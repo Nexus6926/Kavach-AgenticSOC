@@ -26,6 +26,7 @@ from .log_rows import source_can_browse
 __all__ = [
     "coverage_rollup",
     "cursor_millis",
+    "host_last_events",
     "silent_hosts",
     "sources_health_rows",
     "wallclock_last_event_millis",
@@ -210,6 +211,60 @@ def coverage_rollup(rows: Iterable[dict[str, Any]], now_ms: int) -> dict[str, An
     }
 
 
+async def _search_freshness(es: Any, index: str, body: dict[str, Any]) -> dict[str, Any]:
+    """Search the freshness surface, ignoring a missing pattern in a union.
+
+    Older test doubles that do not accept the keyword flags still work: a
+    ``TypeError`` falls back to the original two-argument call."""
+    try:
+        return await es.search_logs(
+            index, body, ignore_unavailable=True, allow_no_indices=True,
+        )
+    except TypeError:
+        return await es.search_logs(index, body)
+
+
+async def host_last_events(
+    es: Any,
+    *,
+    index: str,
+    max_hosts: int = 200,
+    host_field: str = "host.name",
+    time_field: str = "@timestamp",
+) -> list[dict[str, Any]]:
+    """Newest event time per host on ``index``. One row per host
+    (``host``, ``last_event_ms``, ``last_event_iso``), oldest first.
+
+    Read-only: a single ``size:0`` terms aggregation, ordered by oldest last-event
+    so the ``max_hosts`` cap keeps the quietest hosts. Missing indices in a union
+    are ignored. Raises on a query error so the caller can report "could not be
+    evaluated" rather than a clean zero."""
+    body = {
+        "size": 0,
+        "aggs": {
+            "hosts": {
+                "terms": {"field": host_field, "size": int(max_hosts), "order": {"last": "asc"}},
+                "aggs": {"last": {"max": {"field": time_field}}},
+            }
+        },
+    }
+    resp = await _search_freshness(es, index, body)
+    buckets = (((resp or {}).get("aggregations") or {}).get("hosts") or {}).get("buckets") or []
+    out: list[dict[str, Any]] = []
+    for b in buckets:
+        host = b.get("key")
+        last_ms = int((b.get("last") or {}).get("value") or 0)
+        if not host or last_ms <= 0:
+            continue
+        out.append({
+            "host": str(host),
+            "last_event_ms": last_ms,
+            "last_event_iso": str((b.get("last") or {}).get("value_as_string") or ""),
+        })
+    out.sort(key=lambda r: r["last_event_ms"])
+    return out
+
+
 async def silent_hosts(
     es: Any,
     *,
@@ -228,29 +283,15 @@ async def silent_hosts(
     cap keeps the quietest hosts (the ones most likely silent), not the busiest. Raises on a query
     error so the caller can report "could not be evaluated" rather than a clean zero
     (an empty list here means "all hosts are fresh", which is a different answer)."""
-    body = {
-        "size": 0,
-        "aggs": {
-            "hosts": {
-                "terms": {"field": host_field, "size": int(max_hosts), "order": {"last": "asc"}},
-                "aggs": {"last": {"max": {"field": time_field}}},
-            }
-        },
-    }
-    resp = await es.search_logs(index, body)
-    buckets = (((resp or {}).get("aggregations") or {}).get("hosts") or {}).get("buckets") or []
+    rows = await host_last_events(
+        es, index=index, max_hosts=max_hosts, host_field=host_field, time_field=time_field,
+    )
     out: list[dict[str, Any]] = []
-    for b in buckets:
-        host = b.get("key")
-        last_ms = int((b.get("last") or {}).get("value") or 0)
-        if not host or last_ms <= 0:
-            continue
-        age = int(now_ms) - last_ms
+    for row in rows:
+        age = int(now_ms) - int(row["last_event_ms"])
         if age > int(threshold_ms):
             out.append({
-                "host": str(host),
-                "last_event_ms": last_ms,
-                "last_event_iso": str((b.get("last") or {}).get("value_as_string") or ""),
+                **row,
                 "age_seconds": int(age / 1000),
             })
     out.sort(key=lambda r: r["last_event_ms"])

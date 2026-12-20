@@ -794,6 +794,11 @@ export interface CaseRunbooks {
    * Absent from an older server.
    */
   role_labels?: Record<string, string>;
+  /**
+   * True while a person-initiated Auto-run is still working this case's run.
+   * Absent from an older server.
+   */
+  autorun_running?: boolean;
 }
 
 /** One entry of the Start runbook picker. */

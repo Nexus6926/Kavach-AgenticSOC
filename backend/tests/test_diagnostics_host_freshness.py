@@ -49,14 +49,17 @@ async def test_host_freshness_block_reports_the_configured_index_without_a_clien
 async def test_host_freshness_block_passes_the_configured_index_to_the_aggregation(monkeypatch):
     captured: dict = {}
 
-    async def _fake_silent_hosts(es, *, index, threshold_ms, now_ms, max_hosts):
+    async def _fake_host_last_events(es, *, index, max_hosts):
         captured["index"] = index
+        captured["es"] = es
         return []
 
-    monkeypatch.setattr(D, "silent_hosts", _fake_silent_hosts)
-    state = SimpleNamespace(prefs=SimpleNamespace(data_view_pattern="all-logs-*"), es=object())
+    monkeypatch.setattr(D, "host_last_events", _fake_host_last_events)
+    client = object()
+    state = SimpleNamespace(prefs=SimpleNamespace(data_view_pattern="all-logs-*"), es=client)
     block = await D._host_freshness_block(state)
     assert captured["index"] == "all-logs-*"
+    assert captured["es"] is client
     assert block["available"] is True
     assert block["index"] == "all-logs-*"
     assert block["silent_count"] == 0
@@ -109,3 +112,98 @@ def test_freshness_index_tolerates_a_malformed_source():
     state = SimpleNamespace(prefs=SimpleNamespace(data_view_pattern="all-logs-*", sources=[bad, good]))
     # The bad source is skipped; the good one still contributes.
     assert D._freshness_index(state) == "sysmon-*"
+
+
+def test_freshness_index_skips_push_and_non_es_sources():
+    webhook = SimpleNamespace(enabled=True, source_type="webhook", live_data_view=lambda: "push-logs-*")
+    elastic = SimpleNamespace(enabled=True, source_type="elasticsearch", live_data_view=lambda: "winlog-*")
+    wazuh = SimpleNamespace(enabled=True, source_type="wazuh", live_data_view=lambda: "wazuh-alerts-*")
+    state = SimpleNamespace(
+        prefs=SimpleNamespace(data_view_pattern="all-logs-*", sources=[webhook, elastic, wazuh])
+    )
+    assert D._freshness_index(state) == "winlog-*,wazuh-alerts-*"
+
+
+async def test_host_freshness_block_searches_each_source_on_its_own_client(monkeypatch):
+    seen: list[tuple[object, str]] = []
+
+    async def _fake_host_last_events(es, *, index, max_hosts):
+        seen.append((es, index))
+        return []
+
+    monkeypatch.setattr(D, "host_last_events", _fake_host_last_events)
+    deployment = object()
+    remote = SimpleNamespace(closed=False)
+
+    async def _close():
+        remote.closed = True
+
+    remote.close = _close
+    elastic = SimpleNamespace(
+        enabled=True, source_type="elasticsearch", live_data_view=lambda: "winlog-*",
+    )
+    other = SimpleNamespace(
+        enabled=True, source_type="opensearch", live_data_view=lambda: "os-logs-*",
+    )
+
+    def _client_for(src):
+        if src is other:
+            return remote, True
+        return deployment, False
+
+    state = SimpleNamespace(
+        prefs=SimpleNamespace(data_view_pattern="all-logs-*", sources=[elastic, other]),
+        es=deployment,
+        es_client_for_source=_client_for,
+    )
+    block = await D._host_freshness_block(state)
+    assert block["available"] is True
+    assert seen == [(deployment, "winlog-*"), (remote, "os-logs-*")]
+    assert remote.closed is True
+    assert block["index"] == "winlog-*,os-logs-*"
+
+
+async def test_host_freshness_keeps_a_host_fresh_when_any_source_saw_it_recently(monkeypatch):
+    now_ms = 1_700_000_000_000
+
+    async def _fake_host_last_events(es, *, index, max_hosts):
+        if index == "winlog-*":
+            return [{"host": "dc-1", "last_event_ms": now_ms - 48 * 3_600_000, "last_event_iso": "old"}]
+        return [{"host": "dc-1", "last_event_ms": now_ms - 1 * 3_600_000, "last_event_iso": "new"}]
+
+    monkeypatch.setattr(D, "host_last_events", _fake_host_last_events)
+    monkeypatch.setattr(D, "to_millis", lambda _now: now_ms)
+    a = SimpleNamespace(enabled=True, source_type="elasticsearch", live_data_view=lambda: "winlog-*")
+    b = SimpleNamespace(enabled=True, source_type="elasticsearch", live_data_view=lambda: "sysmon-*")
+    client_a, client_b = object(), object()
+
+    def _client_for(src):
+        return (client_a, False) if src is a else (client_b, False)
+
+    state = SimpleNamespace(
+        prefs=SimpleNamespace(data_view_pattern="all-logs-*", sources=[a, b]),
+        es=client_a,
+        es_client_for_source=_client_for,
+    )
+    block = await D._host_freshness_block(state)
+    assert block["available"] is True
+    assert block["silent_count"] == 0
+
+
+async def test_host_last_events_asks_the_client_to_ignore_missing_indices():
+    captured: dict = {}
+
+    class _Client:
+        async def search_logs(self, index, body, *, ignore_unavailable=False, allow_no_indices=False):
+            captured["index"] = index
+            captured["ignore_unavailable"] = ignore_unavailable
+            captured["allow_no_indices"] = allow_no_indices
+            return {"aggregations": {"hosts": {"buckets": []}}}
+
+    from app.engine.source_health import host_last_events
+
+    rows = await host_last_events(_Client(), index="winlog-*,missing-*")
+    assert rows == []
+    assert captured["index"] == "winlog-*,missing-*"
+    assert captured["ignore_unavailable"] is True
+    assert captured["allow_no_indices"] is True

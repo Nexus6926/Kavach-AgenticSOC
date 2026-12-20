@@ -26,6 +26,7 @@ const api = vi.hoisted(() => ({
   suggestRunbook: vi.fn(),
   getRunbookProgress: vi.fn(),
   getCaseRunbooks: vi.fn(),
+  triggerRunbookAutorun: vi.fn(),
   exportRunbookVersionMarkdown: vi.fn(),
 }));
 const download = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
@@ -945,5 +946,20 @@ describe('RunbookPanel auto-run choice needs sources:read (Round 20)', () => {
     expect(screen.queryByRole('button', { name: 'Auto-run with AI' })).toBeNull();
     // Not a dead end: the step-by-step card is still there for the viewer to work it manually.
     expect(screen.getByRole('region', { name: 'Next step' })).toBeInTheDocument();
+  });
+
+  it('starts Auto-run and waits until the case reports autorun_running false', async () => {
+    const run = freshRun();
+    const data = makeData([run]);
+    api.triggerRunbookAutorun.mockResolvedValue({ run, progress: data.progress[run.run_id] ?? { done: 0, total: 0 }, revision: 4 });
+    api.getCaseRunbooks.mockResolvedValue({ ...data, autorun_running: false });
+    const user = userEvent.setup();
+    render(<Harness initial={data} refresh={async () => undefined} />);
+    await user.click(screen.getByRole('button', { name: 'Auto-run with AI' }));
+    await waitFor(() => expect(api.triggerRunbookAutorun).toHaveBeenCalledWith('case-1', run.run_id));
+    await waitFor(() => expect(api.getCaseRunbooks).toHaveBeenCalledWith('case-1'));
+    await waitFor(() =>
+      expect(screen.getByText('The agent ran the runbook. Review the completed steps and the triage conclusion below.')).toBeInTheDocument(),
+    );
   });
 });

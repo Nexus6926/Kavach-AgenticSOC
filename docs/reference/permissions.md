@@ -93,7 +93,7 @@ reads everything else on those pages.
 | Action | Allows |
 |---|---|
 | `runbooks:read` | Seeing the runbook library, a runbook's versions and history, and the runbooks on a case |
-| `runbooks:run` | Working a case's runbook: attaching one, updating steps, recording decisions and actions, running lookups, asking the AI for a draft, and abandoning or switching a run |
+| `runbooks:run` | Working a case's runbook: attaching one, updating steps, recording decisions and actions, running lookups, asking the AI for a draft, Auto-run with AI (also needs `sources:read`), and abandoning or switching a run |
 | `runbooks:manage` | Writing drafts, duplicating, importing, sending for review, retiring, restoring a version as a draft, and rebuilding the runbook search index |
 | `runbooks:publish` | Publishing a version, sending a version in review back to draft, restoring a retired runbook and marking a runbook reviewed |
 

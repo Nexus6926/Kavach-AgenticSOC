@@ -30,7 +30,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { api } from '@/lib/api';
 import { downloadBlob } from '@/lib/download-blob';
-import { abandonRunbookRun, exportRunbookVersionMarkdown, switchRunbookRunVersion, triggerRunbookAutorun } from '@/lib/api-runbooks';
+import { abandonRunbookRun, exportRunbookVersionMarkdown, getCaseRunbooks, switchRunbookRunVersion, triggerRunbookAutorun } from '@/lib/api-runbooks';
 import type { Case } from '@/lib/types';
 import type { PhaseId, RunbookAttachResult, RunbookRun } from '@/lib/types-runbooks';
 import { Button } from '@/ui/button';
@@ -389,9 +389,25 @@ export function RunbookPanel({
     setAutorunBusy(true);
     setAutorunError(null);
     try {
-      const update = await triggerRunbookAutorun(c.case_id, run.run_id);
-      applyUpdate(update);
-      announce('The agent ran the runbook. Review the completed steps and the triage conclusion below.');
+      try {
+        const update = await triggerRunbookAutorun(c.case_id, run.run_id);
+        applyUpdate(update);
+      } catch (err) {
+        const failure = runbookFailure(err, 'The agent could not run the runbook. Try again.');
+        if (failure.code !== 'autorun_in_progress') throw err;
+      }
+      const deadline = Date.now() + 10 * 60 * 1000;
+      while (Date.now() < deadline) {
+        const latest = await getCaseRunbooks(c.case_id);
+        if (!latest.autorun_running) {
+          await refresh();
+          announce('The agent ran the runbook. Review the completed steps and the triage conclusion below.');
+          return;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+      }
+      await refresh();
+      setAutorunError('The agent is still running the runbook. Refresh the case to see the latest steps.');
     } catch (err) {
       setAutorunError(runbookFailure(err, 'The agent could not run the runbook. Try again.').message);
     } finally {

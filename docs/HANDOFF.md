@@ -9,10 +9,12 @@
 - **Repo:** `ARYDESTROYER/Kavach-AgenticSOC`  ·  **Integration target:** `Testing`  ·  **Date:** 2026-12-19
 - **Lab work after Round 19 (newest on this Testing tree, 2026-12):** runbook
   **Auto-run with AI** on a fresh case run (`POST .../runbooks/{run_id}/autorun`,
-  person-initiated; preferences `runbooks.auto_execute` / `auto_execute_decide`, both
-  off by default), and diagnostics for silent hosts (`host_freshness`, `hosts_silent`)
-  and fail-open counters on `GET /api/diagnostics/health`. Operator docs for both live
-  on the existing Case Manager, Runbooks, Health and Troubleshooting pages.
+  person-initiated, needs `runbooks:run` and `sources:read`, starts in the background;
+  preferences `runbooks.auto_execute` / `auto_execute_decide`, both off by default),
+  and diagnostics for silent hosts (`host_freshness`, `hosts_silent`) on the live
+  feeds of the enabled Elasticsearch, OpenSearch and Wazuh sources, plus fail-open
+  counters on `GET /api/diagnostics/health`. Operator docs for both live on the
+  existing Case Manager, Runbooks, Health and Troubleshooting pages.
 - **Round 19 (newest, 2026-12):** a UI foundations package and five packages on
   `claude/round19` (from `b35d7587`, Round 18's merge into `Testing`), each reviewed twice
   and fixed (UIF built first in one part, the five packages each in two parts), then merged
