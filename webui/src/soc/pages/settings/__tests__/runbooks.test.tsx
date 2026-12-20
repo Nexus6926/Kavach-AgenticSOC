@@ -80,7 +80,7 @@ describe('runbooksConfig mirrors the backend RunbookConfig', () => {
     expect(RUNBOOK_GUIDANCE_CHARS_BOUNDS).toEqual([3_000, 30_000]);
     // Every boolean field of the model has a row in the editor's defaults.
     const fields = [...src.matchAll(/\n\s{4}(\w+): bool = /g)].map((m) => m[1]).sort();
-    const numbers = ['review_every_days_default', 'investigator_guidance_max_chars'];
+    const numbers = ['review_every_days_default', 'investigator_guidance_max_chars', 'auto_execute_max_steps'];
     expect(Object.keys(RUNBOOK_SETTINGS_DEFAULTS).filter((k) => !numbers.includes(k)).sort()).toEqual(fields);
     // And every number field of the model is one of those two.
     const ints = [...src.matchAll(/\n\s{4}(\w+): int = /g)].map((m) => m[1]).filter((k) => k !== 'runbooks_config_version');

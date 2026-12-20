@@ -125,7 +125,7 @@ describe('the bundled notes', () => {
   it('name the newest update the build injects, and the welcome announces the trial telemetry, the source test, the Logs explorer and Event activity', () => {
     expect(RELEASE_NOTES.latest).toBe(WHATS_NEW_LATEST);
     expect(RELEASE_NOTES.releases[0].updates[0].id).toBe(WHATS_NEW_LATEST);
-    expect(WHATS_NEW_LATEST).toBe('0.2.1.2026-12-r19');
+    expect(WHATS_NEW_LATEST).toBe('0.2.1.2026-12-lab');
     const plan = decideWhatsNew(RELEASE_NOTES, undefined, { has: all });
     expect(plan?.kind).toBe('welcome');
     expect(plan?.release.version).toBe('0.2.1');
@@ -143,16 +143,16 @@ describe('the bundled notes', () => {
   it('show an account that saw 0.2.0 only what 0.2.1 adds', () => {
     const plan = decideWhatsNew(RELEASE_NOTES, '0.2.0.2026-12', { has: all });
     expect(plan?.kind).toBe('updates');
-    expect(plan?.updates.map((u) => u.id)).toEqual([WHATS_NEW_LATEST, '0.2.1.2026-12-r18', '0.2.1.2026-12']);
+    expect(plan?.updates.map((u) => u.id)).toEqual([WHATS_NEW_LATEST, '0.2.1.2026-12-r19', '0.2.1.2026-12-r18', '0.2.1.2026-12']);
     expect(plan?.highlights).toHaveLength(MAX_DIALOG_HIGHLIGHTS);
     expect(plan?.highlights.some((h) => h.id === 'runbook-trial-telemetry')).toBe(true);
     expect(plan?.highlights.some((h) => h.id === 'case-tabs')).toBe(false);
   });
 
-  it('show an account that saw the first 0.2.1 update the two newer ones, newest first', () => {
+  it('show an account that saw the first 0.2.1 update the three newer ones, newest first', () => {
     const plan = decideWhatsNew(RELEASE_NOTES, '0.2.1.2026-12', { has: all });
     expect(plan?.kind).toBe('updates');
-    expect(plan?.updates.map((u) => u.id)).toEqual([WHATS_NEW_LATEST, '0.2.1.2026-12-r18']);
+    expect(plan?.updates.map((u) => u.id)).toEqual([WHATS_NEW_LATEST, '0.2.1.2026-12-r19', '0.2.1.2026-12-r18']);
     expect(plan?.highlights.map((h) => h.id)).toEqual([
       'runbook-trial-telemetry',
       'source-test',
@@ -162,10 +162,10 @@ describe('the bundled notes', () => {
     ]);
   });
 
-  it('show an account that saw the log investigations update only the newest one', () => {
+  it('show an account that saw the log investigations update the two newer ones, newest first', () => {
     const plan = decideWhatsNew(RELEASE_NOTES, '0.2.1.2026-12-r18', { has: all });
     expect(plan?.kind).toBe('updates');
-    expect(plan?.updates.map((u) => u.id)).toEqual([WHATS_NEW_LATEST]);
+    expect(plan?.updates.map((u) => u.id)).toEqual([WHATS_NEW_LATEST, '0.2.1.2026-12-r19']);
     expect(plan?.highlights.map((h) => h.id)).toEqual(['runbook-trial-telemetry', 'source-test', 'logs-explorer', 'event-activity']);
   });
 

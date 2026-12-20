@@ -91,7 +91,7 @@ export function RunSummary({ run }: RunSummaryProps) {
 
   return (
     <section className="rounded-md border border-primary/30 bg-primary/5 p-3" aria-label="Triage conclusion" data-run-conclusion="">
-      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
         <Bot className="size-3.5" aria-hidden />
         Triage conclusion
       </p>

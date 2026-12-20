@@ -43,6 +43,11 @@ export interface RunbookSettings {
   auto_attach: boolean;
   fallback: boolean;
   investigator_guidance: boolean;
+  /** Round 20 (POC): the agent auto-runs an attached runbook's read-only steps during
+   * triage. Editable through All settings / PUT /api/settings, not this curated panel. */
+  auto_execute: boolean;
+  auto_execute_max_steps: number;
+  auto_execute_decide: boolean;
   rag_corpus: boolean;
   ai_suggest: boolean;
   ai_step_drafts: boolean;
@@ -59,6 +64,9 @@ export const RUNBOOK_SETTINGS_DEFAULTS: Readonly<Omit<RunbookSettings, 'runbooks
   auto_attach: true,
   fallback: true,
   investigator_guidance: true,
+  auto_execute: false,
+  auto_execute_max_steps: 40,
+  auto_execute_decide: false,
   rag_corpus: true,
   ai_suggest: true,
   ai_step_drafts: true,
@@ -160,6 +168,9 @@ export const RUNBOOK_REVIEW_DAYS_BOUNDS = [30, 730] as const;
 /** `RUNBOOK_GUIDANCE_CHARS_MIN` and `RUNBOOK_GUIDANCE_CHARS_MAX` (backend, Round 17). */
 export const RUNBOOK_GUIDANCE_CHARS_BOUNDS = [3_000, 30_000] as const;
 
+/** `auto_execute_max_steps` bounds (backend `RunbookConfig`, Round 20): 1 to 400. */
+export const RUNBOOK_AUTO_EXECUTE_MAX_STEPS_BOUNDS = [1, 400] as const;
+
 /** How long the count waits after the value changes before it asks the server. */
 export const GUIDANCE_COUNT_DEBOUNCE_MS = 400;
 
@@ -168,6 +179,8 @@ const SWITCH_KEYS = [
   'auto_attach',
   'fallback',
   'investigator_guidance',
+  'auto_execute',
+  'auto_execute_decide',
   'rag_corpus',
   'ai_suggest',
   'ai_step_drafts',
@@ -197,6 +210,11 @@ export function runbooksConfig(prefs: Pick<Preferences, 'runbooks'> | Preference
   if (typeof stored.investigator_guidance_max_chars !== 'boolean' && Number.isFinite(chars)) {
     const [lo, hi] = RUNBOOK_GUIDANCE_CHARS_BOUNDS;
     out.investigator_guidance_max_chars = Math.min(hi, Math.max(lo, Math.round(chars)));
+  }
+  const steps = Number(stored.auto_execute_max_steps);
+  if (typeof stored.auto_execute_max_steps !== 'boolean' && Number.isFinite(steps)) {
+    const [lo, hi] = RUNBOOK_AUTO_EXECUTE_MAX_STEPS_BOUNDS;
+    out.auto_execute_max_steps = Math.min(hi, Math.max(lo, Math.round(steps)));
   }
   if (typeof stored.runbooks_config_version === 'number') {
     out.runbooks_config_version = stored.runbooks_config_version;

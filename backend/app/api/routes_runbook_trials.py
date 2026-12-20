@@ -258,6 +258,13 @@ def live_copy_eligibility(state: AppState, record: Any | None, runbook_id: str) 
     on that copy, so it says before the click whether that copy would be refused, with
     the same reasons and sentences as a draft (E3).
 
+    The preview is read exactly as the copy would be read after the restore: the copy's
+    text is the live version's, so the Round 19 D5 ``same_as_live`` rule refuses it (a
+    trial of an unchanged copy would compare live with itself). The copy's content hash is
+    the live version's, so both are passed as ``stored_hash(live)`` and the preview matches
+    the post-restore :func:`eligibility_for` answer instead of promising a trial the start
+    would refuse.
+
     ``None`` when there is no such copy to offer: a built-in, a runbook with a working
     version (``eligibility_for`` answers), no live version (never published, or retired),
     and while a distinct approver is required, because the person who makes the copy is
@@ -273,8 +280,10 @@ def live_copy_eligibility(state: AppState, record: Any | None, runbook_id: str) 
         return None
     if bool(getattr(prefs.runbooks, "require_distinct_approver", False)):
         return None
+    live_hash = catalog.stored_hash(live)
     return RT.trial_eligibility(live.definition, runbook_id=runbook_id, version=int(doc.next_version_number()),
-                                origin=getattr(doc, "origin", "operator"), prefs=prefs, state="draft")
+                                origin=getattr(doc, "origin", "operator"), prefs=prefs, state="draft",
+                                content_hash=live_hash, live_hash=live_hash)
 
 
 async def _labels(state: AppState, case_ids: list[str], now: datetime, *,

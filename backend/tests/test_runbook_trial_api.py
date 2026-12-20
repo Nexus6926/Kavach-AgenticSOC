@@ -1199,32 +1199,41 @@ def test_the_preview_says_it_is_scoped_for_a_scoped_publisher(scoped_box) -> Non
 # --------------------------------------------------------------------------- #
 def test_a_published_runbook_says_whether_a_copy_of_live_could_start_a_trial(box) -> None:
     """The detail of a published runbook with no draft and nothing in review carries the
-    eligibility of a copy of its live version; restoring live as a draft and starting a
-    trial of that copy then succeeds."""
+    eligibility of a copy of its live version, read exactly as the copy would be read
+    after the restore (``live_copy_eligibility``). Round 19 D5: a copy of live is the live
+    text, so the preview reports ``same_as_live`` rather than promising a trial, the
+    restored draft keeps that reason, and starting the trial on that copy is refused — a
+    trial of an unchanged copy would compare live with itself (the detail still offers the
+    reason so the Console shows a disabled Start trial with it, not no button)."""
     client = box["client"]
     _in_review(client, "acme-live")
     assert _publish(client, "acme-live").status_code == 200
     detail = _detail(client, "acme-live")
     assert detail["draft"] is None and detail["in_review"] is None and detail["live"]["version"] == 1
-    assert detail["trial_eligibility"] == {"eligible": True, "reason": None, "message": ""}
+    assert detail["trial_eligibility"] == {"eligible": False, "reason": "same_as_live",
+                                           "message": RT.INELIGIBLE_MESSAGES["same_as_live"]}
 
     restored = client.post("/api/runbooks/acme-live/versions/1/restore",
                            json={"expected_revision": detail["revision"]})
     assert restored.status_code == 200, restored.text
     assert restored.json()["draft"]["version"] == 2
-    assert restored.json()["trial_eligibility"]["eligible"] is True
+    assert restored.json()["trial_eligibility"] == {"eligible": False, "reason": "same_as_live",
+                                                    "message": RT.INELIGIBLE_MESSAGES["same_as_live"]}
     response = _start(client, "acme-live")
-    assert response.status_code == 200, response.text
-    assert response.json()["trial"]["version"] == 2
+    assert response.status_code == 422, response.text
+    assert response.json()["detail"]["reason"] == "same_as_live"
 
 
 def test_a_published_fallback_says_why_a_copy_of_live_cannot_start(box) -> None:
+    """A published runbook's copy-of-live preview is refused as ``same_as_live`` (Round 19
+    D5, checked before the fallback reason), even for a fallback: the copy is the live text,
+    so a trial would compare live with itself whatever the Applies when."""
     client = box["client"]
     _in_review(client, "acme-live-fallback", applies_when=AppliesWhen(always=True))
     assert _publish(client, "acme-live-fallback").status_code == 200
     eligibility = _detail(client, "acme-live-fallback")["trial_eligibility"]
-    assert eligibility["eligible"] is False and eligibility["reason"] == "fallback"
-    assert eligibility["message"] == RT.INELIGIBLE_MESSAGES["fallback"]
+    assert eligibility["eligible"] is False and eligibility["reason"] == "same_as_live"
+    assert eligibility["message"] == RT.INELIGIBLE_MESSAGES["same_as_live"]
 
 
 def test_no_copy_of_live_is_offered_while_a_distinct_approver_is_required(box) -> None:
