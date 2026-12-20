@@ -4,7 +4,7 @@ title: Privileged access misuse and insider activity
 summary: A privileged account did something outside its approved work. Check whether a change covers it and whether it fits the person's role.
 use_when: A detection reports privileged or administrative access that no change explains, or unusual activity by an insider.
 prerequisites: Administrative and application audit logs; the change calendar; a contact in HR or legal for insider cases.
-version: 2
+version: 1
 priority: 85
 review_every_days: 180
 mitre: [T1078.003]

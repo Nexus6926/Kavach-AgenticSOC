@@ -4,7 +4,7 @@ title: Phishing or reported suspicious email
 summary: A suspicious message reached our mailboxes, or a user reported one. Find every copy, judge the lure and act on anyone who clicked.
 use_when: A mail detection fires, or a user reports a message as phishing, spam or a scam.
 prerequisites: Mail gateway and mail server logs; proxy or endpoint logs to see clicks; access to remove messages from mailboxes.
-version: 2
+version: 1
 priority: 45
 review_every_days: 180
 mitre: [T1566]

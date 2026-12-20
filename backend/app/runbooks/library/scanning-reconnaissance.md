@@ -4,7 +4,7 @@ title: Scanning and reconnaissance
 summary: A source is probing our hosts, ports or web paths. Most scanning is approved or harmless noise; find the exceptions.
 use_when: A detection reports port scans, vulnerability scanners or automated probing of web paths.
 prerequisites: Firewall, IDS or web server logs; the list of approved scanners and assessments.
-version: 2
+version: 1
 priority: 75
 review_every_days: 180
 mitre: [T1595, T1046]

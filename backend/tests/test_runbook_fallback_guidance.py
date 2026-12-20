@@ -185,7 +185,7 @@ def test_the_precedence_sentence_keeps_the_runbook_advisory_and_below_the_policy
 # --------------------------------------------------------------------------- #
 def test_generic_incident_escalates_on_evidence_not_on_the_default_state_of_an_alert() -> None:
     generic = builtin_runbook(GENERIC_INCIDENT_RUNBOOK_ID)
-    assert generic.version == 3  # its text changed again, so it is a new built-in version
+    assert generic.version == 2  # its text changed, so it is a new built-in version
     lines = {step.id: step.escalate_if for step in generic.definition.steps if step.escalate_if}
     assert lines == {
         "what-happened": (

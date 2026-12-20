@@ -4,7 +4,7 @@ title: Compromised account or suspicious sign-in
 summary: A sign-in that does not fit the account, such as impossible travel or a new device. Confirm with the user, then take the account back if needed.
 use_when: A detection reports impossible travel, a risky or unfamiliar sign-in, or other signs that someone else is using an account.
 prerequisites: Identity provider sign-in logs; a trusted way to reach the user; access to revoke sessions and reset passwords.
-version: 2
+version: 1
 priority: 84
 review_every_days: 180
 mitre: [T1078]

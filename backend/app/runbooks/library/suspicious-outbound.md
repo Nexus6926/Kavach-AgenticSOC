@@ -4,7 +4,7 @@ title: Suspicious outbound or known-bad destination
 summary: A host talks to a destination with a bad reputation, or in a regular beacon-like pattern. Decide whether it is command and control.
 use_when: Threat intelligence flags an address our hosts talk to, or a detection reports beacon-like outbound traffic.
 prerequisites: Firewall, proxy or DNS logs; endpoint telemetry to find the process behind a connection.
-version: 2
+version: 1
 priority: 40
 review_every_days: 180
 mitre: [T1071, T1571]

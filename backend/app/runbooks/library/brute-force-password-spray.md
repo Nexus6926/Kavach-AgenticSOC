@@ -4,7 +4,7 @@ title: Brute force and password spray
 summary: Many failed sign-ins against one or more accounts, from one or many sources. The question that matters is whether any attempt succeeded.
 use_when: A detection reports repeated failed authentication against our accounts or services.
 prerequisites: Authentication logs from the targeted systems with the outcome of each attempt.
-version: 2
+version: 1
 priority: 50
 review_every_days: 180
 mitre: [T1110]

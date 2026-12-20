@@ -4,7 +4,7 @@ title: Ransomware or destructive activity
 summary: Files are being encrypted or destroyed. Stop the spread first, then remove the attacker and restore from backup.
 use_when: A detection reports mass file encryption, ransom notes, deleted shadow copies or other destructive changes.
 prerequisites: Endpoint and file server telemetry; access to isolate hosts and disable accounts; a tested backup.
-version: 2
+version: 1
 priority: 92
 review_every_days: 180
 mitre: [T1486, T1490]

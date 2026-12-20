@@ -4,7 +4,7 @@ title: Web application attack
 summary: A request against one of our web applications looks like an attack. Find out whether any request succeeded and whether the component is exposed.
 use_when: A WAF, web server or application detection reports injection, path traversal, session abuse, a dangerous upload or a web shell.
 prerequisites: WAF and web server logs with status codes and response sizes; the owner of the application.
-version: 2
+version: 1
 priority: 80
 review_every_days: 180
 mitre: [T1190]

@@ -4,7 +4,7 @@ title: Cloud identity and access key compromise
 summary: A cloud identity, role, token or access key is used in a way its owner did not intend. Scope what it can reach, then rotate it.
 use_when: A detection reports anomalous role assumptions, OAuth token replay, unusual access key use or risky service principal sign-ins.
 prerequisites: Cloud audit logs (for example CloudTrail or Entra ID sign-in and audit logs); access to disable keys and revoke sessions.
-version: 2
+version: 1
 priority: 82
 review_every_days: 180
 mitre: [T1078.004, T1552]

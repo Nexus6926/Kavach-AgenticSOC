@@ -3,7 +3,7 @@ id: generic-incident
 title: Generic incident (NIST 800-61)
 summary: A general response procedure for a case no other runbook covers, following the NIST incident response life cycle.
 use_when: No other runbook matches the case. Replace it with a specific runbook when you see the same kind of case again.
-version: 3
+version: 2
 priority: 0
 review_every_days: 180
 applies_when:

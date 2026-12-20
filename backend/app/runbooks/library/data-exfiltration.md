@@ -4,7 +4,7 @@ title: Data exfiltration
 summary: Data may be leaving the network without permission. Measure what moved and where, decide whether it was allowed, and stop it if not.
 use_when: A detection reports unusual data collection, staging, bulk downloads, DNS tunnelling or transfers to an external destination.
 prerequisites: Proxy, firewall, DNS or cloud storage logs; someone who knows the data and its owner.
-version: 2
+version: 1
 priority: 88
 review_every_days: 180
 mitre: [T1041, T1567]
