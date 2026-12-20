@@ -536,6 +536,12 @@ async def _detail(state: AppState, viewer: _Viewer, runbook_id: str,
             # E3: whether the working version can start a trial, and why not, so the
             # Console explains a refusal before the click.
             out.trial_eligibility = trials.eligibility_for(state, record, runbook_id)
+            if out.trial_eligibility is None:
+                # Round 19: a published runbook with nothing newer carries the
+                # eligibility of a copy of its live version (Start trial restores live
+                # as a draft and trials that copy), so a refusal is explained before the
+                # click; None when there is no such copy to offer.
+                out.trial_eligibility = trials.live_copy_eligibility(state, record, runbook_id)
             # Round 19: whether the live version can be moved back to trial, and why not.
             out.return_to_trial = trials.return_eligibility_for(state, record)
     if item is not None and viewer.can_publish:

@@ -13,7 +13,7 @@
   off by default), and diagnostics for silent hosts (`host_freshness`, `hosts_silent`)
   and fail-open counters on `GET /api/diagnostics/health`. Operator docs for both live
   on the existing Case Manager, Runbooks, Health and Troubleshooting pages.
-- **Round 19 (2026-12):** a UI foundations package and five packages on
+- **Round 19 (newest, 2026-12):** a UI foundations package and five packages on
   `claude/round19` (from `b35d7587`, Round 18's merge into `Testing`), each reviewed twice
   and fixed (UIF built first in one part, the five packages each in two parts), then merged
   with two integration agents fixing the seams, folding into the same untagged **0.2.1**

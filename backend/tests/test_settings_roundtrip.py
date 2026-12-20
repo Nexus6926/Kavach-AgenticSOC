@@ -294,11 +294,20 @@ def test_settings_schema_hides_the_retired_runbook_keys(client):
     assert runbooks["model"] == "RunbookConfig"
     fields = {f["name"]: f for f in runbooks["fields"]}
     assert list(fields) == [
-        "enabled", "auto_attach", "fallback", "investigator_guidance", "rag_corpus",
-        "ai_suggest", "ai_step_drafts", "require_distinct_approver", "step_approvals",
+        "enabled", "auto_attach", "fallback", "investigator_guidance",
+        # Round 20 (POC): the agent auto-run toggles — editable through All settings /
+        # PUT /api/settings, not the curated Runbooks panel, but the schema lists them.
+        "auto_execute", "auto_execute_max_steps", "auto_execute_decide",
+        "rag_corpus", "ai_suggest", "ai_step_drafts", "require_distinct_approver", "step_approvals",
         "review_every_days_default", "investigator_guidance_max_chars", "runbooks_config_version",
         "trial",  # Round 17: runbook trials (RunbookTrialConfig)
     ]
+    # The auto-run toggles carry their POC defaults and the step bound (1..400).
+    assert fields["auto_execute"]["default"] is False
+    assert fields["auto_execute_decide"]["default"] is False
+    assert fields["auto_execute_max_steps"]["default"] == 40
+    assert fields["auto_execute_max_steps"]["minimum"] == 1
+    assert fields["auto_execute_max_steps"]["maximum"] == 400
     assert fields["review_every_days_default"]["default"] == 180
     # Round 17: the investigator guidance limit is a setting (default 6,000, 3,000 to 30,000).
     assert fields["investigator_guidance_max_chars"]["default"] == 6000

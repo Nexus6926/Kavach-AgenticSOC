@@ -7,8 +7,7 @@ description: Write, review and publish your team's response procedures, and work
 
 Runbooks are your team's step-by-step response procedures. The matching runbook is
 attached to each case that needs a person. Analysts work through it as a checklist; the AI
-runs the read-only lookups and can draft notes. On a fresh run the Response tab can also
-offer **Auto-run with AI** (see [Auto-run with AI](#auto-run-with-ai)). A runbook never
+runs the read-only lookups and can draft notes. A runbook never
 closes a case; your case policy does that.
 
 Open **Intelligence → Runbooks** to see the library. Every runbook is used in three places:
