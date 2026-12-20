@@ -35,9 +35,10 @@ bootstrap from it.
 
 ## GitHub merge gate
 
-Every pull request receives twenty-one visible statuses from
+Every pull request receives twenty-two visible statuses from
 `.github/workflows/ci.yml`: twenty independently diagnosable quality lanes plus the
-aggregate **CI passed** result. In addition to repository, backend, Console, API,
+aggregate **CI passed** result, where the Web UI test lane runs as two parallel shards
+and so surfaces as two of those statuses. In addition to repository, backend, Console, API,
 design, documentation, and package checks, the gate runs the verdict stability gate in
 its own lane, boots the supported PostgreSQL+pgvector/Redis state path and runs every
 PostgreSQL-only test module against it, boots the previous release on this release's

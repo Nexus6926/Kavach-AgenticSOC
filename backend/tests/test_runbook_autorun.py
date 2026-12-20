@@ -375,9 +375,12 @@ async def test_start_person_autorun_returns_at_once_and_reports_running(monkeypa
     monkeypatch.setattr(R, "autorun_attached_run", _slow)
     case = SimpleNamespace(case_id="case-1")
     assert R.start_person_autorun(object(), case, run, allows=None) is True
+    # ``_wire`` replaced ``wait_for_background_lookups`` with a no-op stub, so to see
+    # the registry clear when the run finishes we wait on the autorun task itself.
+    task = R._PERSON_AUTORUN[R._person_autorun_key("case-1", run.run_id)]
     await asyncio.wait_for(started.wait(), timeout=1.0)
     assert R.person_autorun_running("case-1") is True
     assert R.start_person_autorun(object(), case, run, allows=None) is False
     release.set()
-    await R.wait_for_background_lookups(timeout=1.0)
+    await asyncio.wait_for(asyncio.shield(task), timeout=1.0)
     assert R.person_autorun_running("case-1") is False

@@ -1,7 +1,8 @@
 name: CI
 
-# Twenty-one independently visible status checks: twenty repository-native quality
-# gates plus one fail-closed branch-protection target. Keep "CI passed" required on
+# Twenty repository-native quality gates plus one fail-closed branch-protection
+# target. The Web UI test gate runs as two parallel shards, so it surfaces as two
+# visible checks (twenty-two status checks in all). Keep "CI passed" required on
 # main and Testing; the individual jobs make a failure immediately diagnosable.
 
 on:
@@ -501,9 +502,18 @@ jobs:
             --work-dir "${RUNNER_TEMP}/rollback-lane"
 
   webui-tests:
-    name: Web UI tests (Vitest)
+    # Sharded across parallel runners so each leg finishes well inside the 25-minute
+    # budget: the suite (11k specs / 905 files) runs ~22 min whole, close enough to the
+    # cap that normal runner variance tripped it. Each shard keeps the strict quiet gate
+    # and per-file isolation (the suite is NOT --no-isolate safe). The aggregate depends
+    # on the `webui-tests` job id, so every shard must pass for "CI passed" to pass.
+    name: Web UI tests (Vitest, shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/2', '2/2']
     defaults:
       run:
         working-directory: webui
@@ -516,8 +526,8 @@ jobs:
           cache-dependency-path: webui/package-lock.json
       - name: Install locked dependencies
         run: npm ci
-      - name: Run the complete quiet Vitest suite
-        run: npm run test:strict
+      - name: Run a shard of the complete quiet Vitest suite
+        run: npm run test:strict -- --shard=${{ matrix.shard }}
 
   types-and-api:
     name: TypeScript & OpenAPI drift
