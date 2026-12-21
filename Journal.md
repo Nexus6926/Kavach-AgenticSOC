@@ -15007,3 +15007,10 @@
 - Tests: conflict was Journal-only. GitHub Actions still fail closed on this account with the billing annotation, so CI cannot re-run until Billing & plans is cleared.
 - Status: in-progress. Conflict resolved locally; next is push, merge PR 13, then remaining PRs and branch cleanup.
 - Next: push the resolved agentic-vm branch, merge PR 13 into Testing, rebase or close remaining PRs as needed, then delete every branch except Testing and main.
+
+### 2026-12-21 18:46Z — merge agent — Refresh runbook Markdown parity fixtures after Testing hardening
+- Context: PR 13 CI run 50867477138. Billing is no longer blocking runners. Backend tests (offline) passed. Web UI tests (Vitest, shard 1/2) failed 12 tests in `markdown.parity.test.ts`: the browser parser of the twelve hardened built-in runbooks no longer matched the stale server fixtures from before the Tier 1-3 guidance text.
+- Did: regenerated `webui/src/soc/runbooks/editor/__tests__/fixtures/bundled-runbooks.parse.json` from the current twelve library files so the fixtures carry the hardened benign_if, instructions and cap wording. Product runbook text unchanged.
+- Tests: `npx vitest run src/soc/runbooks/editor/__tests__/markdown.parity.test.ts` — 50 passed.
+- Status: in-progress. Fixture refresh ready to push on agentic-vm.
+- Next: push, wait for CI passed, merge PR 13 into Testing, then remaining PRs and branch cleanup.
