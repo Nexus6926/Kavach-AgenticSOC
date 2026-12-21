@@ -780,27 +780,19 @@
    "console": []
   },
   {
-   "id": "index#choose-the-correct-documentation-version:0",
+   "id": "index#which-copy-to-follow:0",
    "page": "index.md",
-   "anchor": "choose-the-correct-documentation-version",
-   "heading": "Choose the correct documentation version",
-   "text": "- **Installed version** is the default and the authority for operating this app.\n- **Latest Stable** is useful when evaluating an upgrade or checking whether a\n  supported release contains newer guidance.\n- **Development** describes integrated work that has not completed Stable\n  acceptance; treat it as a preview, not as instructions for the installed app.\n\nConfirm the application identity in the top-right release badge or at\n`/api/health/build-info`, then read Documentation versions.\nThe GitHub repository is available as a secondary source and edit destination; it\ndoes not replace the version-matched Help Center bundled with the application.",
+   "anchor": "which-copy-to-follow",
+   "heading": "Which copy to follow",
+   "text": "The Help Center inside the running Console matches that build. Check the release\nbadge at the top right, or `GET /api/health/build-info`, then read\nDocumentation versions if you need to\ncompare lines.\n\n| Copy | Follow it when |\n| --- | --- |\n| Installed | You are operating the app in front of you |\n| Latest Stable | You are planning an upgrade to a supported release |\n| Development | You are reading the current work on `Testing` |\n\nThe repository keeps a working log, environment notes, a long operator companion,\nand a design-round archive beside this manual. The Console serves this Help Center.\nFor the build you are running, follow this Help Center. A design round describes\nthe day it was written.",
    "console": []
   },
   {
-   "id": "index#release-status:0",
+   "id": "index#where-the-release-stands:0",
    "page": "index.md",
-   "anchor": "release-status",
-   "heading": "Release status",
-   "text": "Agentic SOC uses one promotion path: feature branches merge into **Testing**, and the\naccepted source tree promotes through a protected pull request to **`main` /\nStable**. The current source version uses SemVer `0.2.1`, a Testing candidate; compatible documentation\nuses the major.minor line `0.2`. The repository is `ARYDESTROYER/Kavach-AgenticSOC`,\nand the project is licensed under Apache-2.0.",
-   "console": []
-  },
-  {
-   "id": "index#release-status:1",
-   "page": "index.md",
-   "anchor": "release-status",
-   "heading": "Release status",
-   "text": "The repository uses `main` for accepted source and retains `Testing` for\nintegration. Version 0.2.0 is Stable only when the exact accepted `main` commit has\nthe immutable `v0.2.0` tag and matching signed/public artifacts and every canonical\nruntime acceptance gate passes. Repository\nprotections and the native Pages deployment remain\nadministrator-controlled and must be verified independently before treating a\nbranch, workflow run, or public URL as accepted. The immutable `v0.1.4` and\n`v0.1.5` tags are failed, non-installable publication records. Version `v0.1.9`\nis also non-installable: its constrained signed-plan check failed before Release\npublication. Version `v0.1.10` is immutable and non-installable: its signed-release\nworkflow timed out during the emulated Web Console builder before the complete\nartifact set or GitHub Release existed. Version 0.1.11 completed image and plan\nverification but failed during post-verification cleanup before its GitHub Release\nor canonical assets were published. Version 0.1.12 completed the entire public,\nsigned publication, but canonical v0.1.1 bootstrap failed closed before application\nmutation because matching absent legacy state-schema labels were normalized\nasymmetrically. It is bootstrap-blocked and not an installation source. The 0.1.13\ncandidate was never tagged; its correction is folded into 0.2.0, which remains a\ncandidate until its full signed-publication and canonical acceptance evidence exists.\nRead Agentic SOC 0.2.1, Agentic SOC 0.2.0,\nthe unpublished 0.1.13 candidate,\nthe 0.1.12 bootstrap-blocked publication record,\nthe 0.1.11 failed-publication record,\nthe 0.1.10 failed-publication record,\nthe 0.1.9 failed-publication record,\nthe 0.1.8 bootstrap-blocked publication record,\nthe 0.1.7 bootstrap-blocked publication record,\nthe 0.1.6 bootstrap-blocked publication record,\nthe 0.1.5 failed-publication record,\nthe 0.1.4 failed-publication record,\nrelease channels and versioning, and\nknown limitations before deployment.",
+   "anchor": "where-the-release-stands",
+   "heading": "Where the release stands",
+   "text": "Feature work merges into **Testing**. Accepted work promotes to **`main`**, the\nStable branch. This manual is documentation line **0.2** and describes\n**Agentic SOC 0.2.1** on the Testing channel. The repository is\n`ARYDESTROYER/Kavach-AgenticSOC`. The license is Apache-2.0.\n\nAgentic SOC 0.2.1 records the candidate.\nAgentic SOC 0.2.0 is the previous record on this line.\nEarlier tags are listed on Agentic SOC 0.1.\n\nA Stable release carries its immutable tag, the signed release artifacts, and a\npassed acceptance run on the accepted `main` commit. Before you deploy, read\nrelease channels and\nknown limitations. The repository owners set the\nbranch protections and the Pages site; confirm those before you treat a branch,\na workflow run, or a public URL as an accepted release.",
    "console": []
   },
   {
@@ -1111,7 +1103,7 @@
    "page": "getting-started/first-run.md",
    "anchor": "4-ai-runtime",
    "heading": "4. AI runtime",
-   "text": "Add an OpenAI key for the fresh-install GPT-5.6 Luna completion defaults, or add an\nalternate provider key and change the role assignments in Settings. Provider keys are\n**write-only**: the console reports only whether one is configured and never returns\nits value. A blank field leaves an existing key unchanged. A newly typed key saves\nautomatically when you leave this stage, including Back, a progress-stage link,\nContinue, or a setup re-run's Close action. If the write fails, setup stays on the\nAI runtime stage so you can retry.\n\nStep 3 of 4: AI runtime, before any key is entered.\n\nThe stage has three fields, each marked **not set** until a key is configured:\n\n- **OpenAI API key** (badge 1): the default runtime for GPT-5.6 Luna completion roles\n  and vector embeddings.\n- **Anthropic API key**: an optional alternate runtime for Claude models.\n- **Embedding API key**: optional. Leave it blank to reuse the OpenAI key for knowledge\n  retrieval.\n\nThe footer button reads **Skip for now** (badge 2) when no key is typed and the default\ninvestigation models cannot be called yet, and **Continue** otherwise.\n\nThe notice above the fields says whether the default investigation models (the router\nand the investigator) can be called with the keys the Console holds:",
+   "text": "Add an OpenAI key for the fresh-install GPT-5.6 Luna completion defaults, or add an\nalternate provider key and change the role assignments in Settings. Provider keys are\n**write-only**: the console reports only whether one is configured and never returns\nits value. A blank field leaves an existing key unchanged. A newly typed key saves\nautomatically when you leave this stage, including Back, a progress-stage link,\nContinue, or a setup re-run's Close action. If the write fails, setup stays on the\nAI runtime stage so you can retry.\n\nStep 3 of 4: AI runtime, before any key is entered.\n\nThe stage has three fields, each marked **not set** until a key is configured:\n\n- **OpenAI API key** (badge 1): the default runtime for GPT-5.6 Luna completion roles\n  and vector embeddings.\n- **Anthropic API key**: an optional runtime for Anthropic models.\n- **Embedding API key**: optional. Leave it blank to reuse the OpenAI key for knowledge\n  retrieval.\n\nThe footer button reads **Skip for now** (badge 2) when no key is typed and the default\ninvestigation models cannot be called yet, and **Continue** otherwise.\n\nThe notice above the fields says whether the default investigation models (the router\nand the investigator) can be called with the keys the Console holds:",
    "console": [
     "settings:models",
     "page:models"
@@ -11185,15 +11177,15 @@
    "page": "releases/known-limitations.md",
    "anchor": "an-entity-answer-lists-the-newest-events-while-its-counts-cover-them-all",
    "heading": "An entity answer lists the newest events, while its counts cover them all",
-   "text": "The **Matching events** table of an entity answer lists the newest matching events, at\nmost 200, and the answer says so. The counts, **Matched as**, the top values and first and\nlast seen cover every matching event in the window on Elasticsearch, OpenSearch and Wazuh.\n**Open in Logs** opens the same population on the Logs page, which pages through it.\n\n**Required change:** none.",
+   "text": "The **Matching events** table of an entity answer lists the newest matching events, at\nmost 200, and the answer says so. On Elasticsearch, the counts, **Matched as**, the top\nvalues, and first and last seen cover every matching event in the window. **Open in Logs**\nopens that same population on the Logs page, which pages through it.\n\nOpenSearch and Wazuh sources save in the catalog and run Test connection. The identity\ncheck names the Elasticsearch reader, and the counts in this section are the Elasticsearch\ncounts. The detail is under\nOpenSearch and the Wazuh indexer.\n\n**Required change:** none.",
    "console": []
   },
   {
-   "id": "releases/known-limitations#sources-other-than-elasticsearch-opensearch-and-wazuh-match-an-entity-in-their-newest-events:0",
+   "id": "releases/known-limitations#sources-other-than-elasticsearch-match-an-entity-in-their-newest-events:0",
    "page": "releases/known-limitations.md",
-   "anchor": "sources-other-than-elasticsearch-opensearch-and-wazuh-match-an-entity-in-their-newest-events",
-   "heading": "Sources other than Elasticsearch, OpenSearch and Wazuh match an entity in their newest events",
-   "text": "Push receivers, the Demo's simulated sources and other connectors have no native entity\nquery: chat reads their newest events and keeps the ones that hold the value, so their\ncounts read \"at least\", they give no first seen, and they have no Query block. A network\n(CIDR) on a source that maps its address fields as `keyword` or `text` is \"not searched\"\nwith the reason, never an exact zero.\n\n**Required change:** none.",
+   "anchor": "sources-other-than-elasticsearch-match-an-entity-in-their-newest-events",
+   "heading": "Sources other than Elasticsearch match an entity in their newest events",
+   "text": "Push receivers, the Demo's simulated sources, and the other connectors answer an entity\nfrom their newest events. Chat keeps the events that hold the value, so their counts\nread \"at least\". They report first seen when the read covered the window, and they\ninclude a Query block when the source has one. A network (CIDR) on address fields\nmapped as `keyword` or `text` is reported as \"not searched\", with the reason.\nOpenSearch and the Wazuh indexer follow the section above.\n\n**Required change:** none.",
    "console": []
   },
   {
@@ -11747,11 +11739,19 @@
    "page": "releases/known-limitations.md",
    "anchor": "single-replica-only",
    "heading": "Single replica only",
-   "text": "Run exactly one backend replica. Signature locks, receiver ownership, schedulers,\nrecent-event buffers, and the realtime event bus are process-local. The storage\nabstractions do not yet provide all of the leases, uniqueness constraints, and\natomic claims needed for active-active replicas.\n\nAdding replicas now can duplicate cases or scheduled work, lose receiver ownership,\nand deliver inconsistent live updates. Workspace Chat's running answers are also\nprocess-local: the turn registry, the buffer a browser rejoins a running answer from,\nStop, and the questions-at-once bounds live in one backend process. A backend restart\nends running answers (nothing is saved for them, and the question can be asked again),\nand a second replica would neither see nor stop the first one's answers. The list of AI\ninvestigations in progress is process-local too: `GET /api/investigations/active`, the\n**AI working** chip, the queue marks and the navigation count show only the runs of the\nbackend that serves the request, and a restart forgets them (the case itself keeps the\nrun's result). The guard against a second reinvestigation of the same case is held in\nthe same list. The scale-out roadmap\ndefines the required worker/lease split. The second-factor sign-in step keeps its\npending tokens in memory too, at most 10,000; the per-account failure count is stored and\nstays the lasting bound.",
+   "text": "Run exactly one backend replica. Signature locks, receiver ownership, schedulers,\nrecent-event buffers, and the realtime event bus are process-local. The storage\nabstractions do not yet provide all of the leases, uniqueness constraints, and\natomic claims needed for active-active replicas.",
    "console": []
   },
   {
    "id": "releases/known-limitations#single-replica-only:1",
+   "page": "releases/known-limitations.md",
+   "anchor": "single-replica-only",
+   "heading": "Single replica only",
+   "text": "Adding replicas now can duplicate cases or scheduled work, lose receiver ownership,\nand deliver inconsistent live updates. Workspace Chat's running answers are also\nprocess-local: the turn registry, the buffer a browser rejoins a running answer from,\nStop, and the questions-at-once bounds live in one backend process. A backend restart\nends running answers (nothing is saved for them, and the question can be asked again),\nand a second replica would neither see nor stop the first one's answers. The list of AI\ninvestigations in progress is process-local too: `GET /api/investigations/active`, the\n**AI working** chip, the queue marks and the navigation count show only the runs of the\nbackend that serves the request, and a restart forgets them (the case itself keeps the\nrun's result). The guard against a second reinvestigation of the same case is held in\nthe same list. A runbook's **Auto-run** is process-local in the same way: the\n`autorun_running` flag a case reports (`GET /api/cases/{case_id}/runbooks`, which the\nConsole reads to keep the Auto-run button showing \"Agent is running…\" across a refresh)\nreflects the worker that serves the request, so a second replica would neither see nor\nshow the first worker's in-flight Auto-run. The scale-out roadmap\ndefines the required worker/lease split. The second-factor sign-in step keeps its\npending tokens in memory too, at most 10,000; the per-account failure count is stored and\nstays the lasting bound.",
+   "console": []
+  },
+  {
+   "id": "releases/known-limitations#single-replica-only:2",
    "page": "releases/known-limitations.md",
    "anchor": "single-replica-only",
    "heading": "Single replica only",

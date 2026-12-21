@@ -1,6 +1,6 @@
 # Round 19 EVT specification: the events experience (Logs explorer)
 
-Package EVT, branch `claude/round19` (from `c8cf92ca`, UIF merged first). Binding inputs: the orchestrator's
+Package EVT, branch  (from `c8cf92ca`, UIF merged first). Binding inputs: the orchestrator's
 DECISIONS (EVT section, D17 to D19, D25), the events discovery report (sections 1, 2, 4, 5) and the critique
 (sections 1 to 3 binding; 4.3 EVT acceptance). Version stays 0.2.1. Everything below is plain text; every log
 value, field name, index name and server error is untrusted data rendered as text (#9). Revised on 2026-12-13

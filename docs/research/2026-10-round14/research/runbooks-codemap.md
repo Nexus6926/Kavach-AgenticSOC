@@ -8,7 +8,7 @@ Scope of this brief: everything in the repository that implements or depends on
 Playbooks or Runbooks today, how each reaches the model and under which trust level,
 what removing both would break, and how to carry stored operator content forward. It is
 a code map, not the industry study (that is a separate brief). Every code claim cites
-`file:line` at commit `c00deef` (branch `claude/round12`, fresh from `Testing`).
+`file:line` at commit `c00deef` ( fresh from `Testing`).
 
 Screenshots of today's surfaces (shared demo, 1440x900, light) are listed in section 12.
 

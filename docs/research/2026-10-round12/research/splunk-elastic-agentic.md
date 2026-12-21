@@ -281,7 +281,7 @@ https://www.elastic.co/docs/explore-analyze/ai-features/agent-builder/chat
 - **Fast mode** (bolt icon) returns sampled, estimated results for a single `STATS` command.
 - **Pipeline.** Each panel goes through its own pipeline: chart type → ES|QL → config → validation. The panels run
   concurrently, outside the main agent context, "to avoid bloating its context".
-- **Model caveat.** Elastic recommends a higher-tier model; Claude 4.6 Sonnet "may require more corrections". [DOC]
+- **Model caveat.** Elastic recommends a higher-tier model; the coding agent 4.6 Sonnet "may require more corrections". [DOC]
 
 ### 2.4 Long conversations and context (how Elastic avoids truncation)
 

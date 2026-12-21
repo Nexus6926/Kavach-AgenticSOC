@@ -1,6 +1,6 @@
 # Round 14 research: whole-console UI audit, group B pages (ask 8, part 2b)
 
-Author: research sub-agent `ui-audit-b`. Date: 2026-10-25. Branch `claude/round12` (fresh from Testing after Round 13).
+Author: research sub-agent `ui-audit-b`. Date: 2026-10-25. Branch  (fresh from Testing after Round 13).
 Scope: the configuration, platform and reference pages (Sources, Detection and rules, Auto-tuning, Baseline, the Intelligence pages, Models, every Settings section, Users, Roles, Sessions, Account, Audit, Jobs, Scans, Help Center, Login, the first-run Wizard, the top bar and the command palette), audited against the Overview, which the operator calls "professional and neat".
 Companion brief: `ui-audit-a.md` (group A, triage and reporting pages). Its section 3 ("the Overview standard") and its cross-cutting findings X1 to X19 apply here unchanged; this brief does not repeat them, it adds what group B shows on top, above all the Settings and form layer, which group A did not cover.
 Out of scope: the left navigation rail and its animation (separate brief), and the content redesigns other Round 14 asks make (Audit log content and export: `audit-log.md`; Runbooks and Playbooks rebuild: `runbooks-industry.md`, `runbooks-codemap.md`; chat timeouts: `small-asks.md`). Where those pages appear here, only the visual grammar is assessed.
@@ -73,7 +73,7 @@ Each finding: evidence, source, exact change. High = broken, clipped, misleading
 
 ### Y6. Defects (High)
 - Audit Build column: the 11 rem width (Audit.tsx:284-302) is ignored because the Detail cell's `InlineCode` is unbounded and `nowrap`, so the table gives Detail all remaining width and squeezes Build to about 50 px; Detail is then clipped at the right edge with no affordance (14-audit). Fix in the table: `table-layout: fixed` with explicit widths, and truncate Detail to one line with the full text in the row's detail view (the Audit brief adds that view).
-- Models capability chips: "Vision" appears twice for Claude Fable 5 because a `vision` modality and a `vision` capability each push a chip (`ModelsCatalog.tsx:50-52` and 66). De-duplicate by label. Price text "in $10.00 · out $50.00" wraps between "out" and "$50.00"; put input and output on separate lines with `whitespace-nowrap` per figure.
+- Models capability chips: "Vision" appears twice for the coding agent Fable 5 because a `vision` modality and a `vision` capability each push a chip (`ModelsCatalog.tsx:50-52` and 66). De-duplicate by label. Price text "in $10.00 · out $50.00" wraps between "out" and "$50.00"; put input and output on separate lines with `whitespace-nowrap` per figure.
 - Memory field misalignment (Y4).
 - Knowledge "Threat intel" card: the "0 docs" pill touches the description text (08-knowledge); the description needs `pr` equal to the pill width or the pill moves into the title row.
 - Detection rules callout says "(#3)" (`rules/DetectionRulesHome.tsx:323-330`), an internal non-negotiable number. Rewrite: "The close or escalate decision is always made by code; a rule can recommend, tag, notify or propose, never set a case status."
@@ -110,7 +110,7 @@ Each finding: evidence, source, exact change. High = broken, clipped, misleading
 
 ## 5. Page-by-page findings
 
-Ranks: H high, M medium, L low. Line numbers on `claude/round12` at the time of this audit. Cross-references to group A findings are given as X-numbers, to this brief's cross-cutting findings as Y-numbers.
+Ranks: H high, M medium, L low. Line numbers on  at the time of this audit. Cross-references to group A findings are given as X-numbers, to this brief's cross-cutting findings as Y-numbers.
 
 ### Sources (list), 01-*
 | # | Rank | Finding | Where | Change |

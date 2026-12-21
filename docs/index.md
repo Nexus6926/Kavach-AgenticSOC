@@ -129,56 +129,38 @@ Use [deployment](operations/deployment.md), [upgrades](operations/upgrades.md), 
 [configuration](reference/configuration.md), [permissions](reference/permissions.md),
 and [development guide](development/index.md) cover technical contracts.
 
-## Choose the correct documentation version
+## Which copy to follow
 
-- **Installed version** is the default and the authority for operating this app.
-- **Latest Stable** is useful when evaluating an upgrade or checking whether a
-  supported release contains newer guidance.
-- **Development** describes integrated work that has not completed Stable
-  acceptance; treat it as a preview, not as instructions for the installed app.
+The Help Center inside the running Console matches that build. Check the release
+badge at the top right, or `GET /api/health/build-info`, then read
+[Documentation versions](releases/documentation-versions.md) if you need to
+compare lines.
 
-Confirm the application identity in the top-right release badge or at
-`/api/health/build-info`, then read [Documentation versions](releases/documentation-versions.md).
-The GitHub repository is available as a secondary source and edit destination; it
-does not replace the version-matched Help Center bundled with the application.
+| Copy | Follow it when |
+| --- | --- |
+| Installed | You are operating the app in front of you |
+| Latest Stable | You are planning an upgrade to a supported release |
+| Development | You are reading the current work on `Testing` |
 
-## Release status
+The repository keeps a working log, environment notes, a long operator companion,
+and a design-round archive beside this manual. The Console serves this Help Center.
+For the build you are running, follow this Help Center. A design round describes
+the day it was written.
 
-Agentic SOC uses one promotion path: feature branches merge into **Testing**, and the
-accepted source tree promotes through a protected pull request to **`main` /
-Stable**. The current source version uses SemVer `0.2.1`, a Testing candidate; compatible documentation
-uses the major.minor line `0.2`. The repository is `ARYDESTROYER/Kavach-AgenticSOC`,
-and the project is licensed under Apache-2.0.
+## Where the release stands
 
-The repository uses `main` for accepted source and retains `Testing` for
-integration. Version 0.2.0 is Stable only when the exact accepted `main` commit has
-the immutable `v0.2.0` tag and matching signed/public artifacts and every canonical
-runtime acceptance gate passes. Repository
-protections and the native Pages deployment remain
-administrator-controlled and must be verified independently before treating a
-branch, workflow run, or public URL as accepted. The immutable `v0.1.4` and
-`v0.1.5` tags are failed, non-installable publication records. Version `v0.1.9`
-is also non-installable: its constrained signed-plan check failed before Release
-publication. Version `v0.1.10` is immutable and non-installable: its signed-release
-workflow timed out during the emulated Web Console builder before the complete
-artifact set or GitHub Release existed. Version 0.1.11 completed image and plan
-verification but failed during post-verification cleanup before its GitHub Release
-or canonical assets were published. Version 0.1.12 completed the entire public,
-signed publication, but canonical v0.1.1 bootstrap failed closed before application
-mutation because matching absent legacy state-schema labels were normalized
-asymmetrically. It is bootstrap-blocked and not an installation source. The 0.1.13
-candidate was never tagged; its correction is folded into 0.2.0, which remains a
-candidate until its full signed-publication and canonical acceptance evidence exists.
-Read [Agentic SOC 0.2.1](releases/0.2.1.md), [Agentic SOC 0.2.0](releases/0.2.0.md),
-[the unpublished 0.1.13 candidate](releases/0.1.13.md),
-[the 0.1.12 bootstrap-blocked publication record](releases/0.1.12.md),
-[the 0.1.11 failed-publication record](releases/0.1.11.md),
-[the 0.1.10 failed-publication record](releases/0.1.10.md),
-[the 0.1.9 failed-publication record](releases/0.1.9.md),
-[the 0.1.8 bootstrap-blocked publication record](releases/0.1.8.md),
-[the 0.1.7 bootstrap-blocked publication record](releases/0.1.7.md),
-[the 0.1.6 bootstrap-blocked publication record](releases/0.1.6.md),
-[the 0.1.5 failed-publication record](releases/0.1.5.md),
-[the 0.1.4 failed-publication record](releases/0.1.4.md),
-[release channels and versioning](releases/channels.md), and
-[known limitations](releases/known-limitations.md) before deployment.
+Feature work merges into **Testing**. Accepted work promotes to **`main`**, the
+Stable branch. This manual is documentation line **0.2** and describes
+**Agentic SOC 0.2.1** on the Testing channel. The repository is
+`ARYDESTROYER/Kavach-AgenticSOC`. The license is Apache-2.0.
+
+[Agentic SOC 0.2.1](releases/0.2.1.md) records the candidate.
+[Agentic SOC 0.2.0](releases/0.2.0.md) is the previous record on this line.
+Earlier tags are listed on [Agentic SOC 0.1](releases/0.1.md).
+
+A Stable release carries its immutable tag, the signed release artifacts, and a
+passed acceptance run on the accepted `main` commit. Before you deploy, read
+[release channels](releases/channels.md) and
+[known limitations](releases/known-limitations.md). The repository owners set the
+branch protections and the Pages site; confirm those before you treat a branch,
+a workflow run, or a public URL as an accepted release.

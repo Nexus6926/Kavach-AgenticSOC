@@ -36,7 +36,7 @@
 | # | Request / Bug | Wave(s) | Headline |
 |---|---------|---------|----------|
 | — | **Bug 1 — single-source poller** | W2 | `engine/poller_manager.py` fans out over every enabled PULL source (per `{source.id}:{feed.id}` cursor + legacy-`"primary"`-cursor-collision guard + per-signature lock so concurrent sources never duplicate a case, #4) |
-| — | **Bug 2 — `claude-opus-4-8` mispriced** | W0, W3 | `$15/$75 → $5/$25`; cache rates now applied (read 0.1× / write 1.25×-5m / 2×-1h) + batch 0.5×; wired the dead `providers.with_retry()` |
+| — | **Bug 2 — `claude-opus-4-8` mispriced** | W0, W3 | `$15/$75 → $5/$25`; cache rates now applied (read 0.1× / write 1.25×-5m / 2×-1h) + batch 0.5×; wired the dead `providers.with_retry` |
 | — | **Bug 3 — acknowledge did nothing** | W4 | `acknowledge` now sets `CaseStatus.INVESTIGATING` (was `None`) + stamps `acknowledged_at` |
 | 1 | Two-tier ingestion (ALERT vs EVENT) | W3, W4 | ALERT feeds = realtime per-alert; EVENT feeds = a batched agent-driven detection funnel creating candidate cases (`engine/event_detection.py`) |
 | 2 | Adaptive threshold tuning | W3, W4 | `engine/threshold_tuner.py` — nightly deterministic auto-tuner (Wilson-LB + min-samples + EWMA + shadow-eval + bounded +1 step + rollback; DROPs → HITL Proposal; default OFF) |

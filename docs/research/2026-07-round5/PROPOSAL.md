@@ -6,7 +6,7 @@
 > `RESEARCH_SUMMARY.md` (the P2 decision brief), plus the five `understand/*_MAP.md`
 > subsystem maps and the seven `RESEARCH_*.md` domain docs.
 >
-> **Companion docs to keep in sync when this ships:** `CLAUDE.md`, `docs/HANDOFF.md`,
+> **Companion docs to keep in sync when this ships:** `AGENTS.md`, `docs/HANDOFF.md`,
 > `README.md`, `ROADMAP.md`, `CHANGELOG`, and a Round-5 `IMPLEMENTATION.md` (written as it lands).
 
 ---
@@ -361,7 +361,7 @@ The overhaul is done when ALL of the following hold:
 - One `FEATURES[]` registry drives nav+routes+palette; `onNavigate` prop-drilling removed (pages render standalone via `useNavigate`); `useAsync`/`errorMessage`/`LoadError` adopted (25 error copies + 3 idioms gone); layering inversions inverted; both god-files split; `routes.py` split one-feature-per-PR (paths byte-identical); the notification/LLM entry-point seams added; request/enum types generated from OpenAPI.
 
 **Quality (G9/G10)**
-- The G10 second polish pass completed (visual rhythm sweep, empty/error/loading consistency via `LoadError`/`EmptyState`/skeletons, micro-copy + terminology one-verb-per-concept), with docs (`CLAUDE.md`/`HANDOFF.md`/`README.md`/`ROADMAP.md`/`CHANGELOG`/Round-5 `IMPLEMENTATION.md`) and the Journal updated.
+- The G10 second polish pass completed (visual rhythm sweep, empty/error/loading consistency via `LoadError`/`EmptyState`/skeletons, micro-copy + terminology one-verb-per-concept), with docs (`AGENTS.md`/`HANDOFF.md`/`README.md`/`ROADMAP.md`/`CHANGELOG`/Round-5 `IMPLEMENTATION.md`) and the Journal updated.
 
 ---
 

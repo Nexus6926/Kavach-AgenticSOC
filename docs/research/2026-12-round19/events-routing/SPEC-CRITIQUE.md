@@ -1,6 +1,6 @@
 # Round 19 EVR: independent critique of the events routing SPEC
 
-Target: `docs/research/2026-12-round19/events-routing/SPEC.md` (731 lines), at branch `claude/round19` `c8cf92ca`.
+Target: `docs/research/2026-12-round19/events-routing/SPEC.md` (731 lines), at branch  `c8cf92ca`.
 Inputs: `DECISIONS.md` (house rules, the EVR section, D13 to D16), `critique.md` sections 1 to 3 and 4.3 EVR,
 `events.md` sections 1.3 to 1.7, the sibling specs (`events/`, `sources/`, `ui/`) and their critiques, and the code.
 Read only: no repository file other than this one was written. The seeded Demo was run on ports 18524 and 15524

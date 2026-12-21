@@ -1,6 +1,6 @@
 # Round 19 EVR: events routing and budget safety (SPEC)
 
-Package EVR of Round 19 (branch `claude/round19` at `c8cf92ca`, version 0.2.1, update id `0.2.1.2026-12-r19`). Binding inputs:
+Package EVR of Round 19 (branch  at `c8cf92ca`, version 0.2.1, update id `0.2.1.2026-12-r19`). Binding inputs:
 `DECISIONS.md` (house rules, EVR section, D13 to D16), `critique.md` sections 1 to 3 and 4.3 EVR, `events.md` sections 1.3 to 1.7,
 and the independent critique `SPEC-CRITIQUE.md` (41 findings, resolved in section 12). Every path is repository relative. "Verified"
 means read in the code at `c8cf92ca` or computed with the real functions. Revision 2 (2026-12-13) applies the critique.
@@ -115,9 +115,9 @@ still correlated, scored and saved as a case.
 Directly after `class IndexRole` (line 913):
 
 ```python
-#: Round 19 (EVR): ``Case.origin_role`` values. Absent (None): created before 0.2.1, or members from a feed with no declared role.
+#: Round 19 (EVR): Case.origin_role values. Absent (None): created before 0.2.1, or members from a feed with no declared role.
 ORIGIN_ROLES: tuple[str, ...] = ("alert", "event", "mixed")
-#: Round 19 (EVR, D13): ``events_routing.mode`` and ``events_routing.severity_signal`` values.
+#: Round 19 (EVR, D13): events_routing.mode and events_routing.severity_signal values.
 EVENTS_ROUTING_MODES: tuple[str, ...] = ("signal", "volume")
 EVENTS_SEVERITY_SIGNALS: tuple[str, ...] = ("high", "critical", "off")
 #: Round 19 (EVR): signals in evaluation and display order, and the deferred-drain rank of each (higher drains first).
@@ -129,9 +129,9 @@ ROUTING_SIGNAL_RANK: dict[str, int] = {"allowlist": 7, "reputation": 6, "severit
 Directly after `TERMINAL_CASE_STATUSES` (line 584):
 
 ```python
-#: Round 19 (EVR, D16): a case keeps at most this many member keys, ids and times (the newest); ``Case.member_count`` counts all.
+#: Round 19 (EVR, D16): a case keeps at most this many member keys, ids and times (the newest); Case.member_count counts all.
 CASE_MEMBER_KEYS_MAX = 1000
-#: Round 19 (EVR, C16): at most this many hourly ``attach`` history entries; older ones fold into one rolled-up entry.
+#: Round 19 (EVR, C16): at most this many hourly attach history entries; older ones fold into one rolled-up entry.
 CASE_ATTACH_HOURS_MAX = 168
 ```
 
@@ -141,7 +141,7 @@ CASE_ATTACH_HOURS_MAX = 168
 
 ```python
     # Round 19 (EVR, D15): investigations of event clusters stop once the AI spend (chat excluded, alert spend included) reaches
-    # this share of ``daily_usd`` (and of ``monthly_usd`` when set), so alerts keep the rest. Applies in ``warn`` mode too.
+    # this share of daily_usd (and of monthly_usd when set), so alerts keep the rest. Applies in warn mode too.
     # 1.0 turns the share off; 0.0 stops them. Routing only (#3).
     events_share: float = Field(default=0.6, ge=0.0, le=1.0)
 ```
@@ -151,7 +151,7 @@ CASE_ATTACH_HOURS_MAX = 168
 ```python
 class EventsRoutingConfig(BaseModel):
     """How a cluster from a feed declared as Events reaches a paid investigation (Round 19 EVR, D13). Routing only: never read by
-    ``decide()``, never changes ``compute_risk`` (#3). ``signal``: forward on a signal (engine/events_routing.py). ``volume``: the
+    decide(), never changes compute_risk (#3). signal: forward on a signal (engine/events_routing.py). volume: the
     Round 10 gate. Alerts-role clusters and records whose feed declares no role are never affected."""
     mode: Literal["signal", "volume"] = "signal"
     severity_signal: Literal["high", "critical", "off"] = "high"
@@ -159,7 +159,7 @@ class EventsRoutingConfig(BaseModel):
     asset_criticality_min: int = Field(default=70, ge=1, le=100)
     asset_cooldown_hours: int = Field(default=24, ge=0, le=168)
     attach_save_seconds: int = Field(default=120, ge=30, le=3600)
-    # Set by the load migration; cleared when an admin saves ``mode`` explicitly (C34).
+    # Set by the load migration; cleared when an admin saves mode explicitly (C34).
     changed_on_upgrade: bool = False
 ```
 

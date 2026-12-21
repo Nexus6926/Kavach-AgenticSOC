@@ -1,6 +1,6 @@
 # Round 18 LOGQ: chat log querying on Elasticsearch
 
-Status: build spec for package LOGQ (part 1 backend, part 2 Console). Base `claude/round18` at
+Status: build spec for package LOGQ (part 1 backend, part 2 Console). Base  at
 `d1533adc`. Binding inputs: the Round 18 decisions ("Package LOGQ"), the research reports
 `chatlogs-code.md` section 4 and the critique sections 2 to 4. Where this spec and the research
 differ, this spec and the decisions win.

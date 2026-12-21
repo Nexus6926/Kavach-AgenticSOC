@@ -428,7 +428,7 @@ but you'd rebuild resize + snapping — not worth it for the dashboard.)
 - gridstack.js — https://gridstackjs.com/ · https://gridstackjs.com/demo/react.html ·
   https://www.npmjs.com/package/gridstack (12.6.0, MIT, zero deps)
 - dnd-kit (why it's the wrong altitude here) — https://dndkit.com/ ·
-  https://github.com/clauderic/dnd-kit/discussions/1560 · .../discussions/1605
+  https://github.com/clauderic/dnd-kit/discussions/1560 ·.../discussions/1605
 - Comparison — https://puckeditor.com/blog/top-5-drag-and-drop-libraries-for-react ·
   https://www.ilert.com/blog/building-interactive-dashboards-why-react-grid-layout-was-our-best-choice
 

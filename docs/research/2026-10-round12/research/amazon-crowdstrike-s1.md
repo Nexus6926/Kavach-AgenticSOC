@@ -85,7 +85,7 @@ Sources: <https://aws.amazon.com/blogs/security/introducing-the-amazon-guardduty
 
 | Aspect | Detail |
 |---|---|
-| Invocation | Console: Investigations → **Initiate Investigation**. Also CLI/SDK (`CreateInvestigation`/`GetInvestigation`/`ListInvestigations`) and the AWS MCP server from Kiro or Claude. |
+| Invocation | Console: Investigations → **Initiate Investigation**. Also CLI/SDK (`CreateInvestigation`/`GetInvestigation`/`ListInvestigations`) and the AWS MCP server from Kiro or the coding agent. |
 | Prompt | A free-form natural-language trigger prompt of **up to 2,048 characters** |
 | Scope | One finding ID, one account, or the whole organization |
 | Output | **Risk level** (Info/Low/Medium/High/Critical), **confidence** (Unknown/Low/Medium/High), Summary, Investigation Details, **MITRE ATT&CK mapping**, **resource mapping**, Threat Assessment, and **Recommended Actions (may include AWS CLI commands)** |
@@ -153,7 +153,7 @@ Sources: <https://aws.amazon.com/blogs/aws/aws-security-hub-now-generally-availa
   - OCSF-formatted findings,
   - automation rules that create Jira or ServiceNow tickets.
 - **Security Hub MCP App (preview).** A local, **read-only** MCP server that brings exposure findings
-  into Claude Desktop. **"Each tool call returns a text summary for the AI agent and an interactive
+  into the coding agent Desktop. **"Each tool call returns a text summary for the AI agent and an interactive
   visualization for the user to verify in the same conversation."** It covers top exposures, attack
   and network paths, correlated findings and remediation. No additional cost.
 - **Pattern.** AWS is exposing security data to *external* assistants through read-only MCP, pairing
@@ -301,7 +301,7 @@ Sources:
     defines".
   - **Singularity Credits** with a "balance … visible in real time" and "built-in spending controls".
     Third-party reports also mention daily auto-trigger caps.
-  - Uses multiple models: Claude, GPT and SentinelOne's "Ultraviolet".
+  - Uses multiple models: the coding agent, GPT and SentinelOne's "Ultraviolet".
 - **Purple AI MCP server** (open source, **read-only**) [DOC]
   (<https://github.com/Sentinel-One/purple-mcp>). Tools include `purple_ai(query)`,
   `powerquery(query,start,end)`, alerts get/list/search/notes/history, vulnerabilities,

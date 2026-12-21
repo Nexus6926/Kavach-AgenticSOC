@@ -1,7 +1,7 @@
 # Round 14 research: the small asks (1, 4 and 5)
 
 Research brief for the Round 14 orchestrator. Research only: nothing in the product was
-changed. Branch `claude/round14` at `a966b0d`. Measurements and screenshots come from the
+changed. Branch  at `a966b0d`. Measurements and screenshots come from the
 shared Demo Mode console (web UI on port 5901, Admin, live synthetic data) on 2026-10-25.
 
 | Ask | Operator words (short) | Recommendation in one line |

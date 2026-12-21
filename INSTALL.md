@@ -245,7 +245,7 @@ Then add one provider key, for example `TLSOC_OPENAI_API_KEY=<your key>`.
 | `TLSOC_AUTH_JWT_SECRET` | **Yes, with auth** | Signs sessions. Keep it stable: if it is empty or changes, every restart signs everyone out. Supervised updates need at least 32 characters (`openssl rand -hex 32` gives 64). When `TLSOC_MFA_OBFUSCATION_KEY` is blank, the MFA key is derived from it |
 | `TLSOC_AUTH_ADMIN_PASSWORD` | Recommended | Password of an environment break-glass super administrator named by `TLSOC_AUTH_ADMIN_USERNAME` (default `admin`). It is hashed in memory at startup and never stored. Setting it also stops the backend from seeding the demo `Admin` / `Admin@123` account, so the Console opens on **Create your admin account** |
 | `TLSOC_OPENAI_API_KEY` | Recommended | Default provider: fresh workspaces assign GPT-5.6 Luna to every completion role and use OpenAI for embeddings |
-| `TLSOC_ANTHROPIC_API_KEY` | Optional | Alternative provider for Claude models. Assign models to roles in **Settings → General → Models** after launch |
+| `TLSOC_ANTHROPIC_API_KEY` | Optional | Alternative provider for the coding agent models. Assign models to roles in **Settings → General → Models** after launch |
 | `TLSOC_EMBEDDING_API_KEY` | Optional | Embeddings for knowledge retrieval. Falls back to the OpenAI key, then to local hashing embeddings |
 | `TLSOC_AUTH_COOKIE_SECURE` | Set `true` behind TLS | Makes the session cookie HTTPS-only. Required before **Remember me** is offered over the network |
 | `TLSOC_RELEASE_CHANNEL` | Leave `testing` | Set `stable` only when you build the exact accepted Stable tag (`v0.2.1` once that tag exists; until then `v0.2.0`). A Testing build must not report itself as Stable |
@@ -601,7 +601,7 @@ investigator) can be called with the keys the backend holds:
 | **Your key does not match the default models** | A key is set, but not one these models use (for example an Anthropic key while the defaults are OpenAI). Add a key for the provider it names, or choose other models in **Settings → General → Models** after launch |
 | **No usable AI provider yet** | No provider key is set. You can continue: the Console runs, but the AI agent investigates nothing, so each cluster sent to investigation becomes a **Needs human** case whose recommended action names the missing key, and nothing is closed automatically. The `$0` mock model is used only by Demo Mode |
 
-**Anthropic API key** is the optional alternative for Claude models, and **Embedding API key** is
+**Anthropic API key** is the optional alternative for the coding agent models, and **Embedding API key** is
 optional (blank reuses the OpenAI key). A typed key saves when you leave the stage; if the save
 fails, the wizard keeps you on this stage so you can retry. A blank field never clears an existing
 key.

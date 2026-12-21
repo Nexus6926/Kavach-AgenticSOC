@@ -1,7 +1,7 @@
 # Round-7 UI/UX Overhaul — Locked Decisions & Scope
 
 > Source of truth for all Round-7 agents. Read this + `TESTING_BRANCH_STATE.md` before any work.
-> Non-negotiables from `CLAUDE.md` still hold — especially **#3** (`decide()` is the sole
+> Non-negotiables from `AGENTS.md` still hold — especially **#3** (`decide` is the sole
 > close/escalate authority; never regress it), **#2** (audit), **#6** (one LLM ledger),
 > **#9** (untrusted log/source text fenced). All new work is ADDITIVE and must keep the
 > green baseline (`pytest` + `webui build` + `vitest` + `eslint`).

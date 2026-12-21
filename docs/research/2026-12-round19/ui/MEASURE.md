@@ -26,7 +26,7 @@ package's history, and their figures are indicative.
 
 ## Integrated tree on an idle machine (2026-12-14)
 
-The integrated Round 19 tree, `claude/round19` at `d0f2cb5f`, built stamped as CI builds it
+The integrated Round 19 tree,  at `d0f2cb5f`, built stamped as CI builds it
 (`TLSOC_RELEASE_CHANNEL=testing`, `TLSOC_BUILD_SHA` the commit,
 `TLSOC_BUILD_DATE=2026-12-14T00:00:00Z`; entry chunk 316,622 B) and served by `vite preview`
 over the seeded Demo backend (80 cases, 3 of them Event activity). The machine has 4 CPUs and
@@ -244,7 +244,7 @@ Scale column:
 
 ## Before (UIX base)
 
-The UIX base: `claude/round19` at `c7088cbd` plus UIX part 1 (backend only), built
+The UIX base:  at `c7088cbd` plus UIX part 1 (backend only), built
 stamped (entry chunk 318,103 B). Measured 2026-12-13T04:21:21.544Z (before), 1x CPU, 3 runs, Demo column. Load average during
 the run: 3.7 to 7.6 (from 2.6 for the re-run of Tuning and What's new). Tuning and What's
 new were re-measured after two script fixes (Tuning's ready selector; What's new is reached

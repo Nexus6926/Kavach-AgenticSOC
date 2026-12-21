@@ -287,7 +287,7 @@ The stage has three fields, each marked **not set** until a key is configured:
 
 - **OpenAI API key** (badge 1): the default runtime for GPT-5.6 Luna completion roles
   and vector embeddings.
-- **Anthropic API key**: an optional alternate runtime for Claude models.
+- **Anthropic API key**: an optional runtime for Anthropic models.
 - **Embedding API key**: optional. Leave it blank to reuse the OpenAI key for knowledge
   retrieval.
 

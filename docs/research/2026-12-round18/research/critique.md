@@ -2,7 +2,7 @@
 
 > **Pre-build research, kept as a record.** Written on 2026-12-08 before the Round 18 build. Where it differs from the specs and as-built notes in `docs/research/2026-12-round18/` (`chat-log-query/SPEC.md`, `case-summary/SPEC.md`, `ui-ux/FIXES.md`, `hunting/PLAN.md`), those are authoritative. Local paths, ports and the research agent's Journal entry were removed from this copy.
 
-Branch `claude/round18` at `d1533adc`. Read only. Paths are relative to `backend/app/` unless they start with `webui/`, `docs/` or a top-level file. I re-checked the doubtful claims against the code and the cited sources; section 1 lists what held and what did not.
+Branch  at `d1533adc`. Read only. Paths are relative to `backend/app/` unless they start with `webui/`, `docs/` or a top-level file. I re-checked the doubtful claims against the code and the cited sources; section 1 lists what held and what did not.
 
 Reports reviewed: `chatlogs-code.md`, `chatlogs-market.md`, `hunting.md`, `uiux.md` (copied beside this one, except `hunting.md`, whose plan is `hunting/PLAN.md`) and the Summary report, which exists only as text in the task (the file `summary.md` was never written; its evidence is in `summary-work/`). [Note for this copy: `summary.md` was written out from that task text after this critique and is copied beside this one. `summary-work/` was a scratch folder of the research run and was not kept, so the files cited from it here and in `summary.md` are not in the repository.]
 

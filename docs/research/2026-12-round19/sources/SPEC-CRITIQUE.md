@@ -1,7 +1,7 @@
 # Round 19 SRC: independent critique of the sources spec
 
 Critic for package SRC, Round 19. Read only: the spec (`docs/research/2026-12-round19/sources/SPEC.md`) and every other
-repository file were left unchanged; this file is the only one written. Base `claude/round19` at `c8cf92ca`, plus the
+repository file were left unchanged; this file is the only one written. Base  at `c8cf92ca`, plus the
 UIF branch `r19/uif` at `3aa7581b` (read for the primitives the spec names) and the sibling specs EVT
 (`events/SPEC.md`), EVR (`events-routing/SPEC.md`) and UIX (`ui/SPEC.md`) for cross-package contracts.
 

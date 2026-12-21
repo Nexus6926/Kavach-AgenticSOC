@@ -2,7 +2,7 @@
 
 > **Pre-build research, kept as a record.** Written on 2026-12-08 before the Round 18 build. Where it differs from the specs and as-built notes in `docs/research/2026-12-round18/` (`chat-log-query/SPEC.md`, `case-summary/SPEC.md`, `ui-ux/FIXES.md`, `hunting/PLAN.md`), those are authoritative. Local paths, ports and the research agent's Journal entry were removed from this copy.
 
-Round 18 research. Branch `claude/round18` at `d1533adc` (0.2.1 Testing candidate). Read-only research: nothing in the repository was edited. Every code claim cites `file:line` (paths relative to `backend/app/` unless they start with `webui/` or `docs/`). Every external claim cites a URL.
+Round 18 research. Branch  at `d1533adc` (0.2.1 Testing candidate). Read-only research: nothing in the repository was edited. Every code claim cites `file:line` (paths relative to `backend/app/` unless they start with `webui/` or `docs/`). Every external claim cites a URL.
 
 Evidence (a scratch folder of the research run, not kept):
 (screenshots `ui-*.png`, `ui2-*.png`, `ui3-*.png`; raw chat streams `run1.json`, `run2.json`; Elasticsearch probe `probe_es.py` and its output `probe_es.json`).

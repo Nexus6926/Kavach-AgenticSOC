@@ -1,7 +1,7 @@
 # Round 13 SPEC (chat): dynamic starters and a neater chat
 
 Status: binding for every Round 13 chat work package. Owner: orchestrator. Branch:
-`claude/round12` (Round 12 is merged into `Testing`; Round 13 is follow-up work on the same
+ (Round 12 is merged into `Testing`; Round 13 is follow-up work on the same
 branch and reaches `Testing` through a pull request).
 
 Later rounds: Round 14 tripled the chat "Timeouts and capacity" defaults and widened their bounds

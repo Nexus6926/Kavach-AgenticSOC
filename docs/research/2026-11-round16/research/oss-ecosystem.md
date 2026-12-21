@@ -4,7 +4,7 @@ Scope: what would make Agentic SOC the ideal free, self-hosted agentic SOC, meas
 free and open-source tools people already run (Wazuh, Security Onion, TheHive and Cortex,
 DFIR-IRIS, Shuffle, OpenCTI, MISP, Velociraptor, Sigma, YARA, Zeek, Suricata, osquery, Graylog,
 OpenSearch Security Analytics, the Elastic free tier, and local models through Ollama, vLLM and
-LiteLLM). Repository state read at `claude/round16`, commit `3cfd5c0`. Work was read-only: no
+LiteLLM). Repository state read at , commit `3cfd5c0`. Work was read-only: no
 repository file was edited. Two scratch probes ran from the scratchpad (a URL-path probe of the
 OpenAI-compatible client and a memory reading of an idle backend on SQLite).
 

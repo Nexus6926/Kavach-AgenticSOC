@@ -529,9 +529,13 @@ References:
 
 ## Documentation
 
-The Help Center bundled with a running Console (**Help Center** at the bottom of the
-navigation rail) is authoritative for the version you installed. The repository pages
-below may describe a newer channel.
+Open **Help Center** at the bottom of the navigation rail. That copy matches the
+build you installed, and it is the one to follow while you use that build.
+
+The table below is the same manual in the repository, plus the engineering notes
+that the Console leaves out. Those notes can be ahead of an installed Help Center
+when you are on a newer channel. Design rounds live under `docs/research/`; each
+folder describes the day it was written, and the index in that folder says so.
 
 | I want to | Start here |
 | --- | --- |
@@ -552,7 +556,7 @@ below may describe a newer channel.
 | Integrate the API | [API reference](docs/reference/api.md), [Permissions](docs/reference/permissions.md) |
 | Understand the design | [Architecture](docs/concepts/architecture.md), [Security model](SECURITY.md), [Compatibility](COMPATIBILITY.md) |
 | Know the limits | [Known limitations](docs/releases/known-limitations.md) |
-| Develop the project | [Developer handoff](docs/HANDOFF.md), [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) |
+| Change the product | [Development guide](docs/development/index.md), then [CONTRIBUTING.md](CONTRIBUTING.md). [HANDOFF.md](docs/HANDOFF.md) is the working log for this checkout. [AGENTS.md](AGENTS.md) is the rulebook a coding agent loads |
 
 ## Repository layout
 

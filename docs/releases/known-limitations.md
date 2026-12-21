@@ -373,19 +373,25 @@ Elasticsearch lane to CI.
 ### An entity answer lists the newest events, while its counts cover them all
 
 The **Matching events** table of an entity answer lists the newest matching events, at
-most 200, and the answer says so. The counts, **Matched as**, the top values and first and
-last seen cover every matching event in the window on Elasticsearch, OpenSearch and Wazuh.
-**Open in Logs** opens the same population on the Logs page, which pages through it.
+most 200, and the answer says so. On Elasticsearch, the counts, **Matched as**, the top
+values, and first and last seen cover every matching event in the window. **Open in Logs**
+opens that same population on the Logs page, which pages through it.
+
+OpenSearch and Wazuh sources save in the catalog and run Test connection. The identity
+check names the Elasticsearch reader, and the counts in this section are the Elasticsearch
+counts. The detail is under
+[OpenSearch and the Wazuh indexer](#opensearch-and-the-wazuh-indexer-cannot-be-read-yet).
 
 **Required change:** none.
 
-### Sources other than Elasticsearch, OpenSearch and Wazuh match an entity in their newest events
+### Sources other than Elasticsearch match an entity in their newest events
 
-Push receivers, the Demo's simulated sources and other connectors have no native entity
-query: chat reads their newest events and keeps the ones that hold the value, so their
-counts read "at least", they give no first seen, and they have no Query block. A network
-(CIDR) on a source that maps its address fields as `keyword` or `text` is "not searched"
-with the reason, never an exact zero.
+Push receivers, the Demo's simulated sources, and the other connectors answer an entity
+from their newest events. Chat keeps the events that hold the value, so their counts
+read "at least". They report first seen when the read covered the window, and they
+include a Query block when the source has one. A network (CIDR) on address fields
+mapped as `keyword` or `text` is reported as "not searched", with the reason.
+OpenSearch and the Wazuh indexer follow the section above.
 
 **Required change:** none.
 
@@ -1232,7 +1238,11 @@ investigations in progress is process-local too: `GET /api/investigations/active
 **AI working** chip, the queue marks and the navigation count show only the runs of the
 backend that serves the request, and a restart forgets them (the case itself keeps the
 run's result). The guard against a second reinvestigation of the same case is held in
-the same list. The [scale-out roadmap](../architecture/ingestion.md#scale-out-roadmap)
+the same list. A runbook's **Auto-run** is process-local in the same way: the
+`autorun_running` flag a case reports (`GET /api/cases/{case_id}/runbooks`, which the
+Console reads to keep the Auto-run button showing "Agent is running…" across a refresh)
+reflects the worker that serves the request, so a second replica would neither see nor
+show the first worker's in-flight Auto-run. The [scale-out roadmap](../architecture/ingestion.md#scale-out-roadmap)
 defines the required worker/lease split. The second-factor sign-in step keeps its
 pending tokens in memory too, at most 10,000; the per-account failure count is stored and
 stays the lasting bound.

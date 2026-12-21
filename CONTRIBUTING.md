@@ -1,33 +1,39 @@
-# CONTRIBUTING.md — Developer workflow
+# Contributing
 
-How to work on **Agentic SOC** (vendor-agnostic). Read
-[`AGENTS.md`](AGENTS.md) first — it is the canonical context (architecture, the 12
-non-negotiables, environment, and the Journal mandate). This file is the practical
-workflow that sits on top of it.
+This is how a change lands in Agentic SOC.
 
-Participation in the project is governed by the
-[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Security vulnerabilities must use the
-private reporting process in [`SECURITY.md`](SECURITY.md#8-responsible-disclosure),
-not a public issue or pull request.
+If the repository is new to you, read the
+[development guide](docs/development/index.md) first. It is the short map of
+branches, the toolchain, and the rules a change has to keep. This file is the
+day-to-day workflow on top of that map: commits, the Journal, review, and the
+gates.
 
-> **Surfaces.** The standalone web UI (`webui/`, Vite + React + Tailwind +
-> shadcn-style primitives on Radix UI) is the **sole primary** UI; the Kibana
-> plugin (`archive/kibana-plugin/tlsoc_agentic_triage/`) is **ARCHIVED** (frozen
-> 2026-06-21, not built/tested/shipped — see §3b). The backend (`backend/`) is
-> OCSF-canonical with a pluggable connector layer and a selectable state backend
-> (ES / Postgres / SQLite).
+[`AGENTS.md`](AGENTS.md) is the rulebook a coding agent loads every session
+(architecture, the twelve invariants, the environment, and the Journal).
+[`docs/HANDOFF.md`](docs/HANDOFF.md) is the working log for the checkout you
+have: what landed recently, how to run the tests, and where the code lives.
 
-> The build/dev environment is an **ephemeral** cloud container: the repo is
-> cloned fresh and reclaimed on inactivity. **Commit + push or it is lost.**
-> (`docs/ENVIRONMENT.md` §1.)
+Participation follows [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Report a
+security vulnerability through the private process in
+[`SECURITY.md`](SECURITY.md#8-responsible-disclosure).
+
+The Console in `webui/` is the interface we ship (Vite, React, TypeScript,
+Tailwind, Radix). The Kibana plugin under `archive/kibana-plugin/` is the
+2026-06-21 archive. New interface work goes in `webui/`. The backend normalises
+events to OCSF and stores its own bookkeeping in Elasticsearch, PostgreSQL, or
+SQLite.
+
+A clone on your own machine stays where you put it. If a session runs in a
+temporary container, commit and push before that session ends.
+[`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md) describes that environment.
 
 ## 1. Branch, commits, and the Journal mandate
 
 - **Branches:** merge feature work into `Testing`, the protected integration
   branch. After its full release gate passes, promote that accepted source tree to
   `main`, the protected **Stable** branch, and re-run the gates on the resulting
-  `main` commit. Do not develop directly on `main`, and
-  do not maintain a parallel prerelease branch under another name. See
+  `main` commit. Feature work lands on `Testing`. `main` receives the accepted
+  tree. The integration branch keeps the name `Testing`. See
   [`docs/releases/channels.md`](docs/releases/channels.md). Commit focused changes;
   push only when asked. The remote uses `Testing` as the integration branch and `main`
   for accepted Stable source; on 2026-12-02 `main` was the repository's default branch (maintainer action M1). Repository administrators must keep the required
@@ -108,9 +114,11 @@ overhaul.
   [`docs/development/ui-standard.md`](docs/development/ui-standard.md) for every
   routed page, shared shell component, loading state, theme surface, and navigation
   change. Round-specific design docs are history, not a second current standard.
-- **Reuse `SourceEditor`** (`src/soc/components/SourceEditor.tsx`) for anything
-  that renders an `AuthField[]` — it turns a connector manifest into a validated
-  form, so a new source needs zero bespoke UI.
+- **Source UI lives in `src/soc/sources/`** (the source page, the Add-a-source
+  flow, sections, and draft/save/status). Reuse those building blocks — and the
+  shared `SourceEditor` form (`src/soc/components/SourceEditor.tsx`) they compose,
+  which turns a connector manifest's `AuthField[]` into a validated form — so a new
+  source needs zero bespoke UI.
 - **Typed API client.** Route all calls through `src/lib/api.ts` (non-2xx →
   `ApiError` carrying the backend `detail`).
 
@@ -286,7 +294,7 @@ diagnosable quality checks plus one fail-closed aggregate:
 | Repository & version contracts | Canonical SemVer, release-channel, package, image, Compose, OpenAPI, and documentation metadata agree. |
 | Backend tests (offline) | The complete fake-ES/mock-LLM/SQLite suite passes, including deny-by-default route authorization coverage. |
 | Verdict stability gate | A deterministic two-arm run of frozen fixtures through the real pipeline, with a declared sensitivity model and no key or network, fails when runbook guidance or prompt text moves the FALSE_POSITIVE-verdict or close-eligible rate more than 15 points between the guided and unguided arms or from the rates recorded on the fixtures. |
-| Backend package integrity | The sdist and wheel build, install, report the canonical version, and contain required runbooks, playbooks, model, and ATT&CK data. |
+| Backend package integrity | The sdist and wheel build, install, report the canonical version, and contain required runbooks, model, and ATT&CK data. |
 | Backend startup smoke | Production dependencies import, feature routers discover, the ASGI lifespan starts on isolated SQLite state, and liveness reports the expected version. |
 | PostgreSQL & Redis acceptance | The supported PostgreSQL+pgvector state path boots against pinned service images, readiness proves a real KV write/read, the vector extension exists, and Redis responds. Every `backend/tests/test_postgres_*.py` module then runs against the live service, and the step fails if any of them is skipped or executes no test. |
 | N to N-1 rollback acceptance | This release boots on a scratch PostgreSQL database and writes an audit export job, the migrated runbook corpus and changed runbook settings; the previous release pinned in `scripts/rollback_previous_release.json` then boots on that data and this release boots again. A second scenario boots this checkout as the previous release on synthetic future data (an unknown job kind, unknown preference keys, a marker-identified corpus) that it must keep. Any safe-stop, refused knowledge projection, re-embedding on every retrieval, failed health check or lost runbook setting fails it. |

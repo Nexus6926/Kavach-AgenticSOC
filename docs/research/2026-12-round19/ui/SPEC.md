@@ -1,7 +1,7 @@
 # Round 19 standardisation sweep and measured smoothness (UIX): specification
 
 Package UIX of Round 19 (DECISIONS "UIX", critique 2.5 and 4.3 UIX, D24, D26). Revision 1 (2026-12-13), after the
-independent critique `SPEC-CRITIQUE.md`; section 13 records how each finding was resolved. Base: `claude/round19`
+independent critique `SPEC-CRITIQUE.md`; section 13 records how each finding was resolved. Base: 
 after UIF merges (UIF branch `r19/uif`, head `07a1f17f`, the UIF review fixes; its API is quoted from that code,
 not from its plan). Version stays 0.2.1; the What's new update id is `0.2.1.2026-12-r19`. Everything here is
 Console work except five small backend pieces (section 4). No em or en dashes anywhere the builder writes; British

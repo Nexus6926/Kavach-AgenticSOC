@@ -1,6 +1,6 @@
 # Round 16 research: "What's new" screen and the Communication release tracker
 
-Report key: `whats-new`. Read-only research on branch `claude/round16` (HEAD `3cd362c`, base
+Report key: `whats-new`. Read-only research on branch  (HEAD `3cd362c`, base
 `3cfd5c0`). Nothing in the repository was edited.
 
 Operator asks covered here:
@@ -278,7 +278,7 @@ Rules the generator enforces (all stdlib):
   `area` in a closed list (`cases`, `chat`, `dashboards`, `detection`, `intelligence`,
   `automation`, `security`, `administration`, `platform`, `help`).
 - Plain text only: reject `<`, `>`, raw URLs and Markdown links; allow only `**bold**` and
-  `` `code` `` (what `webui/src/soc/components/Markdown.tsx` renders, HTML-injection-safe).
+   `code`  (what `webui/src/soc/components/Markdown.tsx` renders, HTML-injection-safe).
   Length bounds: title 80, summary 200, each detail 280, at most 12 details, at most 8
   featured highlights per update.
 - `open.page` must be a page id in `backend/app/knowledge/console_map.json` (generated from

@@ -1,6 +1,6 @@
 # Round 12 SPEC: chat without limits, working indicator, Remember me, reports, Overview, Case Manager
 
-Status: binding for every Round 12 work package. Owner: orchestrator. Branch: `claude/round12`
+Status: binding for every Round 12 work package. Owner: orchestrator. Branch: 
 (PR into `Testing` at the end of the round).
 
 Later rounds: Round 14 tripled the chat "Timeouts and capacity" defaults and widened their bounds
@@ -26,7 +26,7 @@ Inputs (read the parts your package cites; they are the evidence base):
 ## 1. Operator asks (this round)
 
 1. Chat does not use the full width when the side menus are collapsed.
-2. A small icon or animated logo on the left side while the agent works (like Claude).
+2. A small icon or animated logo on the left side while the agent works (like the coding agent).
 3. No truncation, no "Continue where this stopped", no token or step limits on chat answers or
    conversations. Chat is an explicit exception.
 4. More chat functionality, benchmarked against Palo Alto, Amazon, Google, Microsoft, CrowdStrike,

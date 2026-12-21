@@ -3,7 +3,7 @@
 > **Pre-build research, kept as a record.** Written on 2026-12-08 before the Round 18 build. Where it differs from the specs and as-built notes in `docs/research/2026-12-round18/` (`chat-log-query/SPEC.md`, `case-summary/SPEC.md`, `ui-ux/FIXES.md`, `hunting/PLAN.md`), those are authoritative. Local paths, ports and the research agent's Journal entry were removed from this copy.
 
 Scope: every Console page except the case Summary tab and chat log querying (other agents cover those).
-Tree: branch `claude/round18` at `d1533adc` (0.2.1 Testing candidate). Read-only; the repository was not changed.
+Tree: branch  at `d1533adc` (0.2.1 Testing candidate). Read-only; the repository was not changed.
 
 Method:
 

@@ -231,7 +231,7 @@ untrusted; secrets boolean-only). Backend untouched (`case_manager.py` byte-iden
 - **Branding contrast** — `PUT /api/branding` computes `contrast_warnings` +
   `auto_corrected` server-side (the editor already degraded gracefully).
 - **Polish** — distinctive-UI page archetypes / editorial charts / display type; a WCAG
-  2.2 pass; docs sync (this file + CLAUDE.md / ROADMAP.md / README.md / DEPLOY.md /
+  2.2 pass; docs sync (this file + AGENTS.md / ROADMAP.md / README.md / DEPLOY.md /
   ENVIRONMENT.md / HANDOFF.md / .env.example).
 
 ---

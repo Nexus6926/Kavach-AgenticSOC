@@ -1,6 +1,6 @@
 # Round 19 UIX: as built
 
-Package UIX of Round 19 (standardisation sweep and measured smoothness), built on branch `r19/uix` from
+Package UIX of Round 19 (standardisation sweep and measured smoothness), built `r19/uix` from
 `c7088cbd` in two parts, one commit per item of SPEC section 10. Part 1 built the backend and P0, (a) to (g); part 2
 built P1, (h) to (n). This file is the acceptance checklist of SPEC 7.4 item 1: every sweep finding critique 4.3
 assigns to UIX, where it was closed, and its screenshot, or why it is open. The wire shapes, the error sentences and

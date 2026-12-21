@@ -2,7 +2,7 @@
 
 Package SRC of Round 19, folding into the untagged 0.2.1 candidate (update id `0.2.1.2026-12-r19`). Binding inputs: the orchestrator's DECISIONS
 (house rules, D9 to D12, D26), the sources discovery report, the completeness critique (sections 1 to 3 binding, 4.3 SRC acceptance) and this
-spec's independent critique (`SPEC-CRITIQUE.md`, 39 findings, resolved in section 12). Code claims were re-read on `claude/round19` at
+spec's independent critique (`SPEC-CRITIQUE.md`, 39 findings, resolved in section 12). Code claims were re-read on  at
 `c8cf92ca`, UIF primitives on `r19/uif` at `3aa7581b`. "Verified" means read in code or reproduced; "decided here" means this spec chooses it and
 the builder needs no further decision. British spelling and sentence case in all copy; no em or en dashes anywhere.
 
@@ -736,7 +736,7 @@ removed." with "Back to sources".
   <filter>"), "Sample N of M", "Fields | Raw | Normalised" (a path, type, value table with a filter; raw JSON in its own scrolling mono block; the
   OCSF class, filled paths and "Not mapped" keys).
 - **Copy report**: Markdown built in the Console: "# Agentic SOC source test", name, type, endpoint, time with zone, overall, then per group "- Pass,
-  Reach and TLS: <summary>" with remediations as sub-items. Server strings have `\`, `` ` ``, `*`, `_`, `[`, `]`, `<`, `>`, `#`, `|`, `!`, `(`, `)`
+  Reach and TLS: <summary>" with remediations as sub-items. Server strings have `\`,  ` , `*`, `_`, `[`, `]`, `<`, `>`, `#`, `|`, `!`, `(`, `)`
   escaped with a backslash and newlines and tabs turned into spaces; no samples or request bodies. Toast "Report copied".
 - **Keyboard**: summary actions (Run test, Copy report, Options, Stop), then each row's disclosure in order, and inside an open row: Re-run this
   check, fixes, Copy request, the sample controls. Enter and Space toggle a row; Escape closes Options. An `h3` per group.

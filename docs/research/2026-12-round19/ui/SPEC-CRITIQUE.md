@@ -5,7 +5,7 @@ smoothness). Read only: no repository file other than this one was changed. Writ
 
 Inputs: the SPEC, `DECISIONS.md`, `critique.md` sections 1 to 3 and 4.3 UIX, `sweep.md`, the other Round 19
 specs (`events/`, `events-routing/`, `sources/`, `runbook-trials/`), the main checkout at `c8cf92ca` and the UIF
-branch `r19/uif` at `3aa7581b` (worktree `.claude/worktrees/wf_af42928c-c0e-1`). A seeded Demo was run on ports
+branch `r19/uif` at `3aa7581b` (worktree `.`). A seeded Demo was run on ports
 18525 and 15525 to check data claims, then stopped.
 
 ## 0. Verdict

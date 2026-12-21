@@ -176,10 +176,10 @@ status, not the grouping.
     — not a literal LangGraph subgraph split of evidence-gathering vs. reasoning.
 15. **◔ Memory** — entity memory (host/user/IP rollups auto-injected) + episodic
     investigation traces (Mem0 integrates with LangGraph's Store). **Shipped as a
-    different shape**: an operator-authored, durable `MemoryStore` (Claude.ai-
+    different shape**: an operator-authored, durable `MemoryStore` (a chat product-
     style facts, auto-injected into investigations + chat) — not auto-captured
     entity rollups or Mem0-backed episodic traces.
-16. **○ MCP** — expose our tools/cases as an MCP server (Claude Code/Cursor/IDEs);
+16. **○ MCP** — expose our tools/cases as an MCP server (the coding agent Code/Cursor/IDEs);
     optionally consume external MCP servers (treat all MCP I/O as UNTRUSTED — 30+
     MCP CVEs in early 2026; fence like we fence OCSF `unmapped`). **Not built.**
     Genuinely open; tracked in `ROADMAP.md`'s backlog.

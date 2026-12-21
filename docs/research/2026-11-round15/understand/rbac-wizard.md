@@ -2,7 +2,7 @@
 
 Reader scope: (a) RBAC model, (b) settings GET/PUT path, (c) fresh re-auth + confirm
 primitives, (d) Console surfaces showing RBAC state, (e) setup wizard mock-runtime copy,
-(f) which roles could own "team activity". Branch `claude/round15` = `origin/Testing`
+(f) which roles could own "team activity". Branch  = `origin/Testing`
 at `c4227bd`. Read only; no repository file edited.
 
 ---
@@ -22,8 +22,8 @@ class RBACConfig(BaseModel):
     rbac_grants_version: int = RBAC_GRANTS_VERSION (=2)  # :3434
 ```
 
-* Docstring (`:3401-3409`): "``enabled`` defaults to ``False`` for full back-compat: when
-  auth is ON but RBAC is OFF, every authenticated user is treated as ``super_admin``".
+* Docstring (`:3401-3409`): "enabled defaults to False for full back-compat: when
+  auth is ON but RBAC is OFF, every authenticated user is treated as super_admin".
 * `_normalise_grant_layers` (`:3436-3497`, `mode="before"`) rewrites the retired
   `playbooks` grants onto `runbooks` in every layer and stamps `rbac_grants_version`; a
   block is "legacy" only when it carries all of `_RBAC_PERSISTED_MARKERS`
@@ -67,7 +67,7 @@ accounts' real roles are visible from `GET /api/users` (users:manage) and
 ### a.3 Policy: `backend/app/rbac/policy.py` (1050 lines)
 
 Module docstring (`:1-35`) states the three modes: "auth DISABLED → everything allowed;
-auth ON, rbac OFF → every authenticated user is treated as ``super_admin``; auth ON,
+auth ON, rbac OFF → every authenticated user is treated as super_admin; auth ON,
 rbac ON → :func:`can` is consulted".
 
 **Resources and actions vocabulary** `RESOURCES` (`:51-101`), 24 resources:
@@ -325,7 +325,7 @@ Console code reads it (grep). Docs use it as the verification step.
 
 1. **`webui/src/soc/pages/settings/security.tsx`** (`OrgSecuritySection`, 71 lines):
    `const { authEnabled, rbacEnabled, role } = useAuth();` (`:33`). Group "Posture",
-   caption ``What the backend enforces now. You are signed in as ${roleLabel(role)}.``
+   caption What the backend enforces now. You are signed in as ${roleLabel(role)}.
    (`:41-42`; with RBAC off this always says "Super admin"). Rows:
    * `label="Authentication"` help "Every request needs a signed-in account." status
      `Enforced` / `Off` (`:44-49`).
@@ -424,7 +424,7 @@ justification in the test comment).
 | 816 | workspace note | `'Demo is active. The next two steps are optional; sample activity and the mock AI runtime are already available.'` | demo | fine |
 | 817 | workspace note | `'Live mode is selected. Add at least one source and provider key for full triage capability.'` | live | fine |
 | 1281 | `KEY_FIELDS` OpenAI | `'Default runtime for GPT-5.6 Luna completion roles and vector embeddings.'` | both | fine |
-| 1286 | Anthropic | `'Optional alternate runtime for Claude models.'` | both | fine (but see e.3) |
+| 1286 | Anthropic | Anthropic API key, optional alternate runtime | both | fine (but see e.3) |
 | 1291 | Embedding | `'Optional. Leave blank to reuse the OpenAI key for knowledge retrieval.'` | both | fine |
 | 1318-1319 | Keys heading | "Connect the models that investigate cases" / "Add at least one provider for live reasoning. Model selection, budgets, and routing stay configurable in Settings after launch." | both | fine |
 | 1322 | Alert variant | `demoMode ? 'info' : anyConfigured ? 'success' : 'warning'` | | |
@@ -434,7 +434,7 @@ justification in the test comment).
 | 1339 | AlertDescription | `'Demo investigations run against the deterministic mock runtime at no inference cost. A live key is optional.'` | demo | fine |
 | 1341 | AlertDescription | `'New credentials replace only the provider you update; existing secret values are never shown.'` | live + key | fine |
 | 1342 | AlertDescription | **`'You can continue without a key, but live investigations will use the limited mock runtime until a provider is added.'`** | live, no key | **the reported bug** |
-| 1351 | field description suffix | `` `${field.description} Stored write-only; the Console reports only whether it is configured.` `` | | fine |
+| 1351 | field description suffix |  `${field.description} Stored write-only; the Console reports only whether it is configured.`  | | fine |
 | 1362 | footnote | "Typed keys save automatically whenever you leave this step." | | fine |
 | 1404 | Review heading | `'Demo workspace is ready'` | demo | fine |
 | 1406 | Review heading | `'Ready for live triage'` | live, source + key | see e.3 |
@@ -442,7 +442,7 @@ justification in the test comment).
 | 1409 | Review description | `'Sample cases and the mock runtime are available as soon as you launch.'` | demo | fine |
 | 1411 | Review description | `'Your source and AI runtime are connected. Polling and triage can begin after launch.'` | live full | fine |
 | 1412 | Review description | `'You can launch now, but the Console will remain partially configured until the warnings below are resolved.'` | live partial | fine |
-| 1453-1466 | `ReadinessRow` "AI runtime" | key: `` `Configured: ${Anthropic, OpenAI}` ``; demo: `'Deterministic mock runtime · no inference cost'` (`:1464`); live no key: **`'No provider configured · mock runtime only'`** (`:1465`) | | **wrong for live** |
+| 1453-1466 | `ReadinessRow` "AI runtime" | key:  `Configured: ${Anthropic, OpenAI}` ; demo: `'Deterministic mock runtime · no inference cost'` (`:1464`); live no key: **`'No provider configured · mock runtime only'`** (`:1465`) | | **wrong for live** |
 | 1475-1479 | "Automation posture" | "Enabled by default. Tunes investigation routing and groups related cases. Close and escalation decisions remain deterministic. Setup does not change an existing automation policy." badge "On by default" | | fine |
 | 1516 | `ReadinessRow` status | `'Ready'` / `'Needs attention'` / `'Optional'` | | |
 

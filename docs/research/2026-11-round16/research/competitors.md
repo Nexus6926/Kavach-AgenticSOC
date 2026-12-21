@@ -1,6 +1,6 @@
 # Round 16 research: AI and agentic SOC competitors (key: competitors)
 
-Date of research: 2026-11-24. Repository state read: branch `claude/round16`, commit `3cfd5c0`
+Date of research: 2026-11-24. Repository state read: , commit `3cfd5c0`
 (Round 15 merged into Testing). Work was read-only.
 
 ## 0. Method and caveats

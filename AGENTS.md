@@ -1,12 +1,14 @@
 # AGENTS.md — Agentic SOC (master context for all agents)
 
-> **New here? Read [`docs/HANDOFF.md`](docs/HANDOFF.md) first** (where we are, how to
-> run it, what's done/next), then this file.
+> **People:** the product manual is the [Help Center](docs/index.md). To change
+> the code, start with the [development guide](docs/development/index.md), then
+> [CONTRIBUTING.md](CONTRIBUTING.md). This file is the rulebook a coding agent
+> loads. It is long because the agent has to keep the invariants in view.
 >
-> **READ THIS FIRST, EVERY SESSION.** This is the single source of truth for the
-> project: what it is, how it is built/deployed, the environment, the rules, and
-> the current roadmap. It is written for Codex agents (and humans) so any
-> fresh session can become productive immediately.
+> **Agents:** read [`docs/HANDOFF.md`](docs/HANDOFF.md) first (where this tree
+> is, how to run it, what is done and what is next), then this file, every
+> session. This file is the source of truth for what the product is, how it is
+> built and deployed, the environment, and the rules.
 >
 > ## ⛔ NON-NEGOTIABLE PROCESS RULE — UPDATE THE JOURNAL
 > **Every agent (including the orchestrator) MUST append an entry to
@@ -1411,8 +1413,8 @@ cp .env.example .env   # set TLSOC_PG_PASSWORD + at least one LLM key
 
 ## 10. Current status & roadmap
 
-**Round 19 is the newest work**: a UI foundations package and five packages on branch
-`claude/round19` (from `b35d7587`, Round 18's merge into `Testing`), each reviewed twice and
+**Round 19 is the newest work**: a UI foundations package and five packages
+(from `b35d7587`, Round 18's merge into `Testing`), each reviewed twice and
 fixed (UIF built first in one part, the five packages each in two parts), then merged with two
 integration agents fixing the seams and an integration review of the merged tree (42 confirmed
 findings, fixed in five groups with five more items found on the way, 47 in all), folding into
@@ -1428,7 +1430,7 @@ plus the plan for investigator log access and a daily event review
 (`docs/research/2026-12-round19/hunting/PLAN.md`). See the Round 19 bullet in the round summary
 below; the specs and as-built notes are in `docs/research/2026-12-round19/` (`events-routing/`,
 `events/`, `sources/`, `runbook-trials/`, `ui/`, `ui-foundations/`, `hunting/`). **Round 18**
-(three packages, each independently reviewed, merged on branch `claude/round18` from `d1533adc`
+(three packages, each independently reviewed, merged  from `d1533adc`
 and into `Testing` as `b35d7587`, PR #157, with an integration review of the merged tree and its
 fixes, 24 confirmed findings) folded into the same untagged **0.2.1** Testing candidate (no
 version change): chat log querying on Elasticsearch, so "investigate all logs from this IP" (or
@@ -1438,13 +1440,13 @@ round of interface fixes from a heuristic sweep (UIX), plus the threat hunting p
 (`docs/research/2026-12-round18/hunting/PLAN.md`). See the Round 18 bullet in the round summary
 below; the specs and as-built notes are in `docs/research/2026-12-round18/` (`chat-log-query/`,
 `case-summary/` with its measurement script, `ui-ux/`). **Round 17** (four packages, each
-independently reviewed, merged on branch `claude/round17` from `2e5f1835` and into `Testing` as
+independently reviewed, merged  from `2e5f1835` and into `Testing` as
 `d1533adc`, PR #155) opened the **0.2.1** Testing candidate (documentation line 0.2): the
 earlier sign-in page with an Enter your code step (R17-SIGN), the case Summary in place of the
 Brief (R17-SUM), most runbook text fields and lists ten times larger with the guidance limit as
 a setting (R17-LIM), and runbook trials, In trial then Published (R17-TRIAL). See the Round 17
 bullet in the round summary below; the Summary's measurement script is in
-`docs/research/2026-12-round17/case-summary/`. **Round 16** was built on branch `claude/round16`
+`docs/research/2026-12-round17/case-summary/`. **Round 16** was built 
 (from `3cfd5c0` on `Testing`) and merged into `Testing` as `72eafaf4` (PR
 #144), heading to the 0.2.0 release: the AI
 agent's work shown live on a case, a cleaner and segregated Case Manager, a quiet sign-in page,
@@ -1459,7 +1461,7 @@ independently reviewed: a security package first, the version move, the contract
 packages by file ownership, the feature packages, the integration packages, then records,
 screenshots and the frozen release preparation. Round 15 (a Console switch for role-based access,
 honest setup-wizard copy, a Team activity page, screenshots on cases, a random review of
-automatically closed cases and a cleaner Case Manager) was built on branch `claude/round15`
+automatically closed cases and a cleaner Case Manager) was built 
 (from `c4227bd` on `Testing`) as a foundation package, five feature packages, an entry package,
 an integration package and a records package, each independently reviewed, then a cross-cutting
 review of the integrated tree (50 candidate findings, 46 confirmed and fixed), and merged into
@@ -1467,7 +1469,7 @@ review of the integrated tree (50 candidate findings, 46 confirmed and fixed), a
 `docs/research/2026-11-round15/SPEC.md`, whose §8 "As built" records what shipped, the contract
 resolutions, the known limitations and the closing gates. Round 14 (one console grammar, a Dashboards library, an audit log you
 can use, rule drill-down and one Runbooks feature that replaces playbooks) was built on
-branch `claude/round14` (from `1cf20a7`, after Round 13 merged into `Testing`) and merged into
+branch  (from `1cf20a7`, after Round 13 merged into `Testing`) and merged into
 `Testing`; see the Round 14 bullet in the round summary below and
 `docs/research/2026-10-round14/SPEC.md`, whose §11 "As built" records what shipped, the
 contract resolutions and the known limitations. Round 13 (chat: dynamic $0 starters, anchored
@@ -1581,7 +1583,7 @@ raw hex, chart ramps colour-vision separable, 364 login accent composites); `che
 drift (293 paths); `docs:check`, `check_version`, `check_ci_contract` (3 workflows, 3 shipping
 Dockerfiles), `check_docs` (84 pages) and `build_app_knowledge --check` (877 chunks) pass.
 
-**Round 19 baseline (2026-12-14, Round 19 closing gates on `claude/round19` after the integration
+**Round 19 baseline (2026-12-14, Round 19 closing gates on  after the integration
 review fixes, the leftovers, the chat open-list fix and the records):** backend **15,538 pytest**
 passed, 31 skipped and 0 failed with the sandbox's proxy and AWS variables unset as CI runs; ruff
 fatal clean over `backend/app`, `backend/tests`, `updater/agentic_soc_updater` and `scripts`; webui
@@ -1603,7 +1605,7 @@ against 400), the Cases interaction delay at that scale (96 to 128 ms against 12
 Runbooks first-load layout shift (0.102, and 0.095 to 0.106, against 0.1) still read over, as
 `docs/releases/known-limitations.md` records.
 
-**Round 18 baseline (2026-12-09, Round 18 closing gates on `claude/round18` after the integration
+**Round 18 baseline (2026-12-09, Round 18 closing gates on  after the integration
 fixes and the records):** backend **14,631 pytest** passed, 29 skipped and 0 failed with the
 sandbox's proxy and AWS variables unset as CI runs; ruff fatal clean; webui **10,340 Vitest** specs
 passed, 21 skipped / 822 files with zero stderr or captured console output (the 21 are the
@@ -1799,7 +1801,7 @@ a retelling — do not re-derive round detail from here.
   correctness; SSE + cache + rate-limit + lock-registry bounds. **#3 verified clean —
   `decide()` untouched.** Green: 1942 pytest / webui 1349 Vitest unchanged. See the
   2026-07-15 `Journal.md` entry + the matching `CHANGELOG.md` Development snapshot.
-- **Round 11** (2026-08-22, on `claude/dashboard-user-management-improvements-av091r`,
+- **Round 11** (2026-08-22, on ,
   PR to `Testing`) — 10 operator requests in five groups, each built/tested by its own
   sub-agent and adversarially reviewed: the landing dashboard renamed **Cyber Defence
   Center** + hover/focus trendlines on every metric with an honest series (new
@@ -1819,7 +1821,7 @@ a retelling — do not re-derive round detail from here.
 - **Chat revamp** (2026-10-07→09, PR #129 into `Testing`) — Workspace Chat rebuilt as a
   read-only multi-lookup analyst assistant with blocks, citations, reports and a live
   token meter; see `docs/research/2026-10-chat-revamp/SPEC.md` (A1–A38) and `BLOCKS.md`.
-- **Round 12** (2026-10-10→, branch `claude/round12`, PR to `Testing`) — 11 operator asks,
+- **Round 12** (2026-10-10→, , PR to `Testing`) — 11 operator asks,
   17 decisions, the round SPEC's 16 work packages (WP-FEAT ran as A and B, and WP-GEN
   regenerated the generated artefacts), each implement → two adversarial reviews → fix:
   **chat without limits** (`chat_agent.limits_mode="unlimited"` by default with a one-time
@@ -1858,7 +1860,7 @@ a retelling — do not re-derive round detail from here.
   rail; Demo answers every starter and chip. `decide()` untouched (#3). Records:
   `docs/research/2026-10-round13/SPEC-chat.md` (§10 "As built"), chat-revamp SPEC
   amendments A64 to A68, BLOCKS amendments 32 and 33, and the Round 13 `Journal.md` entries.
-- **Round 14** (2026-10-25→29, branch `claude/round14`, PR to `Testing`): nine operator asks.
+- **Round 14** (2026-10-25→29, , PR to `Testing`): nine operator asks.
   The automatic sign-out notice no longer states the session length; the Audit log is a
   server-paged page with three scopes, search, an inspector side sheet and an audited CSV or
   JSON Lines export (`audit:export`, fresh sign-in; `routes_audit`, new record fields, request
@@ -1879,7 +1881,7 @@ a retelling — do not re-derive round detail from here.
   the gateway (#6); storage is KV only (#12). Records: `docs/research/2026-10-round14/SPEC.md`
   (§11 "As built"), chat-revamp SPEC amendments A69 to A73, BLOCKS amendments 36 to 39, and the
   Round 14 `Journal.md` entries.
-- **Round 15** (2026-11-23→24, branch `claude/round15`, PR to `Testing`): six operator asks. A
+- **Round 15** (2026-11-23→24, , PR to `Testing`): six operator asks. A
   **role-based access switch** on Roles & permissions (`PUT /api/rbac`; only a stored Super admin,
   with a strict fresh sign-in; `PUT /api/settings` answers `409 rbac_switch_moved`); truthful
   **setup-wizard** wording (`llm/readiness.py` `ai_runtime_status`; Ready for live triage needs a
@@ -1898,7 +1900,7 @@ a retelling — do not re-derive round detail from here.
   accounts are for Super admins only. `decide()` untouched (#3); no new model call (#6); storage
   is KV only (#12); no new dependency; the entry baseline ratcheted down to 329,080 B. Records:
   `docs/research/2026-11-round15/SPEC.md` (§8 "As built") and the Round 15 `Journal.md` entries.
-- **Round 16** (2026-11-24 to 26, branch `claude/round16` from `3cfd5c0`, PR to `Testing`, then
+- **Round 16** (2026-11-24 to 26, branch  from `3cfd5c0`, PR to `Testing`, then
   release 0.2.0): ten operator asks. **Visible AI work**: a server registry of queued and
   running AI runs (`engine/investigation_registry.py`, process local, `GET
   /api/investigations/active`, `case.investigation` frames on a new `investigations` topic), the
@@ -1944,7 +1946,7 @@ a retelling — do not re-derive round detail from here.
   bug hunt in `docs/research/2026-11-round16/review/bug-hunt.md`, the acceptance pass in
   `docs/research/2026-11-round16/acceptance/acceptance-pass.md`, and the Round 16
   `Journal.md` entries.
-- **Round 17** (2026-12-02, branch `claude/round17` from `2e5f1835`, heading to 0.2.1): four
+- **Round 17** (2026-12-02, branch  from `2e5f1835`, heading to 0.2.1): four
   operator asks, built as four packages, each independently reviewed, then merged and gated
   together. **The sign-in page and the code step** (R17-SIGN): the operator asked for the
   earlier sign-in look and an aesthetic one-time-code page. The Round 15 identity canvas
@@ -2003,7 +2005,7 @@ a retelling — do not re-derive round detail from here.
   values stay fenced (#9); one new KV namespace, `runbook_trials`, and no new index or table
   (#12); no new dependency. A randomised human arm is a known limitation; the round's others
   are in `docs/releases/known-limitations.md` under Version 0.2.1.
-- **Round 18** (2026-12-08 to 09, branch `claude/round18` from `d1533adc`, folding into the
+- **Round 18** (2026-12-08 to 09, branch  from `d1533adc`, folding into the
   untagged 0.2.1 candidate): three operator asks, built as three packages, each reviewed and
   fixed, then merged, reviewed again as one tree (24 confirmed findings, all fixed or left to
   these records) and gated together. **Chat log querying on Elasticsearch** (LOGQ): the
@@ -2054,7 +2056,7 @@ a retelling — do not re-derive round detail from here.
   `docs/releases/known-limitations.md` under Version 0.2.1; the hunting December MVP and
   January backlog are ROADMAP section L.
 
-- **Round 19** (2026-12-12 to 13, branch `claude/round19` from `b35d7587`, folding into the
+- **Round 19** (2026-12-12 to 13, branch  from `b35d7587`, folding into the
   untagged 0.2.1 candidate): five operator asks, built as a UI foundations package (UIF) and
   five packages from six specifications, each critiqued independently; UIF was built first,
   reviewed twice and fixed, and each of the five packages was built in two parts, reviewed twice

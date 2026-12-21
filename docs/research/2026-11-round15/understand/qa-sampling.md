@@ -3,7 +3,7 @@
 Reader: QA sampling. Read-only map of everything a "randomly send a share of automatically
 closed cases to an analyst for manual review and collect their feedback" feature must
 integrate with. All paths are relative to `/home/user/Kavach-AgenticSOC`. Branch
-`claude/round15` at `b49780c` ("Journal: Round 15 start"), working tree clean.
+ at `b49780c` ("Journal: Round 15 start"), working tree clean.
 
 Working name used below: **auto-close review** (a sample, a review, a reviewer). Avoid
 the word "playbook" (AGENTS.md naming contract) and do not mint `tlsoc_*` identifiers.

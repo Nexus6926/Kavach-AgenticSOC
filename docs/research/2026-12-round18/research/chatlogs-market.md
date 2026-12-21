@@ -2,7 +2,7 @@
 
 > **Pre-build research, kept as a record.** Written on 2026-12-08 before the Round 18 build. Where it differs from the specs and as-built notes in `docs/research/2026-12-round18/` (`chat-log-query/SPEC.md`, `case-summary/SPEC.md`, `ui-ux/FIXES.md`, `hunting/PLAN.md`), those are authoritative. Local paths, ports and the research agent's Journal entry were removed from this copy.
 
-Date: 2026-12-08. Branch read: `claude/round18` at `d1533adc` (read only).
+Date: 2026-12-08. Branch read:  at `d1533adc` (read only).
 Scope: how security products let an analyst query logs by chat, ES|QL facts for Elasticsearch 8.19, how to let a model author a query safely, and a concrete recommendation.
 
 ## 1. Key findings

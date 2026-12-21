@@ -1,22 +1,62 @@
-# Developer & Agent Handoff — START HERE
+# Engineering handoff
 
-> **If you are a new chat session or a developer picking this up cold, read this file first,
-> then [`AGENTS.md`](../AGENTS.md) (the canonical rulebook).** `CLAUDE.md` is only a
-> forwarding entry point so Claude and Codex load the same instructions. This is the single
-> source of truth for *where we are*, *how to run it*, *what's done*, and *what's next*.
-> Everything in here is verified against the repo as of the date below — not from memory.
+The product manual is the [Help Center](index.md). It ships in the Console and matches the installed build.
 
-- **Repo:** `ARYDESTROYER/Kavach-AgenticSOC`  ·  **Integration target:** `Testing`  ·  **Date:** 2026-12-19
-- **Lab work after Round 19 (newest on this Testing tree, 2026-12):** runbook
+People changing the code start with the [development guide](development/index.md), then [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+This file is the working log for the checkout: what landed recently, how to run the tests, and where the code lives. A coding agent reads it at the start of a session, then [AGENTS.md](../AGENTS.md).
+
+Checked against this tree on 2026-12-21. The repository named in these docs is `ARYDESTROYER/Kavach-AgenticSOC`. Feature work merges to `Testing`. Accepted work promotes to `main`.
+
+## What changed most recently
+
+A review fix on the `agentic-vm` line is in this tree as of 2026-12-21.
+
+The event-deferred drain orders rows by `decided_at_ms`, stored as a 64-bit integer, so an epoch-millisecond timestamp fits in PostgreSQL. The regression test is in `backend/tests/test_postgres_state_acceptance.py` and runs against a real PostgreSQL.
+
+Windows identifier paths stay in the model projection. Free-text search uses the text fields. Those identifier paths are `event.code`, the `winlog.event_data` SIDs, and the Kerberos `PreAuthType`, `Status`, and `TicketEncryptionType` fields.
+
+Runbook Auto-run keeps its busy state across a refresh. The Console reads `autorun_running` from the server and announces the real outcome: an unfinished lookup or check, a remaining action or approval, or a finished investigation. A person starts it with `POST /api/cases/{case_id}/runbooks/{run_id}/autorun`, which needs `runbooks:run` and `sources:read`. The preferences `runbooks.auto_execute` and `runbooks.auto_execute_decide` both default to off.
+
+Silent-host diagnostics (`host_freshness`, `hosts_silent`) read the live feeds of enabled Elasticsearch sources and report their counters on `GET /api/diagnostics/health`. OpenSearch and Wazuh sources save in the catalog and run Test connection. The identity check names the Elasticsearch reader. The check stays available when a feed is quiet.
+
+The Zerologon operator runbook (seed `version: 2`) and the AD-ZEROLOGON-01 detection ship as copies under `deploy/runbooks/` and `deploy/detections/`. On attach, the lookups bind to the case host for the 4742 change and each Netlogon code. The default evidence projection includes `winlog.event_data.SubjectUserSid`, so the model can see the anonymous-logon SID `S-1-5-7`.
+
+Round 19 is the newest product round and stays on version 0.2.1. The short map is in the status log below and on [Agentic SOC 0.2.1](releases/0.2.1.md). At the close of that round the recorded suites were 15,538 backend tests (31 skipped) and 11,113 Console tests (21 skipped).
+
+## Status log
+
+The bullets below are the same record, newest first, with the detail a later change has to match.
+
+- **Repo:** `ARYDESTROYER/Kavach-AgenticSOC`  ·  **Integration target:** `Testing`  ·  **Date:** 2026-12-21
+- **Remediation pass (newest on this lab/deploy tree, 2026-12-21):** a confirmed-review
+  fix pass on the `agentic-vm` line. The event-deferred drain's `decided_at_ms` ordering
+  key now casts to 64-bit `BigInteger` so epoch-millisecond timestamps no longer overflow
+  PostgreSQL's `INTEGER` and silently stall the drain (new real-PostgreSQL acceptance test
+  in `backend/tests/test_postgres_state_acceptance.py`). The non-text Windows evidence
+  paths (`event.code`, the `winlog.event_data` SIDs and the Kerberos `PreAuthType` /
+  `Status` / `TicketEncryptionType`) are excluded from the `contains` free-text fan-out
+  while staying in the model projection. Runbook **Auto-run** now resumes its busy state
+  from the server's `autorun_running` after a refresh and announces the real outcome
+  (unfinished lookup/check, remaining action/approval handoff, or investigation finished)
+  rather than a fixed sentence. See the `[Unreleased]` / Fixed entries in `CHANGELOG.md`.
+- **Lab work after Round 19:** runbook
   **Auto-run with AI** on a fresh case run (`POST .../runbooks/{run_id}/autorun`,
   person-initiated, needs `runbooks:run` and `sources:read`, starts in the background;
   preferences `runbooks.auto_execute` / `auto_execute_decide`, both off by default),
   and diagnostics for silent hosts (`host_freshness`, `hosts_silent`) on the live
-  feeds of the enabled Elasticsearch, OpenSearch and Wazuh sources, plus fail-open
-  counters on `GET /api/diagnostics/health`. Operator docs for both live on the
-  existing Case Manager, Runbooks, Health and Troubleshooting pages.
-- **Round 19 (newest, 2026-12):** a UI foundations package and five packages on
-  `claude/round19` (from `b35d7587`, Round 18's merge into `Testing`), each reviewed twice
+  feeds of enabled Elasticsearch, OpenSearch and Wazuh sources. The check fails
+  open. OpenSearch and Wazuh can be saved and tested; a read returns "this backend
+  reads Elasticsearch only" until a dedicated driver exists. Counters are on
+  `GET /api/diagnostics/health`. Operator docs for both live on the
+  existing Case Manager, Runbooks, Health and Troubleshooting pages. The Zerologon
+  operator runbook (seed `version: 2`, with on-attach lookups bound to the case host for
+  the 4742 change and each Netlogon code before the check) and the AD-ZEROLOGON-01 Kibana
+  rule ship as deploy seed copies under `deploy/runbooks/` and `deploy/detections/`. The
+  default case evidence projection now includes `winlog.event_data.SubjectUserSid`, so the
+  Zerologon actor SID (`S-1-5-7` / ANONYMOUS LOGON) is shown to the model.
+- **Round 19 (newest, 2026-12):** a UI foundations package and five packages
+  (from `b35d7587`, Round 18's merge into `Testing`), each reviewed twice
   and fixed (UIF built first in one part, the five packages each in two parts), then merged
   with two integration agents fixing the seams, folding into the same untagged **0.2.1**
   Testing candidate (no version change); an integration review of the merged tree (42
@@ -61,7 +101,7 @@
   closing gates the backend passes 15,538 tests (31 skipped) and the Console 11,113 (21
   skipped, the first-paint cases that need a built `dist/`; 905 files), and the entry chunk is
   316,622 B built stamped as CI builds it, against its 318,986 B budget.
-- **Round 18 (2026-12):** three packages on `claude/round18` (from `d1533adc`, Round
+- **Round 18 (2026-12):** three packages (from `d1533adc`, Round
   17's merge into `Testing`), each independently reviewed, then merged, reviewed again as one
   tree (24 confirmed findings, fixed) and gated together, folding into the same untagged
   **0.2.1** Testing candidate (no version change). **LOGQ**, chat log querying on
@@ -90,7 +130,7 @@
   Round 18 closing gates the backend passes 14,631 tests (29 skipped) and the Console 10,340
   (21 skipped, the first-paint cases that need a built `dist/`; 822 files), and the entry
   chunk is 318,690 B built stamped as CI builds it, against its 318,986 B budget.
-- **Round 17 (2026-12):** four packages on `claude/round17` (from `2e5f1835` on
+- **Round 17 (2026-12):** four packages (from `2e5f1835` on
   `Testing`), each independently reviewed, then merged and gated together; it merged into
   `Testing` as `d1533adc` (PR #155), opening the **0.2.1** Testing candidate (documentation
   line 0.2). **R17-SIGN** restores the earlier
@@ -121,7 +161,7 @@
   812 files); the entry chunk is 318,629 B against its 318,986 B budget. After the review
   fixes on PR #155 the backend passes 14,493 (29 skipped) and the Console 10,247 (1 skipped,
   813 files), and the entry chunk is 318,805 B.
-- **Round 16 (2026-11):** ten operator asks on `claude/round16` (from `3cfd5c0`),
+- **Round 16 (2026-11):** ten operator asks (from `3cfd5c0`),
   heading to `Testing` through a pull request and then to the 0.2.0 release. It is built as
   the SPEC's work packages, each in its own worktree and independently reviewed; the
   integration, the cross-cutting review, an acceptance pass of every operator ask from the
@@ -173,14 +213,14 @@
   stays KV only (the cases index joins audit and config as an additive Elasticsearch bootstrap
   exception), and there is no new dependency. See `docs/research/2026-11-round16/SPEC.md`,
   whose §8 "As built" records what shipped and the known limitations.
-- **Round 15 (2026-11):** six operator asks on `claude/round15`: a Console switch for
+- **Round 15 (2026-11):** six operator asks: a Console switch for
   role-based access, honest setup-wizard copy, a Team activity page for managers, screenshots on
   cases, a random review of automatically closed cases, and a cleaner Case Manager. Each package
   and the integrated tree were independently reviewed (the cross-cutting review confirmed and
   fixed 46 of 50 candidate findings); it merged into `Testing` as `3cfd5c0` (PR #143). See
   `docs/research/2026-11-round15/SPEC.md`, whose §8 "As built" records what shipped and the known
   limitations.
-- **Round 14 (2026-10 and 11):** nine operator asks on `claude/round14`. It is built,
+- **Round 14 (2026-10 and 11):** nine operator asks. It is built,
   two closing acceptance passes and their fixes are done, and every gate is green apart from five
   sandbox-only environment tests (SPEC §11.4 "Final gates"); it heads to `Testing` by a pull
   request. The automatic sign-out notice no longer states how long the session lasted. The
@@ -545,13 +585,9 @@
 
 ---
 
-## 1. What this is (30-second orientation)
+## 1. What Agentic SOC is
 
-**Agentic SOC** is a vendor-agnostic agentic SOC triage system: it ingests
-security alerts from pluggable sources, normalises to OCSF, correlates + risk-scores
-deterministically, runs a two-tier LLM investigation, and turns the result into audited,
-cost-metered, human-reviewable **cases** — with a deterministic close/escalate policy that an LLM
-can never override.
+Agentic SOC takes security alerts from pluggable sources, normalises them to OCSF, correlates and scores them in code, and asks a model to investigate the ones that pass the gates. The result is an audited, cost-metered case a person can review. Code decides whether the case closes, escalates, or waits for a person. The model recommends a verdict and cannot override that decision.
 
 - **Backend** (`backend/`) — FastAPI + LangGraph. All agentic logic, connectors, auth/RBAC/MFA/SSO,
   sessions, notifications, demo mode, stores. Python stdlib-first (zero heavy deps).
@@ -1174,11 +1210,15 @@ hunting/query builder, case linking/merge, and an integrations marketplace.
 
 ## 7. Documentation index (what to read for what)
 
+The Help Center and `docs/development/ui-standard.md` describe the product as it stands. Rows that point into `docs/research/` are the design archive: they explain why a round was built, on the day that round shipped.
+
 | You want to… | Read |
 |---|---|
-| Get the rules + current status | `AGENTS.md` (`CLAUDE.md` forwards to it) |
-| Onboard / hand off (this) | `docs/HANDOFF.md` |
-| Use a feature (how-to + curl) | `docs/USAGE.md` |
+| Use or operate the product | [Help Center](index.md). The Console serves this copy for the installed build |
+| Change the code | [Development guide](development/index.md), then `CONTRIBUTING.md` |
+| See where this checkout is | This file, then section 2 for the commands |
+| Load the agent rulebook | `AGENTS.md` |
+| Read a long operator companion with curl examples | `docs/USAGE.md` (left out of the Help Center; the Help Center is the copy operators follow) |
 | Deploy (Docker, auth, SMTP/SSO env) | `DEPLOY.md` · `docs/ENVIRONMENT.md` · `.env.example` |
 | Run a live demo / give a tour | `DEMO.md` · `scripts/run-demo.sh` |
 | Security posture + hardening TODOs | `SECURITY.md` |
@@ -1203,11 +1243,13 @@ hunting/query builder, case linking/merge, and an integrations marketplace.
 
 ---
 
-## 8. For a new AI chat session specifically
+## 8. Notes for a coding agent
 
-1. `AGENTS.md` is canonical — it has the non-negotiables, module map, and status. `CLAUDE.md` forwards to it. Trust it,
+Section 2 has the commands. The four notes below are for a coding agent opening a fresh session.
+
+1. `AGENTS.md` is canonical — it has the non-negotiables, module map, and status. Trust it,
    but **verify any file/function/flag it names still exists before acting** (the codebase moves).
-2. The memory files (auto-recalled) point back here. The Round-2/Round-3 design docs are the implementation blueprint.
+2. Design notes under `docs/research/` describe the round they were written for. Read the code, the Help Center, and `docs/development/ui-standard.md` before you treat one of those notes as the current design.
 3. **Before committing anything:** `pytest -q` green, `npm run build` clean,
    `npm run test:strict` green, `npm run lint -- --max-warnings=0` clean, and
    `git diff backend/app/engine/case_manager.py` **empty** (decision logic unchanged —

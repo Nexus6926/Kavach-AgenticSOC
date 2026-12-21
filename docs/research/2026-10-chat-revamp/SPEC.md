@@ -3,7 +3,7 @@
 Status: v2, revised after a five-lens adversarial review (security, contracts, UX, feasibility,
 completeness: 7 blockers, 52 major, 12 minor findings, all addressed below). Approved for
 implementation.
-Branch: `claude/chat-revamp` (cut from `Testing` at 05a40d1).
+Branch:  (cut from `Testing` at 05a40d1).
 Companion: `BLOCKS.md` (answer-block schema, renderers, exports). Research inputs live in the
 session scratchpad and are not committed.
 

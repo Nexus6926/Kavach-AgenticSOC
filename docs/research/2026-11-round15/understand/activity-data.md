@@ -1,6 +1,6 @@
 # Round 15 understand map: per-user activity data (reader "activity-data")
 
-Branch `claude/round15` (up to date with `origin/Testing`, HEAD `c4227bd`). Read only.
+Branch  (up to date with `origin/Testing`, HEAD `c4227bd`). Read only.
 Scope: every source of per-user activity the backend already holds, so the SPEC can design
 (a) a user-activity tracker and (b) an admin "daily work done" view, exactly, on
 Elasticsearch, PostgreSQL and SQLite, with no new index or table (#12).

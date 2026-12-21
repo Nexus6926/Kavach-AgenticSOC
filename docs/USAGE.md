@@ -7,20 +7,26 @@ shipped UI (`webui/src/soc/`) and the backend API contract (`backend/app/api/`).
 > **The standalone web UI is the primary surface.** It is a self-hosted SPA
 > (Vite + React + TypeScript + Tailwind + shadcn-style primitives on Radix UI, in
 > `webui/`) that talks to the FastAPI backend **directly** over `/api/*` (proxied
-> by nginx in production). The old Kibana plugin (`archive/kibana-plugin/`) is
-> **archived** (frozen, not built/tested/shipped); this document describes the
-> standalone UI only.
+> by nginx in production). This guide describes that Console. The Kibana plugin
+> in `archive/kibana-plugin/` is the 2026-06-21 archive.
 >
-> **New here?** Start with **[`docs/HANDOFF.md`](HANDOFF.md)** for the
-> orientation map (what's where, the green baseline, how to run it), then come
-> back here for the feature-by-feature how-to.
+> **New here?** Operators follow the Help Center (`docs/index.md`), which is the
+> copy the Console serves. People changing the code start at
+> `docs/development/index.md`. This file is the long companion: the same product,
+> with the request shapes and the curl examples written out. `docs/HANDOFF.md`
+> is the working log for the checkout. The manual is the Help Center.
 
 The suite is **vendor-agnostic**: it ingests from any number of configured
 **sources** (pull connectors — Elasticsearch / OpenSearch / Wazuh — or push
 receivers — webhook / HEC / syslog / Kafka / SQS / …), normalises every event to
 **OCSF** (`backend/app/ocsf/`), and runs the same correlate → risk →
 two-tier-LLM → deterministic-case-manager pipeline regardless of where the alert
-came from.
+came from. On 0.2.1 the pull backend that is actually **readable** is
+**Elasticsearch**; an **OpenSearch** or **Wazuh** source can be saved and its
+connection tested, but reading it **errors** — the shipped Elasticsearch 8.x client
+refuses a server that does not identify as Elasticsearch, so those connectors
+advertise only `test` until a dedicated OpenSearch driver ships (a separate project;
+see [`COMPATIBILITY.md`](../COMPATIBILITY.md)).
 
 **What Round 14 changed for operators.** The **Overview** row opens a Dashboards library
 of built-in and personal boards, and the app still lands on the Cyber Defence Center
@@ -1442,25 +1448,34 @@ the keyboard path is the case header's chip. The help page is the Help Center's
 Every sample event reaches the model as a **bounded projection** of the raw record,
 never the whole record — a set of identity fields (id, timestamp, ip, user, host,
 rule, severity) plus the paths configured as **case evidence fields**. The default
-set is the ECS group that most often decides a verdict:
+set is the ECS group that most often decides a verdict — the web and endpoint tells,
+then the Windows security account/group and Kerberos pre-authentication signals:
 
 ```
 event.action  event.outcome  url.path  url.original  http.request.method
 http.response.status_code  user_agent.original  process.name
-process.command_line  file.path  destination.ip
+process.command_line  file.path  destination.ip  event.code
+winlog.event_data.SubjectUserName  winlog.event_data.SubjectUserSid
+winlog.event_data.TargetUserName  winlog.event_data.TargetSid
+winlog.event_data.MemberName  winlog.event_data.MemberSid
+winlog.event_data.PreAuthType  winlog.event_data.Status  winlog.event_data.TicketEncryptionType
 ```
 
 Fields the record does not carry are simply not rendered, so a source with no HTTP
-context sees no empty-key noise.
+context (or no Windows event data) sees no empty-key noise.
 
 **One list drives three things**, deliberately: what the investigator and router are
 shown per event, what the `es_query` tool returns per row, and which fields a
 free-text `contains` search is matched against. A field the agent can see is
 therefore a field it can then search for, with three deliberate exceptions:
 
-- `http.response.status_code` is a `long` and `destination.ip` is an `ip`, so they
-  are shown but not free-text searched — a substring match against either is
-  meaningless, and asking a real cluster for one fails the whole query.
+- Non-text paths are shown but not free-text searched — a substring match against
+  one is meaningless, and asking a real cluster for one can fail the whole query.
+  These are `http.response.status_code` (a `long`), `destination.ip` (an `ip`), and
+  the Windows codes and identifiers `event.code`, the `winlog.event_data` SIDs
+  (`SubjectUserSid`, `TargetSid`, `MemberSid`) and the Kerberos tells `PreAuthType`,
+  `Status` and `TicketEncryptionType`. They earn their place by being projected to
+  the model and matched by the rule's own query, not by the `contains` fan-out.
 - Free-text search fans out over at most 24 fields (a `multi_match` runs once per
   field, so this is a real cost on a large index), while the projection carries up
   to 64. Past roughly the 20th configured path, a field is shown but not searched.
@@ -2669,7 +2684,7 @@ three surfaces (§11).
 
 | Field | Pref | Default | Notes |
 |---|---|---|---|
-| Evidence fields | `evidence_fields` | the 11-path ECS set (§11) | dotted paths added to each event's identity keys; `[]` = identity only, `["*"]` = the whole record; per-source override via that source's `evidence_fields` config key (co-correlated sources union) |
+| Evidence fields | `evidence_fields` | the 21-path default set (§11) | dotted paths added to each event's identity keys; `[]` = identity only, `["*"]` = the whole record; per-source override via that source's `evidence_fields` config key (co-correlated sources union) |
 | Evidence budget per event | `evidence_max_chars_per_event` | 1200 | serialised characters per event (0–16000). When it binds, the withheld field names are reported to the model; in whole-record (`["*"]`) mode, rule *definition* metadata is offered last and so is dropped first. Multiplies across the 12 sample events an investigation reads |
 
 ### Caps & kill switch

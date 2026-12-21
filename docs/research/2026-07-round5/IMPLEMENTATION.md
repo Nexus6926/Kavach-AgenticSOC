@@ -356,7 +356,7 @@ UI bugs ship in the wave that touches their surface; backend/misc bugs ship in C
 
 ## G10 — second polish pass + adversarial audit + docs **[final]**
 
-- Visual rhythm sweep (spacing/elevation/padding consistency); empty/error/loading consistency via `LoadError`/`EmptyState`/skeletons; micro-copy + terminology one-verb-per-concept (extend `prefs.tsx` DEFAULT_TERMS: event/detection/detection_rule/alert/case/campaign/case_automation/correlation/suppression/verdict/disposition; route top-traffic labels through `useTerm()` — NEW keys, never repurpose existing; wire keys byte-identical). Adversarial audit (mirror Round-4's 16-dimension pass). Update `CLAUDE.md`/`HANDOFF.md`/`README.md`/`ROADMAP.md`/`CHANGELOG` + this `IMPLEMENTATION.md` + Journal.
+- Visual rhythm sweep (spacing/elevation/padding consistency); empty/error/loading consistency via `LoadError`/`EmptyState`/skeletons; micro-copy + terminology one-verb-per-concept (extend `prefs.tsx` DEFAULT_TERMS: event/detection/detection_rule/alert/case/campaign/case_automation/correlation/suppression/verdict/disposition; route top-traffic labels through `useTerm` — NEW keys, never repurpose existing; wire keys byte-identical). Adversarial audit (mirror Round-4's 16-dimension pass). Update `AGENTS.md`/`HANDOFF.md`/`README.md`/`ROADMAP.md`/`CHANGELOG` + this `IMPLEMENTATION.md` + Journal.
 
 ---
 

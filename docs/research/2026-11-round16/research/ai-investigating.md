@@ -1,7 +1,7 @@
 # Showing when the AI is investigating a case (report key: ai-investigating)
 
 Research agent report for Round 16. Repository `Kavach-AgenticSOC`, branch
-`claude/round16` (HEAD `3cd362c`, "Journal: Round 16 start"). I worked read-only. The only
+ (HEAD `3cd362c`, "Journal: Round 16 start"). I worked read-only. The only
 code I ran was a throwaway pytest probe and an ASGI disconnect simulation, both kept in the
 scratchpad (`.../scratchpad/exp/`). Nothing in the repository was edited.
 

@@ -1,6 +1,6 @@
 # Round 14 synthesis: what to build, what the operator chooses, how we prototype it
 
-Date: 2026-10-25. Branch `claude/round12` at `a966b0d` (fresh from Testing after Round 13).
+Date: 2026-10-25. Branch  at `a966b0d` (fresh from Testing after Round 13).
 Status: research synthesis only. No product code changed.
 
 Inputs, all in this folder:

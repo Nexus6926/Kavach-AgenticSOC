@@ -282,7 +282,7 @@ From [Copilot in Defender, Defender Chat tab](https://learn.microsoft.com/en-us/
   **Single-event rules only.**
   ([Generate YARA-L](https://docs.cloud.google.com/chronicle/docs/detection/generate-yara-l-with-gemini))
 - **Detection Engineering agent** (preview, MCP-driven from an AI client such as Antigravity or
-  Claude Code): pulls TI text, produces prioritized **Threat Detection Opportunities**, generates
+  the coding agent Code): pulls TI text, produces prioritized **Threat Detection Opportunities**, generates
   **synthetic UDM events**, checks whether existing rules fire ("an empty result ... signaling a
   coverage gap"), drafts YARA-L. "This tool does not automatically upload the rule"; a human creates
   it. Google even ships a skill to stop the model "summarizing or abbreviating tool output".

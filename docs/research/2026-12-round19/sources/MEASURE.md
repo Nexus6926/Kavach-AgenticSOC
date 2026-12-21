@@ -35,7 +35,7 @@ tree the Demo source types `@timestamp` as a date (EVT), so a live test returns 
 
 ## Integrated tree on an idle machine (2026-12-14)
 
-**These are the release figures.** The integrated Round 19 tree, `claude/round19` at
+**These are the release figures.** The integrated Round 19 tree,  at
 `d0f2cb5f`, built stamped as CI builds it (entry chunk 316,622 B), served by `vite preview`
 over the seeded Demo backend, on a 4-CPU machine running nothing else (no build, test suite or
 other Demo). The recipe above: `--runs 5 --themes light,dark` with the fixtures from 00:55:12Z

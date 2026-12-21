@@ -2,7 +2,7 @@
 
 Reader scope: how to store case screenshots safely under #12 (KV only, no new index or
 table), using what exists today. READ ONLY; every claim cites the tree at `b49780c`
-(branch `claude/round15`). Paths are repository-relative.
+(branch ). Paths are repository-relative.
 
 ---
 

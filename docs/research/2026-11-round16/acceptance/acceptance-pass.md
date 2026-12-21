@@ -7,7 +7,7 @@ where each gap went. SPEC §8.6 summarises it, and §8.2 records what each fix p
 
 ## Setup
 
-- **Tree.** `claude/round16` at `9343312` ("Journal: WP17C merged"), version `0.2.0`.
+- **Tree.**  at `9343312` ("Journal: WP17C merged"), version `0.2.0`.
 - **Checkers.** Eight, one per operator ask, each in its own worktree with its own seeded Demo
   (`DEMO_MODE=seeded`, signed in as `Admin`). Playwright Chromium at 1440 by 900 and 390 by
   844, light and dark (some also at 1024 and 768). Each reported whether its ask was delivered,

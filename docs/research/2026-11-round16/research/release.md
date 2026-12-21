@@ -1,6 +1,6 @@
 # Release readiness: shipping Round 16 as the next Stable release
 
-Research key: `release`. Repository state read on 2026-11-24 at `claude/round16`
+Research key: `release`. Repository state read on 2026-11-24 at 
 `3cd362c` (one Journal commit on top of `origin/Testing` `3cfd5c0`). Everything below was
 done read-only: no repository file, ref or setting was changed. Simulations ran in a
 scratch clone under the session scratchpad.
@@ -311,7 +311,7 @@ maintainer on a Docker host. The plan is written for version `V` (0.2.0 recommen
 
 5. [A] PR into Testing with the four Dependabot bumps and `target-branch: Testing` (B7). CI
    must pass.
-6. [A] Round 16 feature work on `claude/round16`, including the identity code fix (B1), the
+6. [A] Round 16 feature work on , including the identity code fix (B1), the
    migration honesty and test (B4), the release guards (R11), the release feed for What's
    new and Communication (R13) and the version bump if `V` is 0.2.0 (B6). PR into Testing;
    `CI passed` green on the PR head; squash-merge; confirm the Testing push run is green.
@@ -422,7 +422,7 @@ in the Round 16 code PR so this change stays reviewable as "no behavior".
 
 ### 5.2 `docs/releases/V.md` (the GitHub Release body)
 
-Keep the seven markers `check_version.py` requires (`# Agentic SOC V`, ``annotated tag `vV` ``,
+Keep the seven markers `check_version.py` requires (`# Agentic SOC V`, annotated tag `vV` ,
 `Exact Stable build identity`, `Immutable annotated-tag checklist`,
 `TLSOC_RELEASE_CHANNEL=stable`, `TLSOC_BUILD_SHA`, `TLSOC_BUILD_DATE`). The body is
 `<!-- agentic-soc-release-commit:SHA -->` plus this file, and GitHub rejects release bodies

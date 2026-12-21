@@ -1,6 +1,6 @@
 # Round 18: a visual case Summary (package SUM)
 
-Status: built on `claude/round18` (base `d1533adc`). Research: the Round 18 Summary report and its
+Status: built (base `d1533adc`). Research: the Round 18 Summary report and its
 critique (sections 2 and 6 binding). This page is the contract the code, the tests and the
 measurement script (`measure-case-summary.mjs`, beside it) check.
 

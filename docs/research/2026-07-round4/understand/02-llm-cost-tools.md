@@ -146,7 +146,7 @@ only the JSON does NOT change `cost_for`'s result for `claude-opus-4-8`):
 | Location | Current | Correct |
 |---|---|---|
 | `pricing.py:30` `PRICES['claude-opus-4-8']` | `(15.0, 75.0)` | `(5.0, 25.0)` |
-| `pricing.py:59` `_TIER_HEURISTIC` `("claude-opus", ...)` | `(15.0, 75.0)` | `(5.0, 25.0)` |
+| `pricing.py:59` `_TIER_HEURISTIC` `("claude-opus",...)` | `(15.0, 75.0)` | `(5.0, 25.0)` |
 | `model_registry.json:23-24` `input/output_per_million` | `15.0 / 75.0` | `5.0 / 25.0` |
 | `model_registry.json:25-26` `cache_write/cache_read_per_million` | `18.75 / 1.5` | `6.25 / 0.5` (1.25× / 0.1× of the corrected `5.0` input) |
 

@@ -1,6 +1,6 @@
 # Round 19 TRIAL: independent critique of SPEC.md
 
-Critic: independent adversarial reviewer, 2026-12-12. Branch `claude/round19` at `c8cf92ca`. Read only: no
+Critic: independent adversarial reviewer, 2026-12-12. Branch  at `c8cf92ca`. Read only: no
 repository file was changed except this one. No Demo was started (every claim below was settled in code or by an
 offline computation with the backend virtual environment, so ports 18521 and 15521 were not used).
 

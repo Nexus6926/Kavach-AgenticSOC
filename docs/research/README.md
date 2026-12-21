@@ -1,12 +1,10 @@
-# docs/research/ — index of design & implementation records
+# Design archive
 
-> **These are point-in-time records, not living docs.** Each folder below captures
-> the research, proposal, and implementation notes for one development round at the
-> moment it shipped — correct for its own date, not maintained afterward. For the
-> **current** state of the suite, read [`CLAUDE.md`](../../CLAUDE.md) §10 (status +
-> roadmap), [`CHANGELOG.md`](../../CHANGELOG.md) (full per-round change detail), or
-> [`ROADMAP.md`](../../ROADMAP.md) (live backlog). This index exists only to help you
-> find the design rationale behind a past round without re-reading all of them.
+This folder is the design archive. Each subdirectory is the research, proposal, and implementation notes for one round, frozen on the day that round shipped. The Help Center does not include this folder, and these files are not updated when later rounds change the product.
+
+For the product as it works today, read the [Help Center](../index.md). To change the code, start with the [development guide](../development/index.md). [`CHANGELOG.md`](../../CHANGELOG.md) lists what each version changed. [`ROADMAP.md`](../../ROADMAP.md) is the live backlog. [`docs/HANDOFF.md`](../HANDOFF.md) is the working log for the checkout.
+
+Use the table below to find why a past round was built the way it was.
 
 ## Rounds, in order
 
@@ -22,7 +20,7 @@
 | Round 8 | 2026-07-05 (PR #24) | `58745fa`→`91aae40` | UI cleanup + glitch fixes: risk-index own card, Cases sticky-header fix, Noise-Reduction redesigned as a horizontal Sankey ribbon (superseded twice since — see Round 9/9b below), de-carded page headers | [`2026-07-round8/`](2026-07-round8/) |
 | Round 9 | 2026-07-05 (PR #25, `a69233b`) | `709e758`→`26c4266` | 11-ask overhaul: removed redundant in-page tab strips duplicating the left nav; Sources rebuilt as a QRadar-style "Log Source Management" `DataTable`; CaseDetail Investigation split into Timeline + Investigation; local/self-hosted LiteLLM (OpenAI-compatible) model provider shipped; Login/Wizard polish; fixed a pre-existing `POST /api/sources` secret-dropping bug | **No folder** — see [`Journal.md`](../../Journal.md) lines 1457–1466 |
 | Round 9b | 2026-07-05, later (PR #26, `749bce6`) | `e9a6daa`→`0db265b` | Hover-to-expand sidebar; Noise-Reduction reverted flat-bars→ribbon (prettier, per-stage hover detail); CaseDetail redesign (Timeline = "what happened" only, Investigation = AI assessment + pinned `DecisionCard` + full trace); wider case Sheet; Overview → Decision-Brief hero + SOURCE SAYS/AGENT FOUND/CODE DECIDED provenance row | **No folder** — see [`Journal.md`](../../Journal.md) lines 1467–1473 |
-| Round 9c | 2026-07-06 (PR #27, `559ce88`, current `Testing` HEAD) | `20118a7`→`2cc94c5` | Dashboard rebuilt from scratch (Prisma/XSIAM-style); real MTTD + honest MTTR-as-first-response (ACK clock, not dwell); a burndown chart; noise-counters gained a terminal "closed by human" stage; Cases list rebuilt (summary strip, monogram Assignee column) | **No folder** — see [`Journal.md`](../../Journal.md) lines 1474–1483 |
+| Round 9c | 2026-07-06 (PR #27, `559ce88`) | `20118a7`→`2cc94c5` | Dashboard rebuilt from scratch (Prisma/XSIAM-style); real MTTD + honest MTTR-as-first-response (ACK clock, not dwell); a burndown chart; noise-counters gained a terminal "closed by human" stage; Cases list rebuilt (summary strip, monogram Assignee column) | **No folder** — see [`Journal.md`](../../Journal.md) lines 1474–1483 |
 
 Rounds 9, 9b, and 9c have **no `docs/research/2026-07-round9*/` folder by design** —
 they were run "efficiency-first," without the research-brief fan-out the earlier

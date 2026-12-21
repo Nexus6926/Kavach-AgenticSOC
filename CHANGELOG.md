@@ -25,7 +25,12 @@ History is reconstructed from `git log`.
   matching Kibana rule AD-ZEROLOGON-01 (critical; index `logs-system.security-*` and
   `logs-system.system-*`). Each folder has a README with import steps. These are
   reproducibility exports: the runbook loads into the `runbook_library` KV namespace and
-  the rule into Kibana at runtime, not as built-in package data.
+  the rule into Kibana at runtime, not as built-in package data. The seed runbook is
+  `version: 2`; its triage lookups run on attach and bind the case host — the 4742 change
+  and each Netlogon code (5827/5828/5829) on `{{entity.host}}` — before the check, so
+  Auto-run reads the lookup evidence in order. For the rule's alerts to fold to the
+  runbook, the alerts feed must map `rule_field` to `kibana.alert.rule.name` (the default
+  `event.module` will not match `AD-ZEROLOGON-01`).
 
 - **Auto-run with AI on a case runbook.** On a fresh run the Response tab asks how to
   work the runbook. **Auto-run with AI** runs the read-only Lookup and Check steps,
@@ -847,6 +852,35 @@ History is reconstructed from `git log`.
 
 ### Fixed
 
+- **The event-deferred drain no longer silently stalls on PostgreSQL.**
+  `SqlCaseRepository.list_event_deferred_candidates` ordered and filtered on
+  `cast(routing.decided_at_ms AS INTEGER)`, but `decided_at_ms` is epoch milliseconds
+  (about 1.7e12), above PostgreSQL `INTEGER`'s 2.1e9 ceiling. Every row overflowed the
+  cast, the drain's fail-open `except` swallowed the error and returned no candidates,
+  and signal-ranked deferred events stopped being drained. The cast now targets 64-bit
+  `BigInteger` (with the same SQLite `INTEGER` variant the `audit.id` key uses, since
+  SQLite's `INTEGER` is already 64-bit). The offline SQLite suite could not surface this;
+  a real-PostgreSQL acceptance test now inserts a millisecond `decided_at_ms` and asserts
+  the row is returned.
+- **Windows evidence codes are shown but not free-text searched, and the Zerologon actor
+  SID is now projected.** The default case evidence set already projected `event.code` and
+  the Kerberos / account-change `winlog.event_data` fields to the model. The actor SID
+  `winlog.event_data.SubjectUserSid` — whose value `S-1-5-7` (ANONYMOUS LOGON) on a 4742
+  computer-account change is the decisive Zerologon tell — had been excluded from the
+  free-text search but was never added to the projection, so it was invisible *and*
+  unsearchable at once (the exact failure mode `evidence_fields.py` exists to prevent); it
+  is now in `DEFAULT_EVIDENCE_FIELDS`, so the model is shown it. The non-text fields
+  (`event.code`, the SIDs `SubjectUserSid`/`TargetSid`/`MemberSid`, and
+  `PreAuthType`/`Status`/`TicketEncryptionType`) stay out of the `contains` free-text
+  fan-out — an exact code or SID cannot usefully match a substring and can fail the whole
+  query — while remaining in the projection.
+- **Auto-run on a case runbook resumes its running state and announces what happened.**
+  The Console drove the Auto-run button's busy state from a per-click flag only, so after
+  a refresh or a reopened tab while the agent was still working the case the button
+  offered to start a second run; it now also reads the server's `autorun_running`. And the
+  completion announcement was a fixed sentence; it now reads the run as the agent left it
+  and says whether it stopped on an unfinished lookup or check, handed a remaining action
+  or approval back to a person, or finished the investigative steps.
 - **Sources read what they say** (Round 19, SRC, the sources SPEC's S1 to S22). A failure on
   a feed's first poll page now fails the feed and leaves its cursor unchanged (a broken
   source read Active). A test with a blank URL tested the deployment's cluster, and a source
@@ -5507,8 +5541,8 @@ so the ribbon tiles the cases node exactly; and two WCAG-AA contrast fixes (the
 Overview SLA chip + autonomy tiles, and the Cases "Needs human" tile's tone). Additive;
 `decide()` **byte-identical**; **zero new runtime deps**. Green: **1708 pytest / 1268
 Vitest (229 files) / build clean (entry 279.32 kB, gzip 82.55 kB) / lint 0 errors (3
-warnings)** / all 5 design gates pass. Developed on `claude/ui-ux-improvements-7nq5be`
-(off `Testing` `1ab98f2`), merged into `Testing` via **PR #27** (`559ce88`, current
+warnings)** / all 5 design gates pass. Built off
+`Testing` `1ab98f2` and merged into `Testing` via **PR #27** (`559ce88`, current
 HEAD). See `Journal.md:1474-1482` — Rounds 9/9b/9c have no `docs/research/` folder
 (done efficiency-first, without the research-brief fan-out).
 
@@ -5534,12 +5568,12 @@ primary-entity/attack-story/relationship row → evidence-checklist + reproduce 
 Related/Provenance collapsibles. No backend change this round. Additive; `decide()`
 **byte-identical**; **zero new deps**. Green: **webui 1264 Vitest (228 files) / build
 clean (entry 279.3 kB) / lint 0 errors**; backend pytest unaffected (unchanged from
-Round 9's 1696). Developed on `claude/ui-ux-improvements-7nq5be`, merged into `Testing`
+Round 9's 1696). Merged into `Testing`
 via **PR #26** (`749bce6`). See `Journal.md:1467-1472`.
 
 ## Development snapshot — 2026-07-05 — Round 9: 11-ask UI/UX overhaul + local LiteLLM model provider
 
-An 11-ask UI/UX overhaul on a new branch `claude/ui-ux-improvements-7nq5be` (created
+An 11-ask UI/UX overhaul (created
 off `Testing` HEAD `1ab98f2`), built via a 12-agent research + codebase-mapping fan-out
 (QRadar/Splunk ES/Sentinel/Elastic/Chronicle/XSIAM dashboard patterns + Prophet/
 Dropzone + LiteLLM/vLLM/Ollama/OpenWebUI/Jan + login/wizard/dataviz UX) → design briefs
@@ -6445,7 +6479,7 @@ intact. Developed on the `Testing` branch.
   `POST /api/rag/import`, `DELETE /api/rag/documents/{id}?force=`, and
   `GET /api/rag/search?q=&top_k=` (run a live retrieval to SEE what RAG returns).
   Tests: `test_rag_management.py` (11).
-- **Agent memory (Claude.ai-style durable operator facts)** — `stores/memory.py`
+- **Agent memory (durable operator facts)** — `stores/memory.py`
   `MemoryStore`, backed by the existing **KVStore** (no new index or migration: ES
   via a new `EsKVStore` adapter on the config doc, SQL via `SqlKVStore`); a
   `MemoryEntry` model (`id`, `text`, `category`, `tags`, `source` (`human`|`agent`),
@@ -6569,7 +6603,7 @@ Backend offline suite **300 tests green**; webui builds clean. Additive; the spi
   default)**; **NEEDS_HUMAN never auto-closes (code-enforced)**. The deprecated
   `fp_auto_close` is migrated into `auto_close.false_positive` for stored configs.
   (This generalises the old "a TP is never auto-closed" invariant into a tunable,
-  code-enforced policy — see CLAUDE.md non-negotiable #3.)
+  code-enforced policy — see AGENTS.md non-negotiable #3.)
 - Runbooks are now the RAG **knowledge** corpus only; per-cluster procedure
   injection is owned by the new playbook system.
 
@@ -6859,6 +6893,6 @@ TrustLab / IIT Bombay ELK pipeline.
 - **Exhaustive build/deploy/usage/troubleshooting guides** (commit `585647b`):
   `plugin/BUILD.md`, `DEPLOY.md`, `docs/USAGE.md`, `docs/TROUBLESHOOTING.md`,
   `COMPATIBILITY.md`.
-- **Coordination & context docs** (commit `a9db0af`): `CLAUDE.md` (master
+- **Coordination & context docs** (commit `a9db0af`): `AGENTS.md` (master
   context), `Journal.md` (work diary), `ROADMAP.md` (live work tracking),
   `docs/ENVIRONMENT.md` (the two environments).

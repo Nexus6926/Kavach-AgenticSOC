@@ -208,7 +208,7 @@ group; consolidate near-duplicate pages into tabbed surfaces.
   pattern (Settings.tsx:1903/1931) — the router only reads the bare page id.
 - **Page consolidation** (`webui/src/soc/App.tsx:46 renderPage` + `nav.ts`): merge
   Investigate into Chat as a `Chat | Investigate` segmented control on one scaffold
-  (CLAUDE.md: ONE chat engine); Cost into Metrics as a tab (`Overview | Cost |
+  (AGENTS.md: ONE chat engine); Cost into Metrics as a tab (`Overview | Cost |
   Feedback`); Standup into Overview as a tab/panel; Knowledge/Memory/Catalog under one
   Intelligence area (distinct tabs, distinct CRUD). Use `NavOpts.tab` (types.ts:981)
   for sub-views. Removing a PageId requires editing BOTH `nav.ts` AND the hand-written

@@ -2,7 +2,7 @@
 
 Package TRIAL of Round 19, folding into the untagged 0.2.1 candidate (update id `0.2.1.2026-12-r19`). Binding inputs:
 the orchestrator's DECISIONS (house rules, D2 to D8, D26), the trials discovery report and the completeness critique
-(sections 1 to 3 binding, 4.3 TRIAL acceptance). Every code claim below was re-read on `claude/round19` at `c8cf92ca`;
+(sections 1 to 3 binding, 4.3 TRIAL acceptance). Every code claim below was re-read on  at `c8cf92ca`;
 "verified" means read in code, "decided here" means this spec chooses it and the builder needs no further decision.
 Revised on 2026-12-13 after the independent critique (`SPEC-CRITIQUE.md`, TC-01 to TC-30); section 12 records how
 each finding was resolved, and section 11.2 names the two deviations from the DECISIONS wording that need sign-off.

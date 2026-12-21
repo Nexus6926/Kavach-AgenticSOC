@@ -161,7 +161,7 @@ is neither affordable nor accurate.
 - **Batch = exactly 50% off** on both providers. Anthropic Message Batches: "processes
   Messages API requests asynchronously at 50% of standard prices," ≤100,000 requests or
   256 MB/batch, most complete <1h (max 24h), results retained 29 days.
-  <https://docs.anthropic.com/en/docs/build-with-claude/batch-processing> ·
+  <https://docs.anthropic.com/en/docs/build-with-> ·
   OpenAI Batch API: "50% cost discount," 24-hour completion window.
   <https://platform.openai.com/docs/guides/batch>
 - **Flex is a second, orthogonal ~50% lever** for near-real-time work that can tolerate
@@ -172,7 +172,7 @@ is neither affordable nor accurate.
 - **Prompt caching multiplies the saving** when many event-batch requests share one large
   system/rubric prefix: cache reads cost ~0.1× base input; writes 1.25× (5-min TTL) / 2×
   (1-h TTL); prefix-match, verified via `usage.cache_read_input_tokens`.
-  <https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching> · min cacheable
+  <https://docs.anthropic.com/en/docs/build-with-> · min cacheable
   prefix is model-dependent (Opus 4.8 = 4096 tokens, Sonnet 4.6 = 2048).
 - **Model tiering caps the bill.** Detection triage is a good Haiku/Sonnet job, not Opus:
   Haiku 4.5 $1/$5 per MTok, Sonnet 4.6 $3/$15, Opus 4.8 $5/$25 (per-MTok input/output).
@@ -306,7 +306,7 @@ NEEDS_HUMAN still never auto-closes.
   `processing_status` until `"ended"`; **results arrive in any order — key by
   `custom_id`, never by position**; ≤100,000 requests or 256 MB/batch; most complete <1h,
   max 24h; results retained 29 days; supports caching/tools; no beta header.
-  <https://docs.anthropic.com/en/docs/build-with-claude/batch-processing>
+  <https://docs.anthropic.com/en/docs/build-with->
 - **OpenAI Batch** — upload a JSONL file of requests each with a `custom_id`; 50% discount;
   24-hour completion window; poll batch status.
   <https://platform.openai.com/docs/guides/batch>

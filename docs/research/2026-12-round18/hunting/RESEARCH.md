@@ -5,7 +5,7 @@ Round 18 research for two December requirements:
 1. "Agents should be able to do threat hunting using chat interface."
 2. "Testing and documenting agentic threat hunting usecases."
 
-Branch `claude/round18` at `d1533adc` (0.2.1 Testing candidate). Read only. Every code claim cites `file:line`. Every external claim cites a URL in
+Branch  at `d1533adc` (0.2.1 Testing candidate). Read only. Every code claim cites `file:line`. Every external claim cites a URL in
 the text and again in the Sources list at the end.
 
 > **Orchestrator corrections (2026-12-08), binding over the text below.** The plan to act on is

@@ -1,7 +1,7 @@
 # Round 19 UI foundations (UIF): specification
 
 Package UIF of Round 19 (DECISIONS "UIF", critique 4.3 UIF, sweep findings 1, 2, 3, 4, 6, 8,
-11, 19, 20 and 25). Base: `claude/round19` at `c8cf92ca`, version 0.2.1. UIF lands first; the
+11, 19, 20 and 25). Base:  at `c8cf92ca`, version 0.2.1. UIF lands first; the
 Wave 1 packages (TRIAL, SRC, EVT, EVR, UIX) branch from it and migrate their own pages.
 
 Rules for every primitive below:

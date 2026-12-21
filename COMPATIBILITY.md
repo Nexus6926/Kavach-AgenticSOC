@@ -127,13 +127,18 @@ is shared (`receivers/formats.py`); records are normalised to OCSF via
 
 ## D. Runtimes and LLM providers
 
+The **Console is Kibana-version independent** (a standalone SPA; the Kibana plugin is
+archived); the **runtime, by contrast, is pinned** — Python 3.11, Node 22, the
+Elasticsearch driver 8.12.1 (§E/§F), OCSF 1.4.0 (§C) and PostgreSQL 16 (agnostic
+compose). These are deliberate pins, not a version-agnostic runtime.
+
 | Component | Requirement |
 |---|---|
 | Backend | **Python 3.11**; FastAPI + LangGraph; deps pinned in `backend/requirements.txt` (`sqlalchemy`/`aiosqlite`/`asyncpg`/`pgvector` added for the SQL backends) |
 | Standalone web UI | **Node 22**; Vite + React 18 + TypeScript + **Tailwind CSS** + shadcn-style primitives on **Radix UI** (**not** `@elastic/eui` — fully removed); builds with `tsc --noEmit && vite build`; **no Kibana** required |
 | Kibana plugin | **ARCHIVED** (`archive/kibana-plugin/`, frozen 2026-06-21) — not built, tested, or shipped; last built for Kibana **8.12.2** and **8.19.12** (see §F) |
 | LLM providers | **7**, all through the single gateway: `anthropic`, `openai`, `azure`, `bedrock`, `vertex`, `openai_compatible` (self-hosted LiteLLM/vLLM/Ollama/LM Studio), `mock` (offline tests only); fresh completion roles default to OpenAI `gpt-5.6-luna`, embeddings to `text-embedding-3-small`, and stored/operator assignments remain authoritative |
-| Enrichment | **19 registered providers** across 17 files — AbuseIPDB, VirusTotal, GreyNoise, Shodan, Shodan InternetDB, Censys, BinaryEdge, IPinfo, OTX, Pulsedive, Spur, XForce, URLScan, HIBP, ProjectHoneypot, RDAP, URLhaus, ThreatFox, MalwareBazaar (Redis-cached; degrades to in-memory); several keyless ones default ON |
+| Enrichment | **38 registered providers** (`BUILTIN_PROVIDERS`) across 37 files — the Round 3 set (AbuseIPDB, VirusTotal, GreyNoise, Shodan, Shodan InternetDB, Censys, BinaryEdge, IPinfo, OTX, Pulsedive, Spur, XForce, URLScan, HIBP, ProjectHoneypot, RDAP, URLhaus, ThreatFox, MalwareBazaar) plus the Round 11 additions (CIRCL hashlookup, DShield, Onionoo, Spamhaus, Team Cymru MHR, Robtex, crt.sh, CrowdSec, Google Safe Browsing, IPQualityScore, ipdata, APIVoid, Maltiverse, SecurityTrails, CriminalIP, Netlas, Hybrid Analysis, MetaDefender, EmailRep) (Redis-cached; degrades to in-memory); several keyless ones default ON |
 
 ---
 

@@ -1,6 +1,6 @@
 # D4: "agent is working" indicator on the left side (diagnosis + design)
 
-Operator ask: a small icon or animated logo on the left side, like Claude's animated
+Operator ask: a small icon or animated logo on the left side, like the coding agent's animated
 mark, whenever the agent is working.
 
 All paths are under `webui/src/soc/` unless they are marked otherwise. Probes are in
@@ -310,7 +310,7 @@ ambient motion, no bounce, and a static equivalent under reduced motion.
      on a nav button.
    - **Mobile:** the same badge on the top-bar hamburger (`AppShell.tsx:1355-1366`)
      and inside the Sheet.
-2. **Animated brand mark ("like Claude"; recommended, with a Settings toggle
+2. **Animated brand mark ("like the coding agent"; recommended, with a Settings toggle
    defaulting ON).** Wrap the 36px brand tile (`NavSidebar.tsx:804-810`):
    - **Working:** a thin conic arc orbits the tile edge (`rotate` 1.6 s linear,
      `opacity` 0.6→1) while the `Shield` "breathes" (scale 0.96↔1, 2.4 s ease-in-out).

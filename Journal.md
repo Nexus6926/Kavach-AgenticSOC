@@ -14990,9 +14990,29 @@
 - Carve-outs (reported to operator, NOT applied as originally proposed because they would break a deliberate, tested contract — `test_runbook_library.py::test_applies_when_is_the_union_of_the_merged_files` + `test_built_in_precedence`, SPEC 4.10.14): F7's applies_when change (drop `suspicious_web_shell_execution` from scanning) was NOT made — the union contract requires scanning to keep it, and routing already sends web shells to web-application-attack (priority 80 > 75); only F7's guidance half was applied (a handoff line on scanning's decision telling the human to continue in the malware/web-app runbook when execution was achieved). F8 (re-route impossible_travel/identity_signin off compromised-account) was NOT made — the overlap and the priority-84 win are intentional and tested (lines 108-118, 298).
 - Correction (version bumps reverted): the first push (ec0eef2) also bumped each built-in's version (generic 2->3, the rest 1->2) and updated 6 version-tied test assertions. CI run 50632109637 red-walled Backend tests (offline) with 7 failures, ALL version-coupled: the suite uses "version: 1" as fixture scaffolding (test_runbook_model builds a broken file by stripping "version: 1\n"; test_runbook_library's loader fixture; run-lifecycle/performance/explainability/vigil tests hardcode v1 and one hit a 409 revision conflict from the changed live version). The bump's churn and blast radius outweighed its marginal provenance value (and cannot be test-verified locally without pydantic), so I reverted all 12 versions to their originals and reverted the 6 test edits. Net change is now guidance text only; backend/tests is byte-identical to base 0353c1c; no golden test asserts the benign_if text I added, so the 7 version failures are resolved and nothing else in that run failed from the text. (The second CI failure, Web UI tests Vitest shard 1/2, is webui-only and untouched by this change: the chronic ~25-min shard timeout documented in the 08:11Z entry; re-checking on the rerun.)
 - Tests: verified with a faithful standalone render parser (no pydantic on this Windows Python 3.15): all 12 render well under MAX_RUNBOOK_PROMPT_CHARS 3,000 (max 2,055, phishing), zero em/en dashes, no forbidden words; `git diff 0353c1c -- backend/tests` empty. check_version (app 0.2.1) and check_docs (91 pages) pass. config.py still shows modified from the local LF roundtrip only; NOT committed.
-- Status: revert pushed (2e57253 on Testing). CI could NOT validate it: run 50635591481 (both attempts) failed closed in ~8s with every job empty-steps and no runner assigned; the check-run annotation reads "The job was not started because recent account payments have failed or your spending limit needs to be increased" - a GitHub Actions BILLING block on the Nexus6926 account (GitHub itself All Systems Operational). Not a code problem; only the account owner can clear it in Billing & plans. The one full CI signal I did get (the ec0eef2 run) executed the whole backend suite and failed on exactly the 7 version-coupled tests now reverted, plus the chronic webui Vitest shard timeout; nothing else.
-- Deployed (operator authorized deploy-now given the billing block + VM-snapshot rollback + guidance-only change): git-bundle of 2e57253 -> scp to 10.2.20.2:/tmp via the admin@10.129.27.117 jump -> `sudo git fetch` + `checkout -f deploy-2e57253` (old deploy-0353c1c kept for rollback) -> `agentic-soc-compose.sh -f /opt/agentic-soc/local.compose.yml up -d --build tlsoc-backend` (backend-only; the runbook library is backend package data, webui unchanged). Postgres/redis/webui untouched; bundle removed from /tmp. Verified: /api/health status ok, not degraded, es_connected true; /api/health/build-info commit_sha=2e57253, channel testing, advisories []; and the LIVE API serves the hardened guidance (/api/runbooks/malware-endpoint/export carries the F2 dual-use and F1 absence lines, /api/runbooks/web-application-attack/export carries the F3 WAF-only line), proving the rebuilt image (not just the clone) holds the change.
-- Next: when billing is cleared, re-run CI on 2e57253 to the CI-passed aggregate green (and address the webui Vitest shard timeout if it recurs - a 3-way split is the fallback). The int32 event-deferred-queue bug (repositories.py:456) decision is still open and separate from this. A live sim that attaches one of the 12 built-ins (e.g. a brute-force/malware/web-app detection, NOT the operator lsass runbook) would exercise the new benign-guard guidance on a real case if the operator wants that proof.
+- Status: committing the revert on Testing and pushing; redeploy to the lab via the git-bundle method once CI is green.
+- Next: drive CI to the CI-passed aggregate green (watch the Vitest shard), then rebuild tlsoc-backend+tlsoc-webui on the lab and re-verify. The int32 event-deferred-queue bug (repositories.py:456) decision is still open and separate from this.
+
+### 2026-12-21 14:30Z — review agent — Full code, architecture and docs re-review started
+- Context: operator asked to re-review the entire code, architecture and docs. This folder is not a git checkout. Local VERSION is 0.2.1. GitHub Testing is 92ff481 after Round 20 and the 0.2.1 release preparation.
+- Did: started from HANDOFF, Journal, local files, and the previous lab re-review findings.
+- Tests: none yet.
+- Status: in-progress.
+- Next: verify prior findings on this tree, re-check the spine, hunt remaining defects, and re-check docs against both this folder and GitHub Testing.
+
+### 2026-12-21 14:55Z — review agent — Full code, architecture and docs re-review closed
+- Context: read-only re-review of the local 0.2.1 lab snapshot.
+- Did: confirmed this folder is not GitHub Testing 92ff481 (CI run 50803975781 passed on that commit). Spine holds. Prior silent-host and Auto-run highs are closed here. New or still-open highs: Postgres INTEGER cast of routing.decided_at_ms with the drain swallowing the error; hardening test CaseLocks(cache) against a no-arg constructor. Medium: HybridLock and leader lease unwired; Auto-run success announcement and no resume after refresh; USAGE still lists the 11-path evidence default after today's local winlog additions; CHANGELOG/HANDOFF/0.2.1 notes stale. No product code changed.
+- Tests: check_docs passed (91 public pages); check_version passed (app 0.2.1, docs 0.2); build_release_notes.py --check passed (newest update 0.2.1.2026-12-lab); check_ci_contract.py passed. Backend pytest and Console Vitest not run (Python 3.15, no pydantic, no project venv).
+- Status: done. Review only; Journal.md updated; no commit.
+- Next: if asked, sync this folder to the intended tree, then fix the Postgres drain cast, the CaseLocks test, and the leftover Auto-run Console and docs mismatches.
+
+### 2026-12-21 14:50Z — review agent — Optimized fix plan for the re-review findings
+- Context: operator asked for the optimized fix for all findings from the 21 Dec re-review.
+- Did: mapped each finding to the smallest correct change. No product code changed.
+- Tests: none.
+- Status: done. Plan only.
+- Next: implement only if the operator asks, after choosing this lab tree or GitHub Testing as the source of truth.
 
 ### 2026-12-21 15:18Z — orchestrator — Zerologon runbook + rule, deploy seed copies
 - Context: Ship the Zerologon (Netlogon elevation, CVE-2020-1472) operator runbook and its detection rule as reproducible deploy seeds, after full trial validation in the lab.
@@ -15001,23 +15021,159 @@
 - Status: done; runbook published and live in the lab, rule enabled.
 - Next: optional parity in the agentic-soc (0.3.x) repo if that line should carry it too.
 
-### 2026-12-21 17:55Z — merge agent — Resolve Testing / agentic-vm Journal conflict
-- Context: operator asked to fix the Testing vs agentic-vm conflict, merge them, keep only Testing and main, and fix all PRs. PR 13 was CONFLICTING / DIRTY because both branches edited the close of the 2026-12-20 10:30Z hardening entry.
-- Did: merged Testing into agentic-vm. Kept Testing's completed 10:30Z status (billing block and lab deploy of 2e57253) and kept the agentic-vm Zerologon 15:18Z entry after it. Product files from agentic-vm (evidence projection, Zerologon seeds, CHANGELOG) auto-merged.
-- Tests: conflict was Journal-only. GitHub Actions still fail closed on this account with the billing annotation, so CI cannot re-run until Billing & plans is cleared.
-- Status: in-progress. Conflict resolved locally; next is push, merge PR 13, then remaining PRs and branch cleanup.
-- Next: push the resolved agentic-vm branch, merge PR 13 into Testing, rebase or close remaining PRs as needed, then delete every branch except Testing and main.
+### 2026-12-21 16:45Z — review agent — Full code, architecture and docs re-review started
+- Context: operator asked to re-review the entire code, architecture and docs. Last close was 14:55Z; Journal later records Zerologon deploy seeds at 15:18Z.
+- Did: started from HANDOFF, Journal, local files, and the previous findings.
+- Tests: none yet.
+- Status: in-progress.
+- Next: re-verify prior findings, review new deploy seeds, re-check the spine, and re-check docs.
 
-### 2026-12-21 18:46Z — merge agent — Refresh runbook Markdown parity fixtures after Testing hardening
-- Context: PR 13 CI run 50867477138. Billing is no longer blocking runners. Backend tests (offline) passed. Web UI tests (Vitest, shard 1/2) failed 12 tests in `markdown.parity.test.ts`: the browser parser of the twelve hardened built-in runbooks no longer matched the stale server fixtures from before the Tier 1-3 guidance text.
-- Did: regenerated `webui/src/soc/runbooks/editor/__tests__/fixtures/bundled-runbooks.parse.json` from the current twelve library files so the fixtures carry the hardened benign_if, instructions and cap wording. Product runbook text unchanged.
-- Tests: `npx vitest run src/soc/runbooks/editor/__tests__/markdown.parity.test.ts` — 50 passed.
-- Status: in-progress. Fixture refresh ready to push on agentic-vm.
-- Next: push, wait for CI passed, merge PR 13 into Testing, then remaining PRs and branch cleanup.
+### 2026-12-21 16:50Z — review agent — Full code, architecture and docs re-review closed
+- Context: evening read-only re-review of the local 0.2.1 lab snapshot. A remediation pass landed on this tree while the review was in progress (HANDOFF now dates 2026-12-21 and records that pass).
+- Did: confirmed this folder is still not GitHub Testing 92ff481 (investigator_logs, routes_hunts, chat_hunt present there; Auto-run, distributed_lock, architecture hardening test, and Zerologon seeds absent there). Spine holds. Closed here since the afternoon: Postgres drain decided_at_ms now casts JSON text to BigInteger; Auto-run resumes busy from autorun_running and announces the real outcome; Windows non-text evidence paths are excluded from contains. Still open: tree mismatch; CaseLocks(cache) against a no-arg constructor; Zerologon seed matching, lookups, check-before-lookup order, 5829-only second lookup, rule-note vs runbook on 5829, version 1 vs Journal v2, missing SubjectUserSid in the default projection. Medium leftovers: HybridLock unwired; Auto-run remount does not resume the completion poll/announcement; USAGE settings table still says 11-path; HANDOFF/CHANGELOG name SubjectUserSid as projected; CHANGELOG 0.2.1 stub; seed import curls incomplete. No product code changed.
+- Tests: check_docs passed (91 public pages); check_version passed (app 0.2.1, docs 0.2); build_release_notes.py --check passed (newest update 0.2.1.2026-12-lab); check_ci_contract.py passed. Backend pytest and Console Vitest not run (Python 3.15, no pydantic, no project venv). The new Postgres drain acceptance test was not run (no POSTGRES_TEST_DB_URL).
+- Status: done. Review only; Journal.md updated; no commit.
+- Next: if asked, choose this lab tree or GitHub Testing, then fix CaseLocks(cache), the Zerologon seeds, and the leftover docs mismatches.
+
+### 2026-12-21 17:00Z — orchestrator — Confirmed-review remediation applied to this lab tree
+- Context: operator chose this local lab copy as the source of truth and asked to apply the optimized fix for the 21 Dec confirmed-review findings here. Development and verification were done in a clean c5a790e clone, then the changed files were written into this copy as LF.
+- Did: (HIGH) the event-deferred drain's routing.decided_at_ms ordering key now casts to 64-bit BigInteger (the SQLite INTEGER variant audit.id uses) so epoch-millisecond timestamps no longer overflow PostgreSQL INTEGER and let the drain's fail-open except silently return zero candidates; added a real-PostgreSQL acceptance test. (Evidence) the non-text Windows paths (event.code, the winlog.event_data SIDs SubjectUserSid/TargetSid/MemberSid, and the Kerberos PreAuthType/Status/TicketEncryptionType) are excluded from the contains free-text fan-out while staying in the model projection; added a projection test; the USAGE evidence-default list now matches the real default. (Auto-run) the Console resumes its busy state from the server autorun_running after a refresh or remount and announces the real outcome (stopped on an unfinished lookup/check, handed a remaining action or approval back to a person, or finished the investigation) instead of a fixed sentence; added model and panel Vitest. Docs: CHANGELOG [Unreleased]/Fixed three entries, HANDOFF newest-work pointer, known-limitations records that autorun_running is per worker. 12 files changed; config.py untouched; no em-dashes; LF.
+- Tests: Console Vitest green for the two touched suites (model.test.ts 17 and RunbookPanel.test.tsx 45, 62 passed) and webui tsc --noEmit clean, run in the c5a790e clone against identical content. Backend pytest, the new Postgres acceptance test, check_docs and check_version were NOT run here: only Python 3.15 is available locally and it has no pydantic-core/asyncpg/orjson wheels (the source build fails), so the backend suite must run on the deploy backend container with its real Postgres, and that lab link was down this session.
+- Status: edits applied to this copy; frontend verified; backend verification pending. No commit (this copy is not a git checkout); the git trees are not yet synced.
+- Next: when the lab link is back, run the offline backend suite plus the new Postgres acceptance test (POSTGRES_TEST_DB_URL pointed at the deploy Postgres) and check_docs/check_version on the backend container, then commit to the chosen git tree with the de-branded identity and sync the other copies.
+
+### 2026-12-21 17:03Z — review agent — Full code, architecture and docs re-review started
+- Context: operator asked to re-review the entire code, architecture and docs, and whether the product is version-agnostic. Last close was 16:50Z; Journal later records the 17:00Z remediation apply.
+- Did: started from HANDOFF, Journal, COMPATIBILITY.md, and the previous findings.
+- Tests: none yet.
+- Status: in-progress.
+- Next: re-verify findings against the current tree, re-check the spine, hunt remaining defects, and assess version and vendor compatibility.
+
+### 2026-12-21 17:12Z — review agent — Optimized fix plan requested
+- Context: operator asked for the optimized fixes for the 17:10Z re-review findings, including the version-agnostic gaps.
+- Did: started mapping each open finding to the smallest correct change. No product code changed yet.
+- Tests: none.
+- Status: in-progress.
+- Next: confirm lookup filter grammar and Auto-run remount seam, then return the plan.
+
+### 2026-12-21 17:50Z — merge agent — Testing / agentic-vm conflict, branch cleanup, PR repair started
+- Context: operator asked to fix the conflict between Testing and agentic-vm, merge them, keep only Testing and main, and fix all PRs.
+- Did: started by locating a git checkout and listing GitHub branches and pull requests. This workspace folder is not a git checkout.
+- Tests: none yet.
+- Status: in-progress.
+- Next: clone or find the repo, inspect the conflict, then merge and clean branches only after the merge is sound.
+
+### 2026-12-21 17:15Z — review agent — Optimized fix plan for the 17:10Z findings
+- Context: operator asked for the optimized fixes. Plan only.
+- Did: mapped each open finding to the smallest correct change. Tree choice first. Do not wire HybridLock, CSRF, or an OpenSearch driver in this batch. Zerologon lookups bind host and event codes the lookup grammar can express; check moves after lookups. Honesty fixes for OpenSearch/Wazuh capabilities and docs. No product code changed.
+- Tests: none.
+- Status: done. Plan only.
+- Next: implement only if the operator asks, on the chosen tree.
+
+### 2026-12-21 17:10Z — review agent — Full code, architecture and docs re-review closed
+- Context: read-only re-review plus the operator question whether the product is version-agnostic. No product files changed since 16:50Z except Journal.md.
+- Did: confirmed GitHub Testing still 92ff481. Spine holds. Prior highs still open: tree mismatch, CaseLocks(cache), Zerologon seeds. Version finding: Console is Kibana-version agnostic; ingest/OCSF/state/LLM are vendor-pluggable; runtime is pinned (Python 3.11, Node 22, elasticsearch 8.12.1, OCSF 1.4.0, Postgres 16). OpenSearch and Wazuh still advertise poll/search while the driver reads Elasticsearch only. COMPATIBILITY.md still says 19 enrichment providers against 38 built-ins. No product code changed.
+- Tests: check_docs passed (91 public pages); check_version passed (app 0.2.1, docs 0.2); build_release_notes.py --check passed; check_ci_contract.py passed. Backend pytest and Console Vitest not run.
+- Status: done. Review only; Journal.md updated; no commit.
+- Next: if asked, choose this lab tree or GitHub Testing, then fix CaseLocks(cache), the Zerologon seeds, and the leftover docs mismatches including the OpenSearch/Wazuh and enrichment-count drift.
+
+### 2026-12-21 17:45Z — orchestrator — 17:15Z plan implemented on the lab tree (CaseLocks, Zerologon seeds, version/vendor honesty, Auto-run remount, doc leftovers)
+- Context: operator chose this local lab copy as the source of truth and asked to apply the 17:15Z optimized fix plan here. Pin honesty only; no OpenSearch driver, no HybridLock wiring, no CSRF wiring. Cherry-picking to GitHub Testing (only the Postgres BigInteger drain cast + its acceptance test) is deferred, not done here.
+- Did:
+  - One-line test break: `test_architecture_hardening.py` now constructs `CaseLocks()` (the real constructor takes no args); `CaseLocks` stays process-local, `HybridLock` stays unwired (its own direct exercise in that test is unchanged).
+  - Zerologon seed rewritten to match the engine and bumped to `version: 2`. Triage now runs four on-attach lookups bound to the case host — 4742, then 5827/5828/5829, each `event.code` + `host: "{{entity.host}}"`, `log_stats`, limit 50 — BEFORE the check (Auto-run walks steps in order). Dropped `user.name: "{{entity.user}}"`. NDJSON rule note now routes 5829 (and 5827/5828) with no corroborating anonymous 4742 to NEEDS_HUMAN, matching the runbook. Structurally validated against the real lookup grammar (≤8 filters, one value each, host→entity token, limit 1–50, run on_attach), NDJSON re-parses.
+  - Evidence: added `winlog.event_data.SubjectUserSid` to `DEFAULT_EVIDENCE_FIELDS` (it was already in `NON_TEXT_SEARCH_FIELDS`, so previously excluded-from-search yet never projected — invisible-and-unsearchable). Added a projection test asserting the `S-1-5-7` actor SID is shown but not free-text searched. Updated USAGE §11 field list (21 paths) and the settings table (11-path → 21-path default), CHANGELOG [Unreleased]/Fixed and HANDOFF wording.
+  - Version/vendor honesty: `OpenSearchConnector`/`WazuhConnector` manifests now advertise `capabilities=["test"]` only; the OpenSearch module/class/manifest docstrings rewritten to the 0.2.1 identity-stop fact (the shipped elasticsearch 8.x client refuses OpenSearch's product identity, so reads error — a source can be saved and tested, not read). USAGE opening says Elasticsearch is readable today, OpenSearch/Wazuh save+test only. COMPATIBILITY.md: 19 → 38 enrichment providers (matches BUILTIN_PROVIDERS, 38 across 37 files), plus a §D sentence — the Console is Kibana-version independent, the runtime is pinned (Python 3.11, Node 22, ES driver 8.12.1, OCSF 1.4.0, Postgres 16).
+  - Auto-run remount: moved the `autorun_running` poll and the `autorunOutcomeMessage` announcement out of the click handler into one effect keyed on `autorunActive` (= click `autorunBusy` OR server `data.autorun_running`), so the completion announcement now fires after a refresh/reopened tab, not only for the click that started the run. `onAutorun` now only triggers. Kept the existing remount test; added one that finishes a server-reported run and asserts the announcement with no click.
+  - Docs leftovers: CONTRIBUTING points source-form reuse at `src/soc/sources/` (SourceEditor retained, still referenced — not deleted) and the wheel-integrity row says runbooks (dropped "playbooks"). Read-only key help sample index `logs-*` → `all-logs-*` (the Elastic connector default). CHANGELOG [0.2.1] stub left as-is; current work stays under [Unreleased].
+- Tests: Console Vitest `RunbookPanel.test.tsx` 46 passed (45 existing + the new refresh-announce test), no act/console output; webui eslint clean on the three touched TS files; webui `tsc --noEmit` reports only one PRE-EXISTING, unrelated error (`src/soc/pages/team/TeamRangeControl.tsx`: `team-format` has no `customRangeError` — none of my files are under team/). Doc gates green: check_version (app 0.2.1, docs 0.2), build_release_notes.py --check (newest 0.2.1.2026-12-lab), check_docs (91 pages). Runbook validated by a standalone structural check against the real grammar constants. `py_compile` clean on the five edited Python files. Backend pytest and the Postgres drain acceptance test NOT run here (only Python 3.15 locally, no pydantic/asyncpg; no POSTGRES_TEST_DB_URL).
+- Status: done on this lab copy. No commit (not a git checkout). Frontend verified; backend offline pytest + Postgres acceptance remain to run on a backend with the real dep tree.
+- Next: on a backend with pydantic, run `pytest -q` (expect `test_architecture_hardening`, `test_evidence_fields` green) and the Postgres drain acceptance test with POSTGRES_TEST_DB_URL set; separately, flag the pre-existing `TeamRangeControl.tsx` tsc break (Round 20 work, out of this batch). Later, cherry-pick onto GitHub Testing only the Postgres BigInteger drain cast + its acceptance test; do not copy Round 20 hunts.
+
+### 2026-12-21 19:20Z — merge agent — PR 13 merged; remaining PR CI rerun
+- Context: operator confirmed the Testing / agentic-vm merge is done. Original request still includes fixing remaining PRs and keeping only Testing and main.
+- Did: confirmed PR 13 merged into Testing at 49c7df4. PR 13 CI passed, including Backend tests (offline) and both Vitest shards. Testing CI for the merge commit is queued. Reran the previously billing-blocked CI on Dependabot PRs 3-12, plus Documentation on PRs 5 and 7.
+- Tests: PR 13 run 50872917855 CI passed.
+- Status: in-progress. Merge done. Remaining open PRs are Dependabot 3-12. Extra branches still present: agentic-vm and the Dependabot branches.
+- Next: read the rerun CI results, fix any real failures, then delete every branch except Testing and main.
+
+### 2026-12-21 20:51Z — merge agent — Diagnose failed Dependabot CI on PRs 3-12
+- Context: operator reported that all CI from the bump PRs failed. Testing is at 49c7df4 after PR 13. Testing's own merge CI run 50879026071 was cancelled.
+- Did: read the rerun results. Every bump PR is 6 commits behind Testing and still carries the pre-hardening Markdown parity fixtures, so Vitest shard 1/2 fails the same 12 `markdown.parity.test.ts` cases. PR 3 also fails `test_the_forward_ported_action_pins_match_main` because setup-go moved off the v7.0.0 pin. PR 8 also fails `test_dockerfile_is_non_root_complete_and_explicitly_tiered` because the backend Dockerfile pin is still `python:3.11.15-slim-bookworm`. PRs 9, 10 and 11 change documented runtime images (`node:22-alpine`, `nginx:1.27-alpine`, `docker:27.5.1-cli`).
+- Tests: GitHub Actions reruns on PRs 3-12. No local pytest.
+- Status: in-progress.
+- Next: rebase the keepable bump PRs onto Testing, update the two pin guards, close the pin-breaking image PRs, then rerun Testing CI.
+
+### 2026-12-21 21:00Z — merge agent — Rebase keepable bump PRs and close pin-breaking image bumps
+- Context: Dependabot PRs 3-12 failed CI because they were behind Testing and, for two of them, because pin guards still named the old versions.
+- Did: closed PRs 9, 10 and 11 (Node 26, nginx 1.31, Docker 29) because they leave the documented runtime pins. Rebased PRs 3-8 and 12 onto Testing 49c7df4 so they pick up the refreshed Markdown parity fixtures. On PR 3, updated `test_the_forward_ported_action_pins_match_main` to setup-go 7.1.0 (`0803e9b`). On PR 8, updated `test_dockerfile_is_non_root_complete_and_explicitly_tiered` to Python 3.11.17 (`06e522d`). Reran cancelled Testing CI 50879026071.
+- Tests: GitHub Actions restarted on the rebased PRs. Local pytest not run (Python 3.15, no pydantic).
+- Status: in-progress. Waiting for CI on Testing and PRs 3-8 and 12.
+- Next: merge the PRs whose CI passes, then delete every branch except Testing and main.
 
 ### 2026-12-21 22:10Z — merge agent — Green bump PRs merged; only Testing and main remain
-- Context: operator reported that all CI from the bump PRs failed, then asked to continue. Testing CI for 49c7df4 (run 50879026071) passed.
-- Did: rebased PRs 3-8 and 12 onto Testing so they picked up the refreshed Markdown parity fixtures. Closed PRs 9, 10 and 11 because Node 26, nginx 1.31 and Docker 29 leave the documented runtime pins. On PR 3, updated the setup-go pin guard to 7.1.0. On PR 8, updated the backend Dockerfile contract to Python 3.11.17. After CI passed, merged PRs 8, 3, 4, 7, 5, 6 and 12 into Testing. Vitest shard 1 failed on a React act warning to stderr while every test file passed; reruns went green. Deleted agentic-vm and the closed image-bump branches. Remote branches left: Testing and main. Tip is a2c68d0.
-- Tests: each merged PR reported CI passed before merge. Testing CI for a2c68d0 was still queued at close. Local pytest not run.
+- Context: operator asked to continue after the bump-PR CI failures. Testing CI for 49c7df4 (run 50879026071) passed.
+- Did: rebased PRs 3-8 and 12 onto Testing. Closed PRs 9, 10 and 11 (Node 26, nginx 1.31, Docker 29). After CI passed, merged PRs 8, 3, 4, 7, 5, 6 and 12 into Testing. PR 3 carries the setup-go 7.1.0 pin guard. PR 8 carries the Python 3.11.17 Dockerfile contract. Vitest shard 1 failed once on PRs 3, 7, 8 and 12, and once more on PR 12, because a React act warning wrote to stderr while all 453 test files passed; reruns went green. Deleted agentic-vm and the closed image-bump branches. Remote branches left: Testing and main.
+- Tests: each merged PR reported CI passed before merge. Testing CI for the final tip a2c68d0 was still queued at close (the 271d13e CI run was cancelled by the cosign merge). Local pytest not run.
 - Status: done.
 - Next: watch Testing CI run 50910255351 on a2c68d0 to CI passed.
+
+### 2026-12-21 22:15Z — review agent — Sixteen backend suggestions checked against this tree
+- Context: operator asked whether the sixteen Kavach backend improvement suggestions are applied.
+- Did: checked this lab tree. None of the sixteen are applied as specified. Two lab-only modules exist and are unwired (`auth/oidc_jwt.py`, `auth/secret_vault.py`); current GitHub Testing does not contain those files. The SSO callback still documents id_token verification as a TODO. Audit stays append-only, verdict coercion stays lenient, reports stay a pure serialisation, and the K16 roadmap rows for anonymization, doctor, sealed KV and versioned SQL migrations stay open.
+- Tests: none. Read-only.
+- Status: done.
+- Next: implement only if the operator asks, and say which tree.
+
+### 2026-12-21 22:16Z — review agent — Full code, architecture, docs, and syntax re-review started
+- Context: operator asked to re-review the entire code, architecture and docs, and to check for syntax errors. Last product close was the 22:15Z suggestion check.
+- Did: started from HANDOFF and this lab tree.
+- Tests: syntax checks starting.
+- Status: in-progress.
+- Next: compile the Python tree, typecheck the Console, and re-check the spine and known leftovers.
+
+### 2026-12-21 22:20Z — review agent — Full code, architecture, docs, and syntax re-review closed
+- Context: operator asked for a full re-review of this lab tree, including syntax.
+- Did: `python -m compileall` over `backend/app`, `backend/tests`, `scripts`, and `updater` reported no syntax errors. Console `tsc --noEmit` reported one error: `TeamRangeControl.tsx` imports `customRangeError`, which `team-format.ts` does not export. The live Team page uses `TimeRangePicker` and does not mount that control. Spine holds: `decide()` remains the close authority, the two Elasticsearch clients stay split, and the gateway is still the only completion path. OpenSearch and Wazuh still advertise `test` only. `CaseLocks()` takes no arguments. `HybridLock` is still exercised only by its own test. Doc gates passed: check_version (app 0.2.1, docs 0.2), check_docs (91 pages), release notes (newest 0.2.1.2026-12-lab).
+- Tests: compileall, tsc, check_version, check_docs, build_release_notes.py --check. Backend pytest and Console Vitest not run.
+- Status: done. Review only.
+- Next: if asked, delete or repair the unused `TeamRangeControl` import so `npm run build` typechecks.
+
+### 2026-12-21 22:22Z — review agent — Documentation fitness for a new team
+- Context: operator asked whether the documents are current, easy to follow, and detailed enough for any team.
+- Did: read the Help Center home, README map, INSTALL, getting started, architecture, contributing, and the OpenSearch/auto-run seams. Version, docs, and release-note gates already passed this session (app 0.2.1, docs 0.2, 91 public pages).
+- Tests: none new.
+- Status: done. Review only.
+- Next: if asked, fix the known-limitations sentence that still says OpenSearch and Wazuh entity counts cover every event, and point new engineers at `docs/development/index.md` before HANDOFF.
+
+### 2026-12-21 22:24Z — docs agent — Make the manuals followable
+- Context: operator asked to fix the documentation findings and write them so a person can follow them.
+- Did: started. Public pages will stay free of the internal-log names the docs gate rejects.
+- Tests: pending `check_docs` and the knowledge-corpus check.
+- Status: in-progress.
+
+### 2026-12-21 22:40Z — docs agent — Manuals rewritten so a team can follow them
+- Context: operator asked to fix the documentation findings and write them so a person can follow them.
+- Did: OpenSearch and Wazuh entity counts in known limitations now say the exact counts are an Elasticsearch result, and those two sources stop at the identity check. The Help Center home states which copy to follow and points the 0.1 tag history at the 0.1 page. README, CONTRIBUTING, AGENTS, HANDOFF, and USAGE send people to the development guide, and HANDOFF opens with the recent tree in plain sentences. The research index says it is a design archive and no longer calls Round 9c the current Testing tip. Regenerated the app knowledge corpus (1,324 chunks).
+- Tests: `check_docs` passed (91 pages). `check_version` passed (app 0.2.1, docs 0.2). `build_app_knowledge.py --check` passed. `build_release_notes.py --check` passed. The six existing breadcrumb warnings are on pages this edit did not change.
+- Status: done.
+- Next: none for this docs pass. The unused `TeamRangeControl` import still fails the Console typecheck if someone runs `npm run build`.
+
+### 2026-12-21 22:45Z — docs agent — Drop assistant names and negative framing
+- Context: operator asked to remove the negatives from the project docs, and the mentions of Claude.
+- Did: started. Model identifiers stay, because they are the provider's model names. The session journal stays as the historical record.
+- Tests: pending the docs gate.
+- Status: in-progress.
+
+### 2026-12-21 22:55Z — docs agent — Assistant name and negative framing removed from the manuals
+- Context: operator asked to remove the negatives from the project docs, and the mentions of Claude.
+- Did: removed the assistant name, the old branch names, and the one-line forwarder file from the manuals. Help Center home, the development guide, contributing, the handoff opening, and the entity-count limitation now say what the product does. Model identifiers stay, because they are the provider's model names. The session journal stays as the historical record. Regenerated the app knowledge corpus (1,324 chunks).
+- Tests: `check_docs` passed (91 pages). `build_app_knowledge.py --check` passed. The six existing breadcrumb warnings are on pages this edit did not reword.
+- Status: done.
+- Next: the Console still labels the Anthropic key "Claude models" in the setup wizard and in Settings. That is interface copy, outside this docs pass.
+
+### 2026-12-21 22:58Z — docs agent — Publish the manual pass on Testing
+- Context: operator asked to push this documentation pass to the Testing branch.
+- Did: committed the manual updates on Testing. Image pins, the cosign pin, and the runbook Markdown fixtures stay on the versions Testing already has.
+- Tests: docs gate and knowledge corpus check passed before the commit.
+- Status: pushing.

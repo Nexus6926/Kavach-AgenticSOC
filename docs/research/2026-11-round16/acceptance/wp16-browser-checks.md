@@ -6,7 +6,7 @@ repro for the orchestrator to route.
 
 ## Setup
 
-- **Tree.** `claude/round16` at `08db702` ("Journal: XFCM and XFB2 merged; integrated suites
+- **Tree.**  at `08db702` ("Journal: XFCM and XFB2 merged; integrated suites
   run"), checked out as `r16-wp16x`. Release identity on screen: `v0.2.0 · Testing`.
 - **Demo.** `BACKEND_PORT=8974 WEBUI_PORT=5974 DEMO_MODE=seeded ./scripts/run-demo.sh`: the
   seeded Demo with sign-in on, in-memory state, the Vite dev server and the Help Center bundle

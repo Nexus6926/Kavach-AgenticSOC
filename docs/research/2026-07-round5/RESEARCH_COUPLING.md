@@ -278,7 +278,7 @@ existing routers.
 2. Add the import + `include_router(..., dependencies=[Depends(require_auth)])`.
 3. Run `pytest -q` (**must stay green at 1461**) after **each** slice. Paths stay
    **byte-identical** → the webui/nginx `/api` proxy contract and `types.ts` are untouched
-   (additive/path-stable is safe per CLAUDE.md).
+   (additive/path-stable is safe per AGENTS.md).
 
 ### B2. Thin handlers (parse → delegate → return)
 
@@ -441,13 +441,13 @@ bodies ARE well-typed** (Pydantic `body:` params like `BulkCaseAction`) and gene
 
 - **Dump `openapi.json` statically** (a tiny script that imports `app` and writes `app.openapi()`
   to a file) — do NOT depend on a running stack; this sandbox blocks the full stack and the webui
-  build must work offline (CLAUDE.md §6a).
+  build must work offline (AGENTS.md §6a).
 - **Commit** both `openapi.json` and `api-types.gen.ts` — PR diffs then show contract changes, and
   `vite build` never needs a live backend.
 - **CI git-diff gate** (the whole point — kills silent drift): in `.github/workflows/ci.yml`, add
   a step that regenerates and runs `git diff --exit-code webui/src/lib/api-types.gen.ts` — fail the
   build if regeneration changed the committed file. This directly enforces the existing
-  "keep `types.ts` in sync with `models.py`" rule in CLAUDE.md.
+  "keep `types.ts` in sync with `models.py`" rule in AGENTS.md.
 
 ### C4. Tool choice — why `openapi-typescript`, not the alternatives
 

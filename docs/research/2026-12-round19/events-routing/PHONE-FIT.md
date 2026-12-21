@@ -11,7 +11,7 @@ widest would have it.
 
 ## Integrated tree on an idle machine (2026-12-14)
 
-The integrated Round 19 tree, `claude/round19` at `d0f2cb5f`, built stamped (entry chunk
+The integrated Round 19 tree,  at `d0f2cb5f`, built stamped (entry chunk
 316,622 B) and served by `vite preview` over the seeded Demo backend, on a 4-CPU machine running
 nothing else (load average 0.24 at the start, 0.28 to 0.88 during the run, 0.69 at the end).
 The script as written, both themes, every layout, still answering the Event activity reads by

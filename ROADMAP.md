@@ -128,7 +128,7 @@ health, CI, and public documentation on top. **Round 9c** ("dashboard rebuilt
 from scratch" — real MTTD + first-human-response from the ACK/MTTA clock, a cleaner Cases list; PR #27,
 `559ce88`) was on top of **Round 9** (an 11-ask UI/UX overhaul + a local LiteLLM model
 provider; PR #25) and **Round 9b** (dashboard reimagine + case redesign; PR #26) — all
-three developed on `claude/ui-ux-improvements-7nq5be` (created off `Testing` `1ab98f2`) —
+three developed (created off `Testing` `1ab98f2`) —
 and **Round 8** (UI cleanup + glitch fixes; PR #24), **Round 7** (Security Command Center
 overhaul + Noise-Reduction funnel; PR #23), and **Round 6** (a ~500-agent glitch-hunt, 464
 findings fixed) before them. On top of all of them, a **backend deep-audit hardening
@@ -856,12 +856,12 @@ explicit authorization.
 ## Shipped (Phase 1)
 - ☑ Backend spine + 5 surfaces + tests (49 green); both plugin zips; full docs.
 - ☑ 8.19.12 plugin build (legacy `kibana.json`, Node 22.22.0, import-alias port).
-- ☑ AGENTS.md (with CLAUDE.md forwarder), Journal.md, docs/ENVIRONMENT.md, this ROADMAP.
+- ☑ AGENTS.md, Journal.md, docs/ENVIRONMENT.md, this ROADMAP.
 
 ## Progress (this cycle, newest first)
 - ◐ **Round 19: event logs beside alerts, the Logs explorer, source pages and Test
   connection, runbook trial telemetry and a standardisation sweep** (branch
-  `claude/round19`, folding into the untagged 0.2.1 candidate). A cluster from a feed
+  , folding into the untagged 0.2.1 candidate). A cluster from a feed
   declared as Events goes to an investigation only on a signal, the rest wait as Event
   activity in Case Manager, and event investigations stop at `budget.events_share` (60%) of
   the AI budget so alerts keep the rest.
@@ -879,7 +879,7 @@ explicit authorization.
   `engine/signatures.py` untouched; one KV namespace (`source_tests`); no new index, table
   or dependency. See `docs/research/2026-12-round19/`.
 - ◐ **Round 18: chat log querying on Elasticsearch, a visual case Summary and interface
-  fixes** (branch `claude/round18`, folding into the untagged 0.2.1 candidate). Entity
+  fixes** ( folding into the untagged 0.2.1 candidate). Entity
   questions from chat (`investigate_entity`, `log_fields`, the entity filter and new group
   fields on `search_logs` and `log_stats`) over every role field, typed from `_field_caps` on
   the read-only key; per-source KQL and Query DSL blocks with Open in Logs; one `ES_QUERY`
@@ -891,7 +891,7 @@ explicit authorization.
   backlog L. `decide()`, `engine/risk.py` and `engine/signatures.py` untouched; no new KV
   namespace, index, table or dependency. See `docs/research/2026-12-round18/`.
 - ◐ **Round 16: visible AI work, a segregated Case Manager, a quiet sign-in, explainable
-  numbers, reachable records, What's new and release 0.2.0** (branch `claude/round16`, PR to
+  numbers, reachable records, What's new and release 0.2.0** ( PR to
   `Testing`). The AI run registry, `GET /api/investigations/active` and the header chip, queue
   mark, navigation count and close warnings (the run's result stays authoritative); a
   non-blocking Reinvestigate that updates a closed case in place; one EventSource per page; the
@@ -904,7 +904,7 @@ explicit authorization.
   and Apache-2.0. `decide()` and `engine/risk.py` untouched; KV only; no new dependency. See
   `docs/research/2026-11-round16/SPEC.md` and backlog K above.
 - ◐ **Round 15: an RBAC switch, honest setup copy, Team activity, screenshots, auto-close
-  review and a calmer Case Manager** (branch `claude/round15`, PR to `Testing`). The
+  review and a calmer Case Manager** ( PR to `Testing`). The
   Role-based access switch on Roles & permissions and `PUT /api/rbac` (`PUT /api/settings`
   answers `409 rbac_switch_moved`); truthful setup-wizard readiness (`ai_runtime_ready`);
   the Team activity page from the audit log under `team:view`; a close dialog with one
@@ -915,7 +915,7 @@ explicit authorization.
   work. `decide()` untouched; KV only; no new dependency. See
   `docs/research/2026-11-round15/SPEC.md`.
 - ◐ **Round 14: one console grammar, a Dashboards library, an audit log you can use, rule
-  drill-down and one Runbooks feature** (branch `claude/round14`, PR to `Testing`). The sign-out
+  drill-down and one Runbooks feature** ( PR to `Testing`). The sign-out
   notice without a duration; the Audit log page (scopes, search, inspector, audited CSV and JSON
   Lines export, `audit:export`) with new record fields and audit-before-visible writes; the
   Dashboards library behind the Overview entry (the Cyber Defence Center as Default and landing
@@ -927,7 +927,7 @@ explicit authorization.
   with a Next step card, 12 built-ins, a one-shot audited migration, `runbooks:run` and
   `runbooks:publish`). Deferred items are in section I above; records in
   `docs/research/2026-10-round14/SPEC.md` §11.
-- ☑ **Round 13, chat: dynamic suggestions and a neater chat** (branch `claude/round12`, merged
+- ☑ **Round 13, chat: dynamic suggestions and a neater chat** ( merged
   into `Testing` through PR #132). Dynamic $0 starters computed by code under each viewer's grants
   (`GET /api/chat/starters`, `POST /api/chat/starters/events`, the `chat_starters` KV
   namespace), a bottom-anchored start stack with a catch-up line, a thread catch-up line,
@@ -937,7 +937,7 @@ explicit authorization.
   every starter. Deferred items are in section H above; records in
   `docs/research/2026-10-round13/SPEC-chat.md` §10.
 - ☑ **Round 12: chat without limits, working indicator, Remember me, reports, Overview,
-  Case Manager** (branch `claude/round12`, merged into `Testing` as `db8d935`, PR #131). Chat questions run without
+  Case Manager** ( merged into `Testing` as `db8d935`, PR #131). Chat questions run without
   per-question caps (loop guards, continuation, conversation summary), outside the daily
   and monthly AI budget with an optional daily chat cap; exact aggregates over any window
   (`case_stats`, comparisons) for chat, exact store-wide dashboard totals, and dashboard
@@ -1059,8 +1059,8 @@ explicit authorization.
   escalating/on-hold all count — NOT the dwell-to-resolution clock, which a same-round
   validation pass caught crediting an AI auto-close as a "human response" and fixed).
   Cases list rebuilt (a 6-tile incident-summary strip, monogram Assignee column). All
-  advisory/read-time — `decide()` never reads the new timing fields (#3). Developed on
-  `claude/ui-ux-improvements-7nq5be` (off `Testing` `1ab98f2`); merged into `Testing`
+  advisory/read-time — `decide()` never reads the new timing fields (#3). Developed
+   (off `Testing` `1ab98f2`); merged into `Testing`
   via **PR #27** (`559ce88`, current HEAD). No `docs/research/` folder (done
   efficiency-first) — see `Journal.md:1474-1482` and `CHANGELOG.md`.
 - ☑ **Round 9b — dashboard reimagine + hover-to-expand sidebar + CaseDetail Timeline/
@@ -1095,8 +1095,8 @@ explicit authorization.
   /api/llm/providers/test` probe, $0 pricing, an optional `litellm_api_key` secret).
   The validation pass also fixed a **pre-existing bug**: the shared `POST
   /api/sources` dropped `configured_secrets`/`created_at` on every toggle/bulk/
-  make-primary call (now carried forward + regression-tested). Developed on
-  `claude/ui-ux-improvements-7nq5be` (off `Testing` `1ab98f2`); merged into `Testing`
+  make-primary call (now carried forward + regression-tested). Developed
+   (off `Testing` `1ab98f2`); merged into `Testing`
   via **PR #25** (`a69233b`). No `docs/research/` folder (done efficiency-first) —
   see `Journal.md:1457-1466` and `CHANGELOG.md`.
 - ☑ **Round 8 — UI cleanup + glitch fixes (user feedback)** (`58745fa → 91aae40`,
@@ -1456,7 +1456,7 @@ explicit authorization.
     `GET /rag/stats`, `GET /rag/documents`, `GET /rag/documents/{id}`,
     `POST /rag/import`, `DELETE /rag/documents/{id}?force=`, `GET /rag/search`.
     `test_rag_management.py` (11).
-  - ☑ **Agent memory (Claude.ai-style durable operator facts):** `stores/memory.py`
+  - ☑ **Agent memory (durable operator facts):** `stores/memory.py`
     `MemoryStore` over the existing KVStore (no new index/migration; `EsKVStore` /
     `SqlKVStore` adapters), `MemoryEntry` model; injected into investigations + chat
     as a DISTINCT `<<<MEMORY>>>` TRUSTED block (precedence
@@ -1524,7 +1524,7 @@ explicit authorization.
   (`GET /cases/{id}/trace`), re-investigate-in-place (`POST /cases/{id}/investigate`),
   resolved-case RAG baseline on close (note textarea), expanded OpenAI catalog +
   per-rule model overrides, merged case-history timeline — committed on
-  `claude/epic-cannon-p5z5ha`.
+  .
 - ☑ **Cycle 2 bug fixes** (BUG-1..BUG-5 + provenance IMPROVEMENT): chat 2-turn
   analysis; investigate lookback pref + auto-widen ladder + neutral empty-state;
   Standup `cases` object + error boundary; native header chat button; sliding

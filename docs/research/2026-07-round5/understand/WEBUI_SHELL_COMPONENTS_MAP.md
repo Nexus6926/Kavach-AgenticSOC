@@ -638,7 +638,7 @@ shown once, in state only; CommandPalette `shouldFilter={false}` (`:200`) is loa
 - **`ChatPanel.tsx` is ~1154 lines** (verified) and re-implements primitives that already exist:
   a file-local `CopyButton` (`:333`), a file-local `ResultTable` (`:264`) instead of `DataTable`, and
   a file-local inline-markdown renderer `renderInline`/`Markdown` (`:139-211`).
-- **Inline-markdown inconsistency** (G2): ChatPanel formats `**bold**`/`` `code` ``/bullets, but
+- **Inline-markdown inconsistency** (G2): ChatPanel formats `**bold**`/ `code` /bullets, but
   `CaseThread.tsx:395`, `Inbox.tsx:173`, `Standup.tsx:392` render bodies as flat `whitespace-pre-wrap`
   plain text. **Extract a shared `<Markdown>` (UNTRUSTED-safe) next to CodeBlock** and reuse.
 - **Inline `<style>` keyframes in a component** (`ChatPanel.tsx:972-986` `@keyframes socTypingPulse`)

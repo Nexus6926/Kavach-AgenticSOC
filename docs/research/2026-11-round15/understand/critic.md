@@ -1,6 +1,6 @@
 # Round 15 completeness critique (reader: critic)
 
-Read only. Branch `claude/round15` at `b49780c` ("Journal: Round 15 start"), which is
+Read only. Branch  at `b49780c` ("Journal: Round 15 start"), which is
 `origin/Testing` `c4227bd` plus one Journal commit, so line numbers cited by maps at either
 commit agree. Inputs: the seven maps in this folder (rbac-wizard, activity-data,
 casemanager-ui, close-flow, qa-sampling, storage-attachments, platform). Every settled claim

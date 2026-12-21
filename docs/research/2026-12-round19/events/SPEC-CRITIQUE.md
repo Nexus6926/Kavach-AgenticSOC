@@ -1,7 +1,7 @@
 # Round 19 EVT specification: independent critique
 
 Critic for package EVT (the events experience, Logs explorer). Subject:
-`docs/research/2026-12-round19/events/SPEC.md` (883 lines) on branch `claude/round19` at `c8cf92ca`, with UIF on
+`docs/research/2026-12-round19/events/SPEC.md` (883 lines) on branch  at `c8cf92ca`, with UIF on
 `r19/uif` (`3aa7581b`). Read only: no repository file other than this one was written. Written 2026-12-13.
 
 Inputs read: the orchestrator's DECISIONS (house rules, D17 to D19, D25, the EVT section and the ownership lists),

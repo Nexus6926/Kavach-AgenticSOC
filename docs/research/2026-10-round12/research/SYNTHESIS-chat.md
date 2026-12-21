@@ -12,7 +12,7 @@ working tree). This document feeds the Round 12 SPEC. It does not change code.
 | `microsoft-google.md` | Read in full | Strong (Learn and Google Cloud docs, 2026 revisions). The Security Copilot export formats are not documented on Learn. |
 | `amazon-crowdstrike-s1.md` | Read in full | AWS is strong (docs and blogs). CrowdStrike is mostly datasheets and press, so treat it as claims. SentinelOne is a mix of blog and press. |
 | `splunk-elastic-agentic.md` | Read in full | Elastic and Splunk are strong (docs). The search budget ran out, so the Splunk AI Assistant 2.2 chart behaviour is **unconfirmed**. The startups (Dropzone, Prophet, Torq, Exaforce, 7AI) are documented for Dropzone and Torq only; the rest are product pages. |
-| `chat-ux-standards.md` | Read in full | Claude, Gemini, Apple HIG and WCAG are documented. Several OpenAI and Perplexity pages returned 403. Items marked [Obs] (ChatGPT interactive charts, Perplexity "Related" questions, exact column widths) must be verified before they drive a requirement. |
+| `chat-ux-standards.md` | Read in full | the coding agent, Gemini, Apple HIG and WCAG are documented. Several OpenAI and Perplexity pages returned 403. Items marked [Obs] (ChatGPT interactive charts, Perplexity "Related" questions, exact column widths) must be verified before they drive a requirement. |
 
 Other files in the folder (`case-ux.md`, `dashboard-ux.md`, `remember-me.md`, the vendor
 dumps) belong to other Round 12 workstreams. This synthesis does not depend on them.
@@ -36,14 +36,14 @@ No report is missing.
    - Elastic runs "tools in a loop until it reaches its goal or exceeds the maximum conversation
      length".
    - The general leaders replace caps with **auto-continue** (Anthropic's `max_tokens`
-     continuation loop) and **compaction** (Claude.ai, Claude Code, Cursor, Elastic's file store
+     continuation loop) and **compaction** (a chat product, the coding agent Code, Cursor, Elastic's file store
      plus selective compaction).
    - Agentic SOC is the outlier: 5 model calls, 10 tool calls, a 60k-token ceiling, 4k output
      tokens, 90 s per turn and 30 s per model step, a visible "cap" notice and a
      "Continue where this stopped" chip.
 2. **The 2026 standard is "show the work, live, everywhere".** Examples: Elastic's inline
    running/returned tool events and its conversation-list statuses (In progress / Awaiting input /
-   Unread), Claude Code's agent-view state icons and notifications, Qualys "Watch ROCky Think"
+   Unread), the coding agent Code's agent-view state icons and notifications, Qualys "Watch ROCky Think"
    with retry and explain per step, and Palo Alto's Plan with JSON artifacts. Our run log covers
    the in-thread half. We have **nothing at the navigation level**, and nothing when the user is
    on another page.
@@ -159,7 +159,7 @@ Vendor columns:
 - **SP**: Splunk.
 - **EL**: Elastic.
 - **SU**: startups (Dropzone, Prophet, Torq, Exaforce, 7AI).
-- **GL**: general AI leaders (Claude, ChatGPT, Gemini app, M365 Copilot, Perplexity, Cursor).
+- **GL**: general AI leaders (the coding agent, ChatGPT, Gemini app, M365 Copilot, Perplexity, Cursor).
 
 Cells:
 - **D**: documented.
@@ -177,7 +177,7 @@ The Agentic SOC column reads **Yes**, **Partial** or **No**, with file evidence.
 | 2 | Multi-step loop with live steps | D | D | D | D | D | M | D | D | D | D | D | **Yes.** `chat.py:1254-1365`, `RunLog.tsx`, `step.start/step.end` events. |
 | 3 | Step drill-down: inputs and outputs, retry or explain a step | D (JSON artifacts) | D (retry, explain) | P | D (hunt steps) | – | D (response details) | P | D (Analysis Details) | D (Parameters/Response/View JSON/trace) | D (Dropzone chips, 7AI request/response) | – | **Partial.** Param chips, summary, duration, basis/coverage, exact query. No response payload, retry-step or explain-step. |
 | 4 | No user-visible per-answer step/token cap | D | D | D | D | D | P (credits) | P (credits) | D | D | P (Torq credits/chat) | D | **No.** `config.py:1551-1587`; cap/length/timeout notices (`chat_protocol.py:893-903`); Continue chip (SPEC §10.3). |
-| 5 | Auto-continue when output hits the model limit | – | – | – | – | – | – | – | – | – | – | D (Anthropic loop; Claude Code) | **No.** A `length` notice instead (`chat.py:2057`). |
+| 5 | Auto-continue when output hits the model limit | – | – | – | – | – | – | – | – | – | – | D (Anthropic loop; the coding agent Code) | **No.** A `length` notice instead (`chat.py:2057`). |
 | 6 | Context compaction instead of dropping history | – | – | – | – | – | – | – | – | D (file store, selective compaction) | P (Dropzone evidence locker) | D | **No.** 12 exchanges / 24k chars (`chat_events.py:126-127`). |
 | 7 | Long investigation as background or async work with status | – | D (tasks) | D (Security Analyst, TI briefing) | D (TIN, Threat Hunt) | D (GuardDuty agent, CloudWatch) | M | D | D (pre-run agent) | D (Attack Discovery generations, concurrent chats) | D (Dropzone queue) | D (deep research) | **No.** No chat job kind (`constants.py:672-687`); the server turn survives a disconnect (`routes_chat.py:238`). |
 | 8 | Arbitrary or long time windows, calendar periods | D | D ("last 180d", "last quarter") | D | P (hunt ≤ 30 d) | P (trends 5 d–1 y) | – | D | D | D | – | – | **Partial.** 90-day clamp (`common.py:156,281`); 30 days for cases, metrics and cost (`cases.py:105`, `metrics.py:135-178`). |
@@ -214,8 +214,8 @@ The Agentic SOC column reads **Yes**, **Partial** or **No**, with file evidence.
 | 29 | Pin | – | – | D (pin board) | – | – | – | – | – | D | – | D | **Yes.** |
 | 30 | Share a conversation (read-only) | – | – | D (link; static-display warning) | – | P (CloudWatch) | M | D (notebooks) | – | D (Private/Restricted/Public) | D (Torq) | D | **No** (per-user by design, #5). |
 | 31 | Branch, or edit an earlier prompt | – | – | D (edit or delete prompt) | – | – | – | – | – | – | – | D | **Partial.** ↑ recalls the last prompt only. |
-| 32 | Per-conversation status (in progress, unread, needs input) | – | – | – | – | – | – | – | – | D | D (Dropzone queue) | D (Claude Code, Projects) | **No.** |
-| 33 | App-level "working" indicator and completion notice | – | – | P (agent activity) | – | – | – | D/M (live in Alerts) | P (unavailable states) | D (list statuses) | M (ExaGo) | D (Claude Code, Gemini notice, ChatGPT DR) | **No.** |
+| 32 | Per-conversation status (in progress, unread, needs input) | – | – | – | – | – | – | – | – | D | D (Dropzone queue) | D (the coding agent Code, Projects) | **No.** |
+| 33 | App-level "working" indicator and completion notice | – | – | P (agent activity) | – | – | – | D/M (live in Alerts) | P (unavailable states) | D (list statuses) | M (ExaGo) | D (the coding agent Code, Gemini notice, ChatGPT DR) | **No.** |
 | 34 | Reattach to a running turn after navigating away | P | – | – | – | – | – | – | – | D (concurrent conversations) | – | D | **Partial.** The turn completes server-side; the client replays the final answer only (SPEC §6.4). |
 
 ### 3.4 Guidance, feedback and governance
@@ -331,8 +331,8 @@ budget applies, and Demo Mode must demo every feature at $0 with deterministic t
 
 #### P0-2 Auto-compaction (cross-turn history and intra-turn observations)
 
-- **Precedent.** Elastic (file store and selective compaction, more than 30 turns), Claude.ai
-  ("summarizes earlier messages to continue the conversation seamlessly"), Claude Code
+- **Precedent.** Elastic (file store and selective compaction, more than 30 turns), a chat product
+  ("summarizes earlier messages to continue the conversation seamlessly"), the coding agent Code
   (auto-compact, "Conversation compacted") and Cursor (made summarisation visible).
 - **User story.** In a 40-exchange hunt I refer back to "the host from the start" and the
   assistant still knows it. No context-length error ever ends my thread.
@@ -340,7 +340,7 @@ budget applies, and Demo Mode must demo every feature at $0 with deterministic t
 - **UI output.**
   - One quiet transcript divider at the boundary: "Earlier messages were summarised to keep
     going". Its disclosure shows the summary as untrusted text.
-  - The composer meter shows **context used %** with "summarises at ~70%" (Claude Code status
+  - The composer meter shows **context used %** with "summarises at ~70%" (the coding agent Code status
     line and Cursor ring precedent).
 - **Backend changes.**
   - **Cross-turn.** Replace the drop rule in `select_replay` (`chat_protocol.py:529`) with a
@@ -582,9 +582,9 @@ budget applies, and Demo Mode must demo every feature at $0 with deterministic t
 
 #### P0-9 Navigation-level "agent working" indicator, conversation statuses and live reattach
 
-- **Precedent.** Claude Code agent view (animated = working, yellow = needs input, green = done,
-  red = failed), the Claude Projects Overview dot, Elastic list statuses (In progress / Awaiting
-  input / Unread) and Gemini's "notice next to the chat thread". The Claude.ai Chat tab lacks it,
+- **Precedent.** the coding agent Code agent view (animated = working, yellow = needs input, green = done,
+  red = failed), the the coding agent Projects Overview dot, Elastic list statuses (In progress / Awaiting
+  input / Unread) and Gemini's "notice next to the chat thread". The a chat product Chat tab lacks it,
   so this is a chance to do better than the leader.
 - **User story.** I ask a long question, open Cases, and the left navigation's Chat item shows our
   mark animating. When the answer is ready I see a dot and hear "Answer ready in *<title>*". When I
@@ -634,7 +634,7 @@ budget applies, and Demo Mode must demo every feature at $0 with deterministic t
 
 - **Precedent.**
   - Amazon Q: maximize and a draggable divider.
-  - Claude, ChatGPT and Gemini: side panels and a full-screen viewer.
+  - the coding agent, ChatGPT and Gemini: side panels and a full-screen viewer.
   - Apple HIG: hiding the sidebar is a request for "more room for content".
   - WCAG 1.4.8: prose stays at ≤ 80 characters.
 - **User story.** With both menus collapsed on a 1920 px screen, tables, charts and timelines
@@ -769,15 +769,15 @@ budget applies, and Demo Mode must demo every feature at $0 with deterministic t
 - **P2-2 Share a conversation read-only within the tenant.** Microsoft and Elastic precedent.
   Re-render it under the *viewer's* grants, or show a snapshot with Microsoft's explicit
   "static display" warning, and record the decision.
-- **P2-3 Branch from a message, and edit an earlier prompt as a new version** (ChatGPT and Claude
+- **P2-3 Branch from a message, and edit an earlier prompt as a new version** (ChatGPT and the coding agent
   precedent).
-- **P2-4 Conversation folders by case or hunt** (ChatGPT/Claude Projects precedent).
+- **P2-4 Conversation folders by case or hunt** (ChatGPT/the coding agent Projects precedent).
 - **P2-5 Scheduled saved questions.** Microsoft TI briefing and Prophet scheduled-hunt precedent.
   A promptbook runs on a cadence as a job and delivers a digest or report to the Inbox.
 - **P2-6 Model tier presets** (Fast, Balanced, Deep) mapped to configured models with cost hints
   (Palo Alto precedent). Today's model picker already covers the core.
-- **P2-7 Mid-run steering and a recap on return** (Claude Code precedent).
-- **P2-8 Adaptive follow-up back-off** (Claude Code) and multilingual answer guarantees (S1,
+- **P2-7 Mid-run steering and a recap on return** (the coding agent Code precedent).
+- **P2-8 Adaptive follow-up back-off** (the coding agent Code) and multilingual answer guarantees (S1,
   Splunk).
 
 ## 5. Do not build, and why

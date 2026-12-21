@@ -3,7 +3,7 @@
 This page records the Logs explorer's performance budgets, measured with
 `measure-explorer.mjs` (beside this file) on a production build against the seeded Demo,
 and which table variant shipped and why. The block under Results is the release figure: the
-integrated tree (`claude/round19` at `d0f2cb5f`) measured on 2026-12-14 on an idle 4-CPU
+integrated tree ( at `d0f2cb5f`) measured on 2026-12-14 on an idle 4-CPU
 machine running nothing else. The runs before it, in the table below, were taken on 2026-12-13
 on a machine shared with other agents' builds and tests, so their numbers are indicative; each
 run records its load average.

@@ -159,7 +159,7 @@ New endpoints: `GET /api/logs`; `GET /api/tuning/recommendations`, `POST /api/tu
   unified-logs partial-failure), docs, Journal.
 
 Each wave: Opus builder fan-out → integrator for hot files → Opus verifier; `pytest`+`webui` green
-gate between waves. Commits drop the Claude co-author trailer per your instruction.
+gate between waves. Commits drop the the coding agent co-author trailer per your instruction.
 
 ---
 
@@ -334,4 +334,4 @@ unchanged). `.auto_correlate`, `config['index_patterns']`, `config['auto_correla
   idempotency by custom_id, unified-logs partial-failure, reset never-wipes-secrets, OOBE) + docs + Journal.
 Then an adversarial audit fleet + harden pass (Round-3 pattern). Per wave: builder fan-out → integrator
 for hot files → clean-room verifier; `pytest -q` + `npm run build` + `vitest` green between waves. Commits
-drop the Claude co-author trailer.
+drop the the coding agent co-author trailer.

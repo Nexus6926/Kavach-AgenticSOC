@@ -1470,7 +1470,7 @@ export function shortDuration(ms: number, round: (n: number) => number = Math.ro
   return `${round(abs / 86_400_000)}d`;
 }
 
-and in slaReading change the due-in line to `text: `${kind} due in ${shortDuration(left, Math.floor)}``. The overdue line can keep the default rounding or use Math.ceil. With Math.floor, 94 minutes left reads "1h" and 7h31m reads "7h", so the label never claims more time than remains. Add a caseFacts unit test asserting that 94 minutes left on a P3 renders "Response due in 1h".
+and in slaReading change the due-in line to `text: `${kind} due in ${shortDuration(left, Math.floor)}. The overdue line can keep the default rounding or use Math.ceil. With Math.floor, 94 minutes left reads "1h" and 7h31m reads "7h", so the label never claims more time than remains. Add a caseFacts unit test asserting that 94 minutes left on a P3 renders "Response due in 1h".
 
 ### B33. LEEF push events of the same event type collapse to one id, so distinct events are dropped
 
@@ -1791,7 +1791,7 @@ The defect is real, and it is low severity.
 
 **Skeptic's minimal fix.**
 
-In webui/src/soc/pages/Chat.tsx, add the report sentence only when the row has a report, for example `description: `“${item.title}” and its saved messages will be removed.${item.report_id ? ' Its report stays in Reports.' : ''}``. Then update webui/src/soc/pages/__tests__/Chat.test.tsx:
+In webui/src/soc/pages/Chat.tsx, add the report sentence only when the row has a report, for example `description: `“${item.title}” and its saved messages will be removed.${item.report_id ? ' Its report stays in Reports.' : ''}. Then update webui/src/soc/pages/__tests__/Chat.test.tsx:
 - The 'confirms a delete and keeps the report' test should pass `{ report_id: 'rep-1' }` for that row and keep its assertion.
 - Add a test that the dialog for a conversation without a report (like `c-older` as it is now) does not contain 'Its report stays in Reports'.
 Optionally make the matching notes say "when the thread has one": ui-standard.md:971 and the comment at useChatConversations.ts:336.

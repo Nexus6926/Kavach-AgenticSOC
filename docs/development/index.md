@@ -5,33 +5,37 @@ description: Repository orientation, contribution flow, invariants, and developm
 
 # Development
 
-Agentic SOC 0.2 is developed as one repository containing the
-Agentic SOC API, Agentic SOC Console, deployment assets, and versioned documentation.
+Start here when you are changing Agentic SOC. This page is the map: which branch
+to use, where the code lives, how to build it, and which rules a change has to keep.
+
+The product manual is the [Help Center](../index.md). Day-to-day workflow, commits,
+and review sit in [CONTRIBUTING.md](../../CONTRIBUTING.md). The working log for this
+checkout is [HANDOFF.md](../HANDOFF.md). A coding agent loads
+[AGENTS.md](../../AGENTS.md) at the start of every session. The research notes
+in the repository, next to this manual, record one round on the day it was
+written. The index in that folder names the round.
+
+Agentic SOC 0.2 is one repository: the API, the Console, the deployment files,
+and this documentation.
 
 ## Contribution flow
 
-Use a short-lived feature branch, merge accepted work into `Testing`, and promote
-the accepted source tree through a protected pull request to `main`, the Stable branch:
+Use a short-lived feature branch. Merge accepted work into `Testing`, and promote
+that tree through a protected pull request to `main`, the Stable branch:
 
 ```text
 feature branch -> Testing -> main (Stable) -> v0.2.1
 ```
 
-Do not develop directly on `main`. `Testing` is the integration and acceptance
-channel, not a different edition of the product. Package/API/image metadata uses
-Semantic Version **0.2.1**; public documentation uses the **0.2** line.
+Feature work lands on `Testing`. `main` receives the accepted tree. `Testing` is
+the integration channel for this same product. Package, API, and image metadata
+use Semantic Version **0.2.1**. Public documentation uses the **0.2** line.
 
-The remote uses `Testing` for integration and `main` for accepted Stable
-source. Version 0.2.1 is Stable only when the exact verified `main` commit has the
-immutable `v0.2.1` tag and matching signed/public artifacts. Repository owners
-must independently verify pull-request protection, required checks, and release-
-environment policy; source topology alone does not prove that a change passed
-acceptance.
-
-The immutable `v0.1.10` tag is a failed-publication record, not an installation
-source: its release job timed out before the complete signed three-image set,
-canonical plan/bundle, GitHub Release, Stable tags, and Stable Help Center existed.
-Never move, reuse, repair, install, or bootstrap from that tag.
+Version 0.2.1 is Stable when the verified `main` commit carries the immutable
+`v0.2.1` tag and the matching signed artifacts. Repository owners confirm
+pull-request protection, required checks, and release-environment policy on
+those branches. Earlier tags are listed on
+[Agentic SOC 0.1](../releases/0.1.md).
 
 See [Release channels](../releases/channels.md) for the promotion contract.
 

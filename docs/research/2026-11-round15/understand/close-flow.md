@@ -1,6 +1,6 @@
 # Round 15 map: backend case lifecycle and close flow
 
-Reader: close-flow. Read-only map of `claude/round15` at `b49780c` ("Journal: Round 15 start").
+Reader: close-flow. Read-only map of  at `b49780c` ("Journal: Round 15 start").
 Every claim cites file:line. Two claims were confirmed with throwaway probes run from the
 scratchpad against the repo's own `tests/conftest.py` fixtures (fake ES + mock LLM); no
 repository file was written. Probe sources:

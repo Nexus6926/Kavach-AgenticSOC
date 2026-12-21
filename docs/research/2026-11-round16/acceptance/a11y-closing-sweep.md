@@ -7,7 +7,7 @@ fixed the extra item from the WP17D review: Sessions & activity showed raw audit
 
 ## Setup
 
-- **Tree.** `claude/round16` at `ba3fc2a` ("Journal: FXF merged; every code package is in"),
+- **Tree.**  at `ba3fc2a` ("Journal: FXF merged; every code package is in"),
   checked out as `r16-a11y`. Release identity on screen: `v0.2.0 · Testing`.
 - **Demo.** `BACKEND_PORT=8991 WEBUI_PORT=5991 DEMO_MODE=seeded ./scripts/run-demo.sh`: the
   seeded Demo with sign-in on, in-memory state, the Vite dev server and the Help Center bundle

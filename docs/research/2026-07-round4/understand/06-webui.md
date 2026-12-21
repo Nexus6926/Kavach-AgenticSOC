@@ -232,7 +232,7 @@ The tab **VALUE names are inverted vs their human labels**:
 - `Models` is a SEPARATE rail child + standalone route; `Analytics.tsx` does NOT host it (see §7.2 phantom tab).
 
 ### 8.1 W1 Usage cache/batch fields
-- `UsageSummary` in `lib/types.ts`: `by_model` rows carry only `{key,cost,tokens,calls}` — no cache/batch breakdown. W1 (backend `UsageDoc` cache/batch token fields) requires ADDING cache/batch token+cost fields here (loose index signature → additive, safe). **Mirror backend `UsageDoc` field names exactly** (CLAUDE.md keeps `types.ts` in sync with `models.py`). Do not remove/rename existing `by_model/by_surface/by_role/cost_over_time` keys.
+- `UsageSummary` in `lib/types.ts`: `by_model` rows carry only `{key,cost,tokens,calls}` — no cache/batch breakdown. W1 (backend `UsageDoc` cache/batch token fields) requires ADDING cache/batch token+cost fields here (loose index signature → additive, safe). **Mirror backend `UsageDoc` field names exactly** (AGENTS.md keeps `types.ts` in sync with `models.py`). Do not remove/rename existing `by_model/by_surface/by_role/cost_over_time` keys.
 
 ---
 

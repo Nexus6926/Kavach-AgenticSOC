@@ -1,7 +1,7 @@
 # Round 15 platform map: pages, permissions, endpoints, budget, docs, CI, Demo
 
 Reader 7 of 7 (platform constraints). Read only; no repository file was edited. Branch
-`claude/round15` at `b49780c` ("Journal: Round 15 start"), working tree clean. Every
+ at `b49780c` ("Journal: Round 15 start"), working tree clean. Every
 claim cites `path:line` at that commit. Measurements were taken on the checked-in tree
 and the `webui/dist/` build that is present (dated 2026-11-10, entry
 `dist/assets/index-BU2lQpgf.js`, 337,163 B; it matches the AGENTS.md "Round 14

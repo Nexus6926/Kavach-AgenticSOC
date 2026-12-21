@@ -1,6 +1,6 @@
 # Round 15 SPEC: an RBAC switch, honest setup copy, team activity, and a stronger Case Manager
 
-Status: binding for every Round 15 work package. Owner: orchestrator. Branch: `claude/round15`
+Status: binding for every Round 15 work package. Owner: orchestrator. Branch: 
 (starts at `c4227bd` on `Testing`, which carries Round 14, its follow-ups and the documentation
 refresh; reaches `Testing` through a pull request). Version stays `0.1.13` (no `VERSION`
 change; `CHANGELOG.md` gets entries under the one `[Unreleased]` section). Revised once after
@@ -982,7 +982,7 @@ note), `docs/releases/known-limitations.md`.
 ## 8. As built
 
 Recorded from the package reports, their independent reviews, the Journal and the code as built
-(commits `6713dfd` to `8e3e6d4` on `claude/round15`). This section describes what shipped; where
+(commits `6713dfd` to `8e3e6d4` on ). This section describes what shipped; where
 it and §1 to §7 disagree, this section wins.
 
 ### 8.1 Contract resolutions

@@ -1,6 +1,6 @@
 # Backend and platform roadmap (research key: backend-roadmap)
 
-Branch `claude/round16`, commit `3cd362c` (one Journal commit after Round 15's merge to `Testing`). Read-only research: nothing in the repository was edited. Measurements ran offline on SQLite in the session scratchpad, against copies of the bundled demo cases.
+Branch , commit `3cd362c` (one Journal commit after Round 15's merge to `Testing`). Read-only research: nothing in the repository was edited. Measurements ran offline on SQLite in the session scratchpad, against copies of the bundled demo cases.
 
 ## 1. Summary
 

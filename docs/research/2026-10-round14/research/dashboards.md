@@ -1,6 +1,6 @@
 # Round 14 research: three built-in dashboards (operator ask 3)
 
-Author: research sub-agent (dashboards). Date: 2026-10-25. Branch: `claude/round12`
+Author: research sub-agent (dashboards). Date: 2026-10-25. Branch: 
 at `a966b0d`. Scope: research only, no product code changed.
 
 Operator ask 3, verbatim: "Create three default dashboards, the one we have currently, that

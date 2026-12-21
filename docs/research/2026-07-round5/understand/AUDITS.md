@@ -363,7 +363,7 @@ grid/drag surface.
   to duplicate it. **Promote to `soc/components/ChartCard.tsx`.**
 - **No drag/grid dep** installed (`package.json`: recharts + radix + framer-motion + cmdk +
   lucide + tailwind utils only). Prefer a dep-free CSS-grid + HTML5-drag approach first; any
-  new dep is a deliberate CLAUDE.md #8 decision and must build under `tsc --noEmit && vite build`.
+  new dep is a deliberate AGENTS.md #8 decision and must build under `tsc --noEmit && vite build`.
 - **`UserPrefs` (`models.py:633`) has no `dashboards` field.** Add a typed `Dashboard[]` field
   defaulted to `[]` (matches the `SavedView` precedent; keeps zero-migration).
 - **`PageId` union (`nav.ts:53-84`) + `App.renderPage` (`App.tsx:81-170`) are a hardcoded
@@ -1071,7 +1071,7 @@ three error idioms, plain-text vs skeleton vs spinner loading, arbitrary retry, 
 ## 13. Terminology Consistency
 
 **The webui labels the same domain concepts with different words on different surfaces.**
-CLAUDE.md claims a Round-4 "terminology cleanup" landed, but it's only partly reflected in shipped
+AGENTS.md claims a Round-4 "terminology cleanup" landed, but it's only partly reflected in shipped
 UI strings — "rule" is overloaded across six concepts, and "correlation/clustering/detection" are
 used interchangeably. There is a real terminology-override subsystem that is almost entirely
 un-wired, so the org-rename feature can't fix most labels. Undermines G2 + G3.
@@ -1239,7 +1239,7 @@ backend tests** unless it renames config wire-keys or settings-schema field name
   up'/'Warm'/'p50/p95/p99'/'Anomaly baseline'/'Signatures'/'Warm buckets'); UnifiedLogsSheet
   ('Source'/'Partial results'); command-palette ('Cases'/'Go to Settings'/'New chat', placeholder
   /jump to a page.../); danger-zone ('Reset cases & logs'/'Factory reset', 'RESET CASES'); models-catalog
-  ('Claude Opus 4.8'/'GPT-4o mini'/'Exact'/'Heuristic', pricing); login.render ('Sign in'/'Two-factor
+  ('the coding agent Opus 4.8'/'GPT-4o mini'/'Exact'/'Heuristic', pricing); login.render ('Sign in'/'Two-factor
   authentication'/'Create your admin account'/'Strong'); notifications/templates ('Alerting &
   Notifications'/'Email templates'/'No channels yet'); demo.render ('Experimental'/'Seeded'/'Live');
   audit.render ('Audit log').

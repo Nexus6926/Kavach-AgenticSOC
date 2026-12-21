@@ -1,6 +1,6 @@
 # Round 14 research: whole-console UI audit, group A pages (ask 8, part 2a)
 
-Author: research sub-agent `ui-audit-a`. Date: 2026-10-25. Branch `claude/round12` (fresh from Testing after Round 13).
+Author: research sub-agent `ui-audit-a`. Date: 2026-10-25. Branch  (fresh from Testing after Round 13).
 Scope: the pages operators use for triage and reporting, audited against the Overview ("Cyber Defence Center"), which the operator calls "professional and neat" and wants the rest of the console to follow.
 Out of scope here: the left navigation rail and its animation (separate brief), Settings, Sources, Intelligence pages (group B), and the content changes the other Round 14 asks make to Overview, Dashboards, Audit log and chat blocks.
 
@@ -141,7 +141,7 @@ Each finding: what is wrong, evidence, where it comes from, the exact change. "H
 
 ## 5. Page-by-page findings
 
-Ranks: H high, M medium, L low. Line numbers are on `claude/round12` as of this audit.
+Ranks: H high, M medium, L low. Line numbers are on  as of this audit.
 
 ### Overview (reference), 01-*
 | # | Rank | Finding | Where | Change |

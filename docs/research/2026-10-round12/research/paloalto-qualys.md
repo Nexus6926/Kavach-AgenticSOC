@@ -357,16 +357,16 @@ are listed in section 9.
 - **Model selector (EU and US only)**, "per chat, AI prompt, and AI prompt task" [P1] [P41] [P38]
   [P40]:
   - Flash = Gemini 3.5 Flash.
-  - Thinking = Claude Sonnet 4.6.
-  - Pro = Claude Opus 4.8.
-  - Claude Sonnet 5 on request.
+  - Thinking = the coding agent Sonnet 4.6.
+  - Pro = the coding agent Opus 4.8.
+  - the coding agent Sonnet 5 on request.
   - Other regions get Gemini 3.5 Flash only (CA and DE added 2026-09-06).
 - **MCP client** [P25]:
   - Agents call third-party MCP servers (streamable HTTP, OAuth or authless). Discovery runs
     hourly, and the tools become system actions marked sensitive by default.
   - Multiple instances are supported, for example a GitHub read-only instance and a read/write
     instance.
-- **MCP server** [P30]: a downloadable Cortex MCP Server for external clients such as Claude
+- **MCP server** [P30]: a downloadable Cortex MCP Server for external clients such as the coding agent
   Desktop. Its built-in tools (`get_cases`, `get_issues`, `get_assets`,
   `get_filtered_endpoints`, …) "retrieve information, but do not write to the tenant".
 

@@ -1,7 +1,7 @@
 # Round 19 PLAN (investigator log access and the daily event review): independent critique
 
 Critic for package PLAN (docs only). Subject: `docs/research/2026-12-round19/hunting/PLAN.md` (729 lines) on
-branch `claude/round19` at `c8cf92ca`. Read only: no repository file other than this one was written. Written
+branch  at `c8cf92ca`. Read only: no repository file other than this one was written. Written
 2026-12-13.
 
 Inputs read: the orchestrator's DECISIONS (house rules, D14, D20 to D23, the PLAN section and the ownership

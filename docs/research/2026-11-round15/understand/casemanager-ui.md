@@ -3,7 +3,7 @@
 Reader scope: `webui/src/soc/pages/CaseManager.tsx`, everything it renders, the other case
 view (`CaseDetail.tsx` as a Sheet), `casedetail/*`, the close/disposition dialogs, the thread
 and tasks, the rules a redesign must follow, the tests that pin the current structure and the
-docs that describe it. Branch `claude/round15` at `b49780c`. Read only; nothing edited.
+docs that describe it. Branch  at `b49780c`. Read only; nothing edited.
 
 ---
 

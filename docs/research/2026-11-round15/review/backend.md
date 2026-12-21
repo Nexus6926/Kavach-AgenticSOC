@@ -1,4 +1,4 @@
-Round 15 SPEC review, backend contracts lens. I checked every claim below against the code at b49780c on claude/round15. I edited nothing and changed no git state.
+Round 15 SPEC review, backend contracts lens. I checked every claim below against the code at b49780c on I edited nothing and changed no git state.
 
 ## Findings, most severe first
 

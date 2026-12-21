@@ -1,7 +1,7 @@
 # Round 14 SPEC: one console grammar, a dashboards library, an audit log you can use, rule drill-down and one Runbooks feature
 
-Status: binding for every Round 14 work package. Owner: orchestrator. Branch: `claude/round14`
-(Round 13 merged into `Testing`; Round 14 starts at commit `1cf20a7` on `claude/round14` and
+Status: binding for every Round 14 work package. Owner: orchestrator. Branch: 
+(Round 13 merged into `Testing`; Round 14 starts at commit `1cf20a7` on  and
 reaches `Testing` through a pull request). Version stays `0.1.13` (no `VERSION` change in this
 round; `CHANGELOG.md` gets an `[Unreleased]` entry, §9.3). Revised once after two adversarial
 reviews (product safety, engineering); the resolutions are folded into the sections below and
@@ -3492,7 +3492,7 @@ As built:
 ## 11. As built
 
 Recorded by WP-DOC part B on 2026-10-29 from the package reports, the hand-off notes, the run
-records and the code as built (commits `07a0a8f` to `537f5a6` on `claude/round14`). WP-GEN adds the
+records and the code as built (commits `07a0a8f` to `537f5a6` on ). WP-GEN adds the
 final verification figures in §11.4. Where this section and §1 to §9 disagree, this section
 describes what shipped; the places in §3 to §4 that this section supersedes carry a short "As
 built" pointer.

@@ -1,6 +1,6 @@
 # Round 16 SPEC: visible AI work, explainable numbers, a segregated Case Manager, a quiet sign-in, What's new, and release 0.2.0
 
-Status: binding for every Round 16 work package. Owner: orchestrator. Branch: `claude/round16`
+Status: binding for every Round 16 work package. Owner: orchestrator. Branch: 
 (starts at `3cd362c`, "Journal: Round 16 start", one commit on top of `3cfd5c0`, the Round 15
 merge into `Testing`; reaches `Testing` through a pull request). Version moves from `0.1.13` to
 **`0.2.0`**, documentation line **`0.2`** (D1). `CHANGELOG.md` keeps one `[Unreleased]` section
@@ -2236,7 +2236,7 @@ Wave 2:               WP16
 Wave 3:               WP17   WP18   ->   WP19 (release track)
 ```
 
-Merge order into `claude/round16`:
+Merge order into :
 
 1. WP15A (security highs first).
 2. WP05 part 1 (version 0.2.0).
@@ -2590,7 +2590,7 @@ logic.
 ## 8. As built
 
 Recorded by WP18B from the package reports, their independent reviews, the Journal and the code
-as built on `claude/round16` at `9a94df2` (WP16C merged). XFD then added, on `5f00529`, WP16P
+as built on  at `9a94df2` (WP16C merged). XFD then added, on `5f00529`, WP16P
 (the entry trim and the post-integration items), WP17A, WP18B, WP18C, the cross-cutting review
 (§8.5) and the fix packages merged by then, from their reports and reviews. XFR then added
 XFCM, XFB2 and XFR itself on `f309c9c`. XFREC then added every package merged after XFR, the

@@ -95,7 +95,7 @@ OTEL ─▶ collector ─▶ Jaeger + Prometheus ─▶ Grafana
 
 - **Agents** = a declarative `AgentProfile` (system prompt + tool whitelist +
   thinking budget + model tier + `component_category`) parameterizing ONE shared
-  `ClaudeService` ReAct loop. 13 built-ins + DB-backed custom agents (forkable).
+  one shared ReAct service. 13 built-ins + DB-backed custom agents (forkable).
 - **Workflows** = `WORKFLOW.md` (YAML frontmatter `name/agents/tools-used/...` +
   prose phases). Two engines consume them: a synchronous `WorkflowsService`
   (one-shot mega-prompt) and an autonomous `Orchestrator` + `AgentRunner` daemon
@@ -104,7 +104,7 @@ OTEL ─▶ collector ─▶ Jaeger + Prometheus ─▶ Grafana
 - **Integrations** = "everything is MCP": a `mcp-config.json` catalog (~35 servers,
   4 tiers) spawned as stdio children with dormancy-by-design + live-connection
   gating; plus DB-backed **Skills** (Anthropic `SKILL.md` prompt templates exposed
-  as synthetic `skill_*` tools) and an AI **custom-integration builder** (Claude
+  as synthetic `skill_*` tools) and an AI **custom-integration builder** (the builder
   writes a new MCP server's Python — powerful but an RCE surface they had to
   harden after a disclosure).
 - **LLM** = ARQ priority queue → `LLMRouter` → **Bifrost** → provider. A 4-layer
@@ -283,7 +283,7 @@ diverged from this document's own recommendation.**
 
 **◔ Wave 3 — cross-case memory + KG; MITRE-from-STIX; detection-rule RAG corpus;
 HITL/Auto-Ops/reasoning-trace UI surfaces.** **Partially shipped:** an operator
-`MemoryStore` (durable, Claude.ai-style facts auto-injected into investigations +
+`MemoryStore` (durable operator facts, injected into investigations +
 chat) and a `Proposal`s-backed HITL Approvals surface + a full `TraceTimeline`
 reasoning-trace UI all shipped — but as a different shape than sketched here (the
 memory store is operator-authored facts, not an auto-captured cross-case
