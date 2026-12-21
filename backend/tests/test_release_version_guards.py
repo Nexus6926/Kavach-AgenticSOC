@@ -534,7 +534,7 @@ def test_the_forward_ported_action_pins_match_main() -> None:
         "actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0": 1,
         "actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0": 1,
         "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1": 3,
-        "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0": 1,
+        "actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0": 1,
     }
     joined = "\n".join(workflows.values())
     for pin, count in expected.items():
@@ -544,6 +544,7 @@ def test_the_forward_ported_action_pins_match_main() -> None:
         "actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b",
         "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
         "actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16",
+        "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e",
     ):
         assert retired not in joined, retired
 
