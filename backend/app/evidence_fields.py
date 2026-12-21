@@ -71,6 +71,13 @@ DEFAULT_EVIDENCE_FIELDS: tuple[str, ...] = (
     "process.command_line",
     "file.path",
     "destination.ip",
+    # Kerberos AS-REP / pre-authentication (e.g. 4768 TGT request): the fields a no-pre-auth
+    # roast verdict turns on. PreAuthType 0 with Status 0x0 is the roast signal; the ticket
+    # encryption type is a supporting tell. Without these a 4768 reaches the investigator as a
+    # bare successful ticket request and whether it was roastable cannot be confirmed.
+    "winlog.event_data.PreAuthType",
+    "winlog.event_data.Status",
+    "winlog.event_data.TicketEncryptionType",
 )
 
 # Configuring the projection as exactly ``["*"]`` ships the WHOLE record instead of
