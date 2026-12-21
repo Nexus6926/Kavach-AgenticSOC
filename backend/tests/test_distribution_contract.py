@@ -83,7 +83,7 @@ def test_all_manifest_connector_clients_ship_in_full_requirement_set() -> None:
 def test_dockerfile_is_non_root_complete_and_explicitly_tiered() -> None:
     dockerfile = (BACKEND / "Dockerfile").read_text(encoding="utf-8")
     runtime_base = re.compile(
-        r"^FROM python:3\.11\.15-slim-bookworm@sha256:[0-9a-f]{64} AS runtime-base$",
+        r"^FROM python:3\.11\.17-slim-bookworm@sha256:[0-9a-f]{64} AS runtime-base$",
         flags=re.MULTILINE,
     )
     assert runtime_base.search(dockerfile) is not None
