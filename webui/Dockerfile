@@ -21,7 +21,7 @@ RUN TLSOC_VERSION="${TLSOC_VERSION}" \
     TLSOC_RELEASE_CHANNEL="${TLSOC_RELEASE_CHANNEL}" \
     python3 scripts/build_docs_bundle.py --output /artifact/docs
 
-FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /repo/webui
 COPY webui/package.json webui/package-lock.json ./
 RUN npm ci
