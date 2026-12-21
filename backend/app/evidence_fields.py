@@ -71,6 +71,22 @@ DEFAULT_EVIDENCE_FIELDS: tuple[str, ...] = (
     "process.command_line",
     "file.path",
     "destination.ip",
+    "event.code",
+    # Windows security account/group changes (e.g. 4728/4732/4756 member added): the actor, the
+    # target group and SID, and the added principal and SID. Without these a group-membership
+    # alert reaches the model as a bare rule name, and who-was-added-to-which-group is lost.
+    "winlog.event_data.SubjectUserName",
+    "winlog.event_data.TargetUserName",
+    "winlog.event_data.TargetSid",
+    "winlog.event_data.MemberName",
+    "winlog.event_data.MemberSid",
+    # Kerberos AS-REP / pre-authentication (e.g. 4768 TGT request): the fields a no-pre-auth
+    # roast verdict turns on. PreAuthType 0 with Status 0x0 is the roast signal; the ticket
+    # encryption type is a supporting tell. Without these a 4768 reaches the investigator as a
+    # bare successful ticket request and whether it was roastable cannot be confirmed.
+    "winlog.event_data.PreAuthType",
+    "winlog.event_data.Status",
+    "winlog.event_data.TicketEncryptionType",
 )
 
 # Configuring the projection as exactly ``["*"]`` ships the WHOLE record instead of
