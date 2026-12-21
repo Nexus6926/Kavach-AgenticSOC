@@ -15014,3 +15014,10 @@
 - Tests: `npx vitest run src/soc/runbooks/editor/__tests__/markdown.parity.test.ts` — 50 passed.
 - Status: in-progress. Fixture refresh ready to push on agentic-vm.
 - Next: push, wait for CI passed, merge PR 13 into Testing, then remaining PRs and branch cleanup.
+
+### 2026-12-21 22:10Z — merge agent — Green bump PRs merged; only Testing and main remain
+- Context: operator reported that all CI from the bump PRs failed, then asked to continue. Testing CI for 49c7df4 (run 50879026071) passed.
+- Did: rebased PRs 3-8 and 12 onto Testing so they picked up the refreshed Markdown parity fixtures. Closed PRs 9, 10 and 11 because Node 26, nginx 1.31 and Docker 29 leave the documented runtime pins. On PR 3, updated the setup-go pin guard to 7.1.0. On PR 8, updated the backend Dockerfile contract to Python 3.11.17. After CI passed, merged PRs 8, 3, 4, 7, 5, 6 and 12 into Testing. Vitest shard 1 failed on a React act warning to stderr while every test file passed; reruns went green. Deleted agentic-vm and the closed image-bump branches. Remote branches left: Testing and main. Tip is a2c68d0.
+- Tests: each merged PR reported CI passed before merge. Testing CI for a2c68d0 was still queued at close. Local pytest not run.
+- Status: done.
+- Next: watch Testing CI run 50910255351 on a2c68d0 to CI passed.
