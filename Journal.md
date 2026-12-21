@@ -14992,3 +14992,10 @@
 - Tests: verified with a faithful standalone render parser (no pydantic on this Windows Python 3.15): all 12 render well under MAX_RUNBOOK_PROMPT_CHARS 3,000 (max 2,055, phishing), zero em/en dashes, no forbidden words; `git diff 0353c1c -- backend/tests` empty. check_version (app 0.2.1) and check_docs (91 pages) pass. config.py still shows modified from the local LF roundtrip only; NOT committed.
 - Status: committing the revert on Testing and pushing; redeploy to the lab via the git-bundle method once CI is green.
 - Next: drive CI to the CI-passed aggregate green (watch the Vitest shard), then rebuild tlsoc-backend+tlsoc-webui on the lab and re-verify. The int32 event-deferred-queue bug (repositories.py:456) decision is still open and separate from this.
+
+### 2026-12-21 15:18Z — orchestrator — Zerologon runbook + rule, deploy seed copies
+- Context: Ship the Zerologon (Netlogon elevation, CVE-2020-1472) operator runbook and its detection rule as reproducible deploy seeds, after full trial validation in the lab.
+- Did: added deploy/runbooks/zerologon_netlogon.md (operator runbook, published v2), deploy/detections/ad-zerologon-01.ndjson (Kibana rule AD-ZEROLOGON-01 export), and a README in each folder; CHANGELOG Unreleased/Added entry. Runbook decides anonymous machine-account reset (4742, subject ANONYMOUS LOGON / SID S-1-5-7) as true-positive escalate; routes Netlogon audit-only events (5827/5828/5829) to needs-human. Rule and runbook were built and run against the live lab engine; these files are reproducibility exports (runbook loads into runbook_library KV, rule into Kibana), not built-in package data.
+- Tests: validated end to end in the lab across 6 cases (2 anonymous-reset true-positive cases on real replayed evidence, denied-only and allowed-only needs-human, v2 regression + audit-only re-test). Both shadow arms agree with the base analyst after the v2 fix. No repo code changed, so no pytest/tsc run.
+- Status: done; runbook published and live in the lab, rule enabled.
+- Next: optional parity in the agentic-soc (0.3.x) repo if that line should carry it too.

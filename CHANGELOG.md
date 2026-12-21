@@ -14,6 +14,19 @@ History is reconstructed from `git log`.
 
 ### Added
 
+- **Zerologon runbook and detection rule, as deploy seed copies.**
+  `deploy/runbooks/zerologon_netlogon.md` is the operator runbook for Zerologon
+  (Netlogon elevation, CVE-2020-1472): an anonymous machine-account password reset
+  (event 4742 with subject `ANONYMOUS LOGON` or SID `S-1-5-7`) escalates as a true
+  positive, a domain controller's own account is full-domain compromise, and Netlogon
+  vulnerable-connection audit events (5827/5828/5829) with no anonymous reset route to a
+  human to identify the source (a denied or allowed vulnerable connection is equally a
+  blocked attack or a legacy device). `deploy/detections/ad-zerologon-01.ndjson` is the
+  matching Kibana rule AD-ZEROLOGON-01 (critical; index `logs-system.security-*` and
+  `logs-system.system-*`). Each folder has a README with import steps. These are
+  reproducibility exports: the runbook loads into the `runbook_library` KV namespace and
+  the rule into Kibana at runtime, not as built-in package data.
+
 - **Auto-run with AI on a case runbook.** On a fresh run the Response tab asks how to
   work the runbook. **Auto-run with AI** runs the read-only Lookup and Check steps,
   chooses Decision options and writes the Record triage note where it can, and stops at
