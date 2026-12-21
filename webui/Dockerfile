@@ -39,7 +39,7 @@ ARG TLSOC_BUILD_DATE=unknown
 RUN npm run build:app
 
 # No platform override: the shipping nginx stage inherits Docker's TARGETPLATFORM.
-FROM nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 
 ARG TLSOC_VERSION=unknown
 ARG TLSOC_RELEASE_CHANNEL=testing
