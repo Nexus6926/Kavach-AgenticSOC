@@ -156,7 +156,7 @@ Stable branch. This manual is documentation line **0.2** and describes
 
 [Agentic SOC 0.2.1](releases/0.2.1.md) records the candidate.
 [Agentic SOC 0.2.0](releases/0.2.0.md) is the previous record on this line.
-Earlier tags are listed on [Agentic SOC 0.1](releases/0.1.md).
+Earlier tags are listed on the [0.1 line](releases/0.1.md).
 
 A Stable release carries its immutable tag, the signed release artifacts, and a
 passed acceptance run on the accepted `main` commit. Before you deploy, read

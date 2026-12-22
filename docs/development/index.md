@@ -9,11 +9,10 @@ Start here when you are changing Agentic SOC. This page is the map: which branch
 to use, where the code lives, how to build it, and which rules a change has to keep.
 
 The product manual is the [Help Center](../index.md). Day-to-day workflow, commits,
-and review sit in [CONTRIBUTING.md](../../CONTRIBUTING.md). The working log for this
-checkout is [HANDOFF.md](../HANDOFF.md). A coding agent loads
-[AGENTS.md](../../AGENTS.md) at the start of every session. The research notes
-in the repository, next to this manual, record one round on the day it was
-written. The index in that folder names the round.
+and review sit in CONTRIBUTING.md at the repository root. The working log for this
+checkout is HANDOFF.md, next to this manual. A coding agent loads AGENTS.md at the
+start of every session. Design notes in the repository record one round on the day
+it was written.
 
 Agentic SOC 0.2 is one repository: the API, the Console, the deployment files,
 and this documentation.
@@ -34,8 +33,8 @@ use Semantic Version **0.2.1**. Public documentation uses the **0.2** line.
 Version 0.2.1 is Stable when the verified `main` commit carries the immutable
 `v0.2.1` tag and the matching signed artifacts. Repository owners confirm
 pull-request protection, required checks, and release-environment policy on
-those branches. Earlier tags are listed on
-[Agentic SOC 0.1](../releases/0.1.md).
+those branches. Earlier tags are listed on the
+[0.1 line](../releases/0.1.md).
 
 See [Release channels](../releases/channels.md) for the promotion contract.
 

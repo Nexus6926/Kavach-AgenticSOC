@@ -792,7 +792,7 @@
    "page": "index.md",
    "anchor": "where-the-release-stands",
    "heading": "Where the release stands",
-   "text": "Feature work merges into **Testing**. Accepted work promotes to **`main`**, the\nStable branch. This manual is documentation line **0.2** and describes\n**Agentic SOC 0.2.1** on the Testing channel. The repository is\n`ARYDESTROYER/Kavach-AgenticSOC`. The license is Apache-2.0.\n\nAgentic SOC 0.2.1 records the candidate.\nAgentic SOC 0.2.0 is the previous record on this line.\nEarlier tags are listed on Agentic SOC 0.1.\n\nA Stable release carries its immutable tag, the signed release artifacts, and a\npassed acceptance run on the accepted `main` commit. Before you deploy, read\nrelease channels and\nknown limitations. The repository owners set the\nbranch protections and the Pages site; confirm those before you treat a branch,\na workflow run, or a public URL as an accepted release.",
+   "text": "Feature work merges into **Testing**. Accepted work promotes to **`main`**, the\nStable branch. This manual is documentation line **0.2** and describes\n**Agentic SOC 0.2.1** on the Testing channel. The repository is\n`ARYDESTROYER/Kavach-AgenticSOC`. The license is Apache-2.0.\n\nAgentic SOC 0.2.1 records the candidate.\nAgentic SOC 0.2.0 is the previous record on this line.\nEarlier tags are listed on the 0.1 line.\n\nA Stable release carries its immutable tag, the signed release artifacts, and a\npassed acceptance run on the accepted `main` commit. Before you deploy, read\nrelease channels and\nknown limitations. The repository owners set the\nbranch protections and the Pages site; confirm those before you treat a branch,\na workflow run, or a public URL as an accepted release.",
    "console": []
   },
   {

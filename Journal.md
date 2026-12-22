@@ -15177,3 +15177,16 @@
 - Did: committed the manual updates on Testing. Image pins, the cosign pin, and the runbook Markdown fixtures stay on the versions Testing already has.
 - Tests: docs gate and knowledge corpus check passed before the commit.
 - Status: pushing.
+
+### 2026-12-22 02:50Z — docs agent — Repair the Testing docs CI
+- Context: operator reported that a few CI jobs failed after the manual pass landed on Testing.
+- Did: started. The failed jobs are the Help Center build and the two backend records that the new development-guide links and the bare 0.1 wording tripped.
+- Tests: pending the docs build and the two guards.
+- Status: in-progress.
+
+### 2026-12-22 02:55Z — docs agent — Testing docs CI repaired
+- Context: operator reported that a few CI jobs failed after the manual pass landed on Testing.
+- Did: the development guide now names CONTRIBUTING.md, HANDOFF.md, and AGENTS.md in prose, so the Help Center build has no links outside the site and no link to the excluded handoff. The Help Center home and the development guide name earlier tags as the 0.1 line. Regenerated the app knowledge corpus (1,324 chunks).
+- Tests: `check_docs` passed (91 pages). `mkdocs build --strict` passed. `build_app_knowledge.py --check` passed. `check_version` passed (app 0.2.1, docs 0.2). The earlier-line scan and the excluded-link scan both found no offenders. The six existing breadcrumb warnings are on pages this edit did not change.
+- Status: done.
+- Next: push this repair to Testing and confirm the Help Center, backend, and web UI jobs go green.
